@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference and Stage 06 desktop Chrome pairing gates demonstrated. Stage 07 Chat Lab gate passed. See limitations below.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, and Stage 08 onboarding/Connections gates passed. See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,16 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 08 · 2026-12-12
+
+AI-assisted implementation of desktop Chrome onboarding, verified extension packaging, desired-vs-granted permissions, and student transparency. See [evidence](evidence/stage08.md).
+
+- **Onboarding & browser detection:** Added explicit `Continue without extension` vs `Connect Chrome` choice on `#student/chrome` (standalone Rewrite/Stories/Insights work without Chrome). Added macOS LaunchServices (`LSCopyApplicationURLsForBundleIdentifier` for `com.google.Chrome` only) detection in both `apps/auris-app/src-tauri/src/bridge.rs` and `backend/app/bridge.py` (`GET /v1/bridge/environment`), never scanning unrelated apps or reading user browser profiles. Missing/failed detection shows manual selection; Safari/Firefox/Edge/Arc/Brave are labelled `Untested / Unavailable`; mobile Chrome is labelled `Cannot install desktop extension`.
+- **Verified ZIP & safe extraction:** `scripts/bundle-bridge.mjs` validates root `manifest.json`, rejects zip-slip entries, symlinks, `.map` files, private paths, and test credentials, checks byte-for-byte parity against `chrome-mv3/`, and writes `AURIS-Bridge.zip` + `AURIS-Bridge.manifest.json` (SHA-256, file count, commit) into both `apps/auris-app/public/` and `apps/auris-app/src-tauri/resources/` (bundled in `tauri.conf.json`). Added zip-slip-checked safe extraction in both Rust (`safe_extract_zip` + Tauri commands `save_extension_zip`, `extract_extension_zip`, `reveal_in_finder`, `open_chrome_extensions`, `select_chrome_app_manually`) and TypeScript (`apps/auris-app/src/bridgeZip.ts`). Missing/corrupt ZIP shows an actionable error with no fake download.
+- **UI, status, sync & transparency:** `ChromePanel.tsx` uses upstream `GlassActionButton` for ZIP download and extension connection, `GlassSlideToConfirm` for disconnect/revocation, and all 7 genuine status states (`Not installed / not paired`, `Waiting for approval`, `Paired`, `Active`, `Paused`, `Last seen / unknown`, `Incompatible version`). Hub migration `005.sql` adds `desired_paused`, `desired_lab`, `granted_lab`, `sync_rev`, `acked_sync_rev`, and `bridge_history`. App preferences sync via signed `sync` payloads in `POST /v1/bridge/beat` (`PUT /v1/bridge/{id}/settings`), while browser permissions still require an explicit user click in the Chrome popup (`Allow access`). `GET /v1/bridge/history` surfaces what linked guardians can see (non-punitive) and chronological change history.
+- **Verification:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (7 across 5 packages, including `bridgeZip.test.ts`), `pnpm test:backend` (27 passed), `pnpm test:stage08` (clean downloaded ZIP install, root manifest vs wrong folder, missing ZIP 404, missing Chrome, unpaired, pairing expiry, desired-vs-granted sync, stale heartbeat `Last seen / unknown`, incompatible `0.2.0` beat, `Slide to disconnect` revocation, reconnect, Hub offline, screenshots + video), `pnpm exec playwright test` (10 passed, 1 `AURIS_TEST_MODEL` skipped), `pnpm test:bridge`, and `cargo test --offline` (3 passed, 1 ignored Keychain round-trip).
+- **Remaining:** Native Tauri WKWebView UI interaction (`Reveal in Finder` and native macOS pickers) awaits Stage 11/14 packaged app testing. Next technical stage is 09. Competition status is unchanged.
 
 ## Stage 07 · 2026-12-12
 

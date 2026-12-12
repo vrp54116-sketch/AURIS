@@ -129,7 +129,11 @@ def append(
 
 
 def create_app(
-    directory: Path = HOME, inference: Analyzer | None = None, *, start_model=True
+    directory: Path = HOME,
+    inference: Analyzer | None = None,
+    *,
+    start_model=True,
+    chrome_detector=None,
 ):
     @asynccontextmanager
     async def lifespan(app):
@@ -150,9 +154,9 @@ def create_app(
         redirect_slashes=False,
     )
     install(app)
-    from .bridge import routes
+    from .bridge import record_history, routes
 
-    routes(app, DB, Student)
+    routes(app, DB, Student, chrome_detector=chrome_detector)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
@@ -249,6 +253,15 @@ def create_app(
                     "UPDATE links SET share_after=NULL WHERE student=?", (user["id"],)
                 )
             append(db, dict(user, recording=body.enabled), "consent")
+            record_history(
+                db,
+                user["id"],
+                None,
+                "consent_changed",
+                "Activity recording enabled"
+                if body.enabled
+                else "Activity recording turned off (family sharing stopped)",
+            )
         return profile(user).model_copy(update={"recording": body.enabled})
 
     @app.post("/v1/invite")

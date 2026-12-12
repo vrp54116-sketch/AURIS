@@ -453,10 +453,20 @@ function Page({
         <>
           {heading(
             'Connect Chrome',
-            'Pair desktop Chrome on this Mac. Website access is optional.',
+            'Optional desktop Chrome safety features. AURIS works on its own without an extension.',
           )}
-          {profile?.role === 'student' ? (
-            <ChromePanel key={profile.id} />
+          {role === 'student' ? (
+            <ChromePanel
+              key={profile?.id ?? 'signed-out'}
+              signedIn={profile?.role === 'student'}
+              onboarding={path === 'chrome'}
+              onContinueWithout={() => {
+                toast.info(
+                  'Continuing without extension — Rewrite, Stories, and Insights work independently.',
+                );
+                location.hash = url(role, home);
+              }}
+            />
           ) : (
             <article>
               <h2>Student sign-in required</h2>
@@ -464,9 +474,7 @@ function Page({
               {!profile && signIn}
             </article>
           )}
-          {path === 'chrome'
-            ? link(home, 'Skip for now', 'primary')
-            : link('connections', 'Connections')}
+          {path !== 'chrome' && link('connections', 'Connections')}
         </>
       );
     case 'today':
@@ -482,7 +490,12 @@ function Page({
             <Flight />
           </div>
           {row('stories', BookOpen01Icon, 'Story Library', 'Explore a different point of view.')}
-          {row('connections', Shield01Icon, 'Check protection', 'Review desktop Chrome.')}
+          {row(
+            'connections',
+            Shield01Icon,
+            'Check protection',
+            'Review desktop Chrome or continue without an extension.',
+          )}
         </>
       );
     case 'rewrite':
@@ -572,7 +585,12 @@ function Page({
     case 'connections':
       return (
         <>
-          {heading('Connections', 'Device status is unavailable.')}
+          {heading(
+            'Connections',
+            profile?.role === 'student'
+              ? 'Manage desktop Chrome, browser permissions, and local Hub diagnostics.'
+              : 'Device status is unavailable.',
+          )}
           {parent ? (
             <article>
               <h2>Protection status unknown</h2>
@@ -602,6 +620,13 @@ function Page({
         <>
           {heading('Settings', 'Appearance preferences apply on this device.')}
           {profile && <Account profile={profile} update={update} />}
+          {profile?.role === 'student' &&
+            row(
+              'chrome',
+              Link01Icon,
+              'Desktop Chrome setup',
+              'Optional extension onboarding, permissions, and standalone mode.',
+            )}
           <Appearance />
           {row('privacy', LockIcon, 'Privacy', 'Local processing and family sharing')}
           {row('diagnostics', ComputerIcon, 'Diagnostics', 'Display and service availability')}

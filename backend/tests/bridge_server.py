@@ -12,11 +12,52 @@ import uvicorn
 from app.main import create_app
 
 lab_mode = os.environ.get("AURIS_TEST_LAB") == "1"
+missing_chrome = os.environ.get("AURIS_TEST_MISSING_CHROME") == "1"
+detector = (
+    (
+        lambda: {
+            "status": "not_found",
+            "browser_name": "Google Chrome",
+            "version": None,
+            "app_path": None,
+            "method": "LaunchServices (com.google.Chrome)",
+            "reason": "Desktop Google Chrome was not found (test fixture).",
+        }
+    )
+    if missing_chrome
+    else None
+)
 with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("127.0.0.1", 48731))
     sock.listen()
-    app = create_app(Path(tmp) / "hub", start_model=lab_mode)
+    app = create_app(Path(tmp) / "hub", start_model=lab_mode, chrome_detector=detector)
+    if os.environ.get("AURIS_TEST_STAGE08") == "1":
+        import sqlite3
+        import time
+        from fastapi.responses import JSONResponse
+        from starlette.concurrency import run_in_threadpool
+        from app.store import stamp
+
+        def _update_db(sql, params):
+            for _ in range(20):
+                try:
+                    with app.state.store.transaction() as db:
+                        db.execute(sql, params)
+                    return
+                except sqlite3.OperationalError:
+                    time.sleep(0.05)
+            raise RuntimeError("Database remained locked")
+
+        @app.middleware("http")
+        async def stage08_test_hooks(request, call_next):
+            if request.method == "POST" and request.url.path == "/__test/stale_seen":
+                await run_in_threadpool(_update_db, "UPDATE bridges SET seen=?", (stamp(-155),))
+                return JSONResponse({"ok": True})
+            if request.method == "POST" and request.url.path == "/__test/expire_code":
+                await run_in_threadpool(_update_db, "UPDATE bridges SET expires=?", (stamp(-1),))
+                return JSONResponse({"ok": True})
+            return await call_next(request)
     if lab_mode:
 
         @app.middleware("http")

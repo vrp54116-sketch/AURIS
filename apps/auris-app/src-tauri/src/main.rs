@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod bridge;
+
 #[cfg(target_os = "macos")]
 mod vault {
     use security_framework::passwords::{
@@ -59,7 +61,24 @@ fn main() {
     #[cfg(target_os = "macos")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         vault::read_session,
-        vault::save_session
+        vault::save_session,
+        bridge::detect_desktop_chrome,
+        bridge::select_chrome_app_manually,
+        bridge::inspect_extension_archive,
+        bridge::save_extension_zip,
+        bridge::extract_extension_zip,
+        bridge::reveal_in_finder,
+        bridge::open_chrome_extensions
+    ]);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        bridge::detect_desktop_chrome,
+        bridge::select_chrome_app_manually,
+        bridge::inspect_extension_archive,
+        bridge::save_extension_zip,
+        bridge::extract_extension_zip,
+        bridge::reveal_in_finder,
+        bridge::open_chrome_extensions
     ]);
     builder
         .run(tauri::generate_context!())

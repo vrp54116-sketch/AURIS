@@ -9,8 +9,18 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–07 technical gates met. Stage 08 is next.
+> **Current stage:** Stages 01–08 technical gates met. Stage 09 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
+
+## Stage 08 · onboarding, installation & Connections centre
+
+- [x] Desktop onboarding choice (`Continue without extension` vs `Connect Chrome`), standalone operation without extension.
+- [x] macOS LaunchServices (`com.google.Chrome`) detection without app inventory or profile access, manual fallback, and honest untested/mobile Chrome labels.
+- [x] Verified `AURIS-Bridge.zip` + checksum manifest bundled for web and Tauri (`src-tauri/resources/`), zip-slip-checked safe extraction (Rust + TS), no `.map`/private paths/test credentials, missing-ZIP error handling.
+- [x] `GlassActionButton` for ZIP download & connection, `GlassSlideToConfirm` for disconnect, all 7 genuine status indicators (`Not installed / not paired`, `Waiting for approval`, `Paired`, `Active`, `Paused`, `Last seen / unknown`, `Incompatible version`).
+- [x] Separate desired setting vs actual granted browser permission, guided browser-gesture prompt, bidirectional signed sync, student-visible guardian visibility & change history.
+- [x] Stage 08 positive/negative tests (`pnpm test:stage08`), evidence screenshots/video in [stage08.md](evidence/stage08.md), Rust tests (`cargo test --offline`), backend tests (27), Playwright E2E (10 passed, 1 model-gated skipped), and `pnpm test:bridge`.
+- [ ] Verify native Tauri WKWebView dialogs (`Reveal in Finder`, folder chooser, `.app` picker) in packaged DMG (Stages 11/14).
 
 ## Stage 07 · synthetic Chat Lab
 

@@ -106,7 +106,7 @@ test('keyboard, draft confirmation, onboarding and role boundaries', async ({ pa
   await page.getByRole('switch').click();
   await click('Review family linking');
   await click('Skip for now');
-  await click('Skip for now');
+  await page.getByRole('button', { name: 'Continue without extension' }).click();
   await page.getByRole('radio', { name: 'Today' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('h1')).toHaveText('Rewrite');

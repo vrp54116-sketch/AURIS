@@ -70,12 +70,12 @@ try {
   await expect(app.locator('h1')).toHaveText('Today');
   await app.goto('http://127.0.0.1:4173/#student/protection');
   const download = app.waitForEvent('download');
-  await app.getByText('Add browser extension').click();
+  await app.getByRole('button', { name: 'Download extension ZIP' }).click();
   const zip = await download;
   expect(zip.suggestedFilename()).toBe('AURIS-Bridge.zip');
   expect(await zip.failure()).toBeNull();
-  await app.getByText('Connect extension', { exact: true }).click();
-  const code = await app.locator('code').innerText();
+  await app.getByRole('button', { name: 'Connect extension' }).click();
+  const code = await app.getByTestId('pairing-code').innerText();
   await popup.locator('input').fill(code);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(state).toContainText('Confirm in AURIS');
@@ -121,8 +121,9 @@ try {
     await expect(state).toHaveText('Paused');
     expect((await api('bridge'))[0].state).toBe('paused');
     await expect(app.getByText('Paused', { exact: true })).toBeVisible({ timeout: 10000 });
-    await app.getByText('Disconnect', { exact: true }).click();
-    await expect(app.getByText('Disconnected', { exact: true })).toBeVisible();
+    await app.getByRole('slider', { name: 'Slide to disconnect' }).focus();
+    await app.keyboard.press('End');
+    await expect(app.getByText('Not installed / not paired', { exact: true })).toBeVisible({ timeout: 10000 });
     await refresh();
     await expect(state).toContainText('revoked');
     console.log('Worker stop/reconnect, pause and revocation passed');

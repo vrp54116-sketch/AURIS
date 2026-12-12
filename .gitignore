@@ -24,3 +24,5 @@ playwright-report/
 apps/auris-app/src-tauri/target/
 apps/auris-app/src-tauri/gen/
 /apps/auris-app/public/AURIS-Bridge.zip
+/apps/auris-app/public/AURIS-Bridge.manifest.json
+/apps/auris-app/src-tauri/resources/

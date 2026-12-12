@@ -1,7 +1,15 @@
 export type Command =
   | { type: 'refresh' | 'pause' | 'resume' | 'enable' | 'disable' }
   | { type: 'pair'; code: string };
-export type Pair = { id: string; key: string; seq: number; paused: boolean; lab?: boolean };
+export type Pair = {
+  id: string;
+  key: string;
+  seq: number;
+  paused: boolean;
+  lab?: boolean;
+  desiredLab?: boolean;
+  syncRev?: number;
+};
 
 export function valid(msg: unknown): msg is Command {
   if (!msg || typeof msg !== 'object' || !('type' in msg)) return false;

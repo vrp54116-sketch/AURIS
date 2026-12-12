@@ -166,3 +166,159 @@ def test_transient_check(client, register):
     assert send(fresh) == 403
     client.post(root + "/revoke", headers=owner, json={"id": device})
     assert send(fresh) == 403
+
+
+def test_environment_sync_incompatible_and_history(client, register, tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+
+    owner = register()
+    parent = register("guardian2", "parent")
+
+    # Boundary: parent and extension worker cannot query student environment or history.
+    assert client.get(root + "/environment", headers=parent).status_code == 403
+    assert client.get(root + "/environment", headers=worker).status_code == 403
+    assert client.get(root + "/history", headers=parent).status_code == 403
+    assert client.get(root + "/history", headers=worker).status_code == 403
+
+    env = client.get(root + "/environment", headers=owner)
+    assert env.status_code == 200
+    payload = env.json()
+    assert payload["bridge_version"] == "0.1.0"
+    assert payload["mobile_chrome"]["status"] == "unavailable"
+    assert payload["other_browsers"][0]["status"] == "untested"
+    assert payload["chrome"]["status"] in ("detected", "not_found", "error", "unsupported_os")
+
+    # Test missing Chrome and detection failure via injected chrome_detector.
+    missing_app = create_app(
+        tmp_path / "missing_chrome",
+        start_model=False,
+        chrome_detector=lambda: {
+            "status": "not_found",
+            "browser_name": "Google Chrome",
+            "version": None,
+            "app_path": None,
+            "method": "LaunchServices (com.google.Chrome)",
+            "reason": "Google Chrome was not found.",
+        },
+    )
+    with TestClient(missing_app, base_url="http://127.0.0.1:48731") as mc:
+        h = mc.post(
+            "/v1/register",
+            headers={"Origin": "http://127.0.0.1:5173"},
+            json={
+                "username": "missing_u",
+                "password": "fixture-password-123",
+                "role": "student",
+                "grade": "7",
+                "consent": True,
+            },
+        ).json()
+        resp = mc.get(
+            root + "/environment",
+            headers={"Origin": "http://127.0.0.1:5173", "Authorization": "Bearer " + h["token"]},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["chrome"]["status"] == "not_found"
+
+    # Pair device and exercise settings sync, lab_granted proof, incompatible version, and history.
+    inv = client.post(root + "/code", headers=owner, json={}).json()
+    device, code = inv["id"], inv["code"]
+    auth = claim(code)
+    key = sign(code, f"device:{device}:{auth['nonce']}")
+    client.post(root + "/claim", headers=worker, json=auth)
+    client.post(root + "/confirm", headers=owner, json={"id": device})
+
+    def signed_beat(seq, paused=False, version="0.1.0", lab_granted=False):
+        sent = int(time.time())
+        proof = sign(key, f"beat:{sent}:{seq}:{version}:{int(paused)}:0:{int(lab_granted)}")
+        return {
+            "id": device,
+            "sent": sent,
+            "seq": seq,
+            "paused": paused,
+            "discord": False,
+            "version": version,
+            "lab_granted": lab_granted,
+            "proof": proof,
+        }
+
+    # Forged lab_granted mismatch must be rejected.
+    bad = signed_beat(1, paused=False, lab_granted=True)
+    bad["lab_granted"] = False
+    assert client.post(root + "/beat", headers=worker, json=bad).status_code == 403
+
+    # Update desired settings in app (other student / parent / worker rejected).
+    other = register("otherstudent")
+    assert client.put(
+        f"{root}/{device}/settings", headers=other, json={"desired_lab": True}
+    ).status_code == 404
+    assert client.put(
+        f"{root}/{device}/settings", headers=parent, json={"desired_lab": True}
+    ).status_code == 403
+    assert client.put(
+        f"{root}/{device}/settings", headers=worker, json={"desired_lab": True}
+    ).status_code == 403
+
+    upd = client.put(
+        f"{root}/{device}/settings",
+        headers=owner,
+        json={"desired_paused": False, "desired_lab": True},
+    )
+    assert upd.status_code == 200
+    assert upd.json() == {"id": device, "desired_paused": False, "desired_lab": True}
+
+    # Beat receives signed sync without auto-granting browser permission.
+    b1_req = signed_beat(1, paused=True, lab_granted=False)
+    b1 = client.post(root + "/beat", headers=worker, json=b1_req)
+    assert b1.status_code == 200
+    sync = b1.json()["sync"]
+    assert sync["desired_paused"] is False
+    assert sync["desired_lab"] is True
+    assert sync["sync_rev"] == 1
+    assert sync["sig"] == sign(key, f"sync:{b1_req['proof']}:0:1:0:1")
+
+    dev_row = client.get(root, headers=owner).json()[0]
+    assert dev_row["desired_lab"] is True
+    assert dev_row["granted_lab"] is False
+
+    # User gesture in extension grants lab access -> beat reports lab_granted=True.
+    b2 = client.post(root + "/beat", headers=worker, json=signed_beat(2, paused=False, lab_granted=True))
+    assert b2.status_code == 200
+    assert client.get(root, headers=owner).json()[0]["granted_lab"] is True
+
+    # Incompatible version triggers incompatible state and disables check endpoint.
+    b3 = client.post(root + "/beat", headers=worker, json=signed_beat(3, paused=False, version="0.2.0", lab_granted=True))
+    assert b3.status_code == 200
+    assert b3.json()["state"] == "incompatible"
+    assert b3.json()["expected_version"] == "0.1.0"
+    dev_incompat = client.get(root, headers=owner).json()[0]
+    assert dev_incompat["state"] == "incompatible"
+    assert dev_incompat["granted_lab"] is False
+
+    check_body = {
+        "id": device,
+        "seq": 3,
+        "check": {"direction": "outgoing", "consent": True, "text": "hello"},
+        "proof": sign(key, "check:3:outgoing:hello"),
+    }
+    assert client.post(root + "/check", headers=worker, json=check_body).status_code == 403
+
+    # Toggle consent & disconnect -> verify change history + guardian_visibility.
+    assert client.put("/v1/consent", headers=owner, json={"enabled": True}).status_code == 200
+    assert client.post(root + "/revoke", headers=owner, json={"id": device}).status_code == 200
+
+    hist = client.get(root + "/history", headers=owner).json()
+    events = [item["event_type"] for item in hist["history"]]
+    for expected_type in (
+        "code_created",
+        "paired",
+        "desired_changed",
+        "permission_granted",
+        "incompatible",
+        "consent_changed",
+        "disconnected",
+    ):
+        assert expected_type in events
+    assert hist["guardian_visibility"]["linked_count"] == 0
+    assert hist["guardian_visibility"]["recording"] is True
