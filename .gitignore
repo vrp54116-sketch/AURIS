@@ -23,3 +23,4 @@ test-results/
 playwright-report/
 apps/auris-app/src-tauri/target/
 apps/auris-app/src-tauri/gen/
+/apps/auris-app/public/AURIS-Bridge.zip

@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference gate demonstrated. See limitations below.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference and Stage 06 desktop Chrome pairing gates demonstrated. See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,36 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 06 · 2026-12-12
+
+AI-assisted desktop Chrome MV3 bridge. The technical pairing gate passed
+with an unpacked production build in a disposable Google Chrome for Testing
+160.0.8195.19 profile on Mac. [Installation, tests and threat model](../apps/auris-bridge/README.md).
+Run `pnpm bridge:zip` to regenerate the ignored ZIP and unpacked directory.
+Root dev/build bundle the archive. Hub migration 003 adds revocable student
+devices. Restart the Hub after upgrading. The per-device key only authenticates
+presence. There is no page injection, chat analysis or browser access to Ollama.
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (8), `pnpm build` and
+  `pnpm test:backend` (25) passed. Existing React act, chunk size and
+  Starlette TestClient warnings remain. ZIP integrity and individual file
+  contents checked against the unpacked output.
+- Ran `node tests/bridge.mjs` after the builds. Real student login in the
+  local React UI, ZIP download, popup code entry, matching confirmation,
+  unknown before heartbeat, paused by default, absent site access and disabled
+  grant while paused, resume, fresh signed heartbeat, stopped MV3 worker
+  with in-memory marker lost on reconnect, disconnect, code reuse rejection,
+  Hub shutdown and offline pause passed. Synthetic account and isolated DB.
+- Backend and worker tests cover origin restrictions, wrong student and
+  parent, rate limit, bad proof and acknowledgement, replay and expiry,
+  stale presence, revocation, extra payloads, sender and command checks,
+  mocked grant removal and alarm dispatch.
+- Manual checks remaining for broader onboarding are the toolbar popup,
+  native Chrome permission deny/grant/remove dialog and packaged Tauri
+  ZIP saving. No site grant or change to the user's profile was made.
+  Popup uses documented CSS fallback. Local app link targets port 5173.
+  Stage 07 adapters remain separate. No Discord integration claim.
 
 ## Stage 05 · 2026-12-12
 

@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse
 
 HOST = "127.0.0.1:48731"
 ORIGINS = ["http://127.0.0.1:5173", "http://127.0.0.1:4173", "tauri://localhost"]
+EXTENSION = "chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp"
+WORKER = {"/v1/bridge/claim", "/v1/bridge/beat"}
 LIMIT = 8192
 
 
@@ -30,7 +32,7 @@ def install(app):
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=ORIGINS,
+        allow_origins=[*ORIGINS, EXTENSION],
         allow_methods=["GET", "POST", "DELETE", "PUT"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     )
@@ -42,7 +44,8 @@ def install(app):
         if (
             headers.getlist("host") != [HOST]
             or (origin is not None and headers.getlist("origin") != [origin])
-            or (origin is not None and origin not in ORIGINS)
+            or ((request.url.path in WORKER) != (origin == EXTENSION))
+            or (origin is not None and origin not in (*ORIGINS, EXTENSION))
             or (
                 not origin
                 and "sec-fetch-site" in headers
@@ -53,7 +56,7 @@ def install(app):
 
         def reject(status, message):
             response = error(status, message)
-            if origin in ORIGINS:
+            if origin in (*ORIGINS, EXTENSION):
                 response.headers["Access-Control-Allow-Origin"] = origin
                 response.headers["Vary"] = "Origin"
             return response
@@ -69,7 +72,10 @@ def install(app):
                     and request.method != "GET"
                     and limited("credentials", 20)
                 )
-                or (path == "/v1/claim" and limited("codes", 15))
+                or (
+                    path in ("/v1/claim", "/v1/bridge/claim", "/v1/bridge/code")
+                    and limited("codes", 15)
+                )
             )
         ):
             return reject(429, "Too many requests. Wait a minute.")

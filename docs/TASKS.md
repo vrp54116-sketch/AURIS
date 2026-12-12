@@ -9,8 +9,16 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–05 technical gates met. Stage 06 is next.
+> **Current stage:** Stages 01–06 technical gates met. Stage 07 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
+
+## Stage 06 · desktop Chrome
+
+- [x] Student confirmation, signed heartbeat, revocation, paused and unknown states.
+- [x] WXT ZIP and unpacked output, app download, popup and optional permission controls.
+- [x] Chrome for Testing round-trip and negative tests recorded in [handoff](HANDOFF.md).
+- [ ] Check native permission dialog and toolbar manually during onboarding validation.
+- [ ] Verify packaged Mac ZIP saving during native integration.
 
 ## Done in the blocked branch (documentation scaffold only)
 

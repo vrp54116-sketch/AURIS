@@ -4,8 +4,10 @@
   "version": "0.1.0",
   "packageManager": "pnpm@12.18.0",
   "scripts": {
-    "dev": "pnpm --filter @auris/app run dev",
-    "build": "pnpm -r --if-present run build",
+    "bridge:zip": "pnpm --filter @auris/bridge run zip && node scripts/bundle-bridge.mjs",
+    "test:bridge": "pnpm bridge:zip && pnpm --filter @auris/app run build && node tests/bridge.mjs",
+    "dev": "pnpm bridge:zip && pnpm --filter @auris/app run dev",
+    "build": "pnpm bridge:zip && pnpm -r --if-present run build",
     "lint": "pnpm -r --if-present run lint",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",

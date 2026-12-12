@@ -1,3 +1,4 @@
+import { ChromePanel } from './ChromePanel';
 import { useEffect, useState, type ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -452,26 +453,17 @@ function Page({
         <>
           {heading(
             'Connect Chrome',
-            'Optional protection for supported sites. You choose which sites can use the extension.',
+            'Pair desktop Chrome on this Mac. Website access is optional.',
           )}
-          <article>
-            <h2>Protection unknown</h2>
-            <p>
-              No verified connection or site permissions are available. Chrome setup is not
-              available yet.
-            </p>
-            <ol>
-              <li>Save and extract the extension ZIP.</li>
-              <li>
-                Open Chrome’s extensions page, enable Developer mode and load the unpacked folder.
-              </li>
-              <li>Pair with AURIS, then approve each site in Chrome.</li>
-            </ol>
-            <div className="actions">
-              <button disabled>Add browser extension</button>
-              <button disabled>Connect extension</button>
-            </div>
-          </article>
+          {profile?.role === 'student' ? (
+            <ChromePanel key={profile.id} />
+          ) : (
+            <article>
+              <h2>Student sign-in required</h2>
+              <p>Only students can pair desktop Chrome. No chat analysis is active.</p>
+              {!profile && signIn}
+            </article>
+          )}
           {path === 'chrome'
             ? link(home, 'Skip for now', 'primary')
             : link('connections', 'Connections')}
@@ -490,7 +482,7 @@ function Page({
             <Flight />
           </div>
           {row('stories', BookOpen01Icon, 'Story Library', 'Explore a different point of view.')}
-          {row('connections', Shield01Icon, 'Check protection', 'Browser status is unknown.')}
+          {row('connections', Shield01Icon, 'Check protection', 'Review desktop Chrome.')}
         </>
       );
     case 'rewrite':
@@ -594,7 +586,7 @@ function Page({
               'protection',
               Shield01Icon,
               'Chrome protection',
-              'Unknown · Review setup and permissions',
+              'Review connection and site permissions',
             )
           )}
           {row(
@@ -653,7 +645,7 @@ function Page({
     case 'diagnostics':
       return (
         <>
-          {heading('Diagnostics', 'Extension status is unknown.')}
+          {heading('Diagnostics', 'Review desktop Chrome in Connections.')}
           {profile?.role === 'student' && <Readiness />}
           <Diagnostics />
         </>

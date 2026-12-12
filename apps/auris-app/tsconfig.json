@@ -6,6 +6,7 @@
     ],
     "baseUrl": ".",
     "paths": {
+      "@auris/contracts": ["../../packages/contracts/src/index.ts"],
       "@/components/liquid-glass": [
         "../../packages/ui/src/components/liquid-glass/index.ts"
       ],

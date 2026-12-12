@@ -1,9 +1,36 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><title>AURIS Bridge</title></head>
+  <head>
+    <meta charset="UTF-8" />
+    <title>AURIS Bridge</title>
+  </head>
   <body>
-    <p>AURIS Bridge — Stage 01 preparation skeleton.</p>
-    <p>Not paired. Extension pairing and protection land in Stages 06-08.</p>
+    <header>
+      <strong>AURIS</strong
+      ><a href="http://127.0.0.1:5173/#student/protection" target="_blank" rel="noreferrer"
+        >Open local app ↗</a
+      >
+    </header>
+    <h1 role="status">Checking connection…</h1>
+    <form hidden>
+      <label for="code">Student pairing code</label>
+      <input
+        id="code"
+        autocomplete="off"
+        spellcheck="false"
+        required
+        pattern="[a-f0-9]{20}"
+        maxlength="20"
+      />
+      <button>Connect</button>
+    </form>
+    <button id="pause" hidden>Pause</button>
+    <button id="refresh">Refresh</button>
+    <hr />
+    <strong>Discord Web</strong>
+    <p>Optional access to discord.com. This build checks permission only. No chats are read.</p>
+    <button id="site" disabled>Checking access…</button>
+    <p id="notice" role="alert"></p>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

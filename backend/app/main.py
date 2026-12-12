@@ -150,6 +150,9 @@ def create_app(
         redirect_slashes=False,
     )
     install(app)
+    from .bridge import routes
+
+    routes(app, DB, Student)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):

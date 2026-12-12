@@ -19,3 +19,13 @@ export type Analysis = {
   alternative: string | null;
   action: 'review' | 'pause' | 'seek_support' | 'consider_edit';
 };
+
+export type BridgeDevice = {
+  id: string;
+  match: string | null;
+  state: 'pending' | 'unknown' | 'connected' | 'paused';
+  seen: string | null;
+  version: string | null;
+  discord: boolean;
+};
+export type BridgeInvitation = { code: string; id: string };
