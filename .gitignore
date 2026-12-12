@@ -1,0 +1,23 @@
+# Large local model weights — never commit (team model config, 2026-12-12).
+# The GGUF weights stay local-only; the small text Modelfile remains trackable.
+models/*.gguf
+# Dependencies / caches / build output (Stage 01 prep; workspace may live on external SSD)
+node_modules/
+.pnpm-store/
+.cache/
+dist/
+.output/
+.wxt/
+*.tsbuildinfo
+# Python backend
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# Pinned reference clone — restore via references/README.md (commit recorded in docs/ATTRIBUTIONS.md)
+references/liquid-glass/
+# OS metadata on external volumes
+._*
+.DS_Store
+test-results/
+playwright-report/

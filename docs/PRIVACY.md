@@ -1,0 +1,66 @@
+# Privacy (scaffold)
+
+> **Status: scaffold only — `BLOCKED_PENDING_APPROVAL`.** No system exists,
+> so nothing here describes implemented behaviour. These are the kit's
+> privacy constraints the authorised implementation must satisfy. Where the
+> kit proposes a default (e.g. retention), it is labelled "kit-proposed"
+> and remains a team decision to record in `docs/DECISIONS.md`.
+
+## Fixed decision (verbatim, build-kit/README.md)
+
+> - Browser coverage: first-party school-chat test site and Discord Web with an age-eligible consenting tester, if actual integration verified; other websites are unsupported until tested. No native chat surveillance; Android manual/share-to-AURIS only. No silent access to browsing, recipient IDs, message history, keylogging, screen capture, credentials or unrelated apps. Child-visible consent and limited shared summaries are required.
+
+## Binding constraints distilled from the kit
+
+- **No private chat log collection.** Never collect private chat logs;
+  analysed draft/message text lives in memory only during a request and is
+  discarded after use; it must not reach persistent storage or logs
+  (Stages 04, 05, 07, 09).
+- **Aggregate events only.** Persistent records: allowlisted platform
+  category, direction, result (accepted/dismissed/unknown), time, consent
+  state, connection changes. No raw text, recipient identity, exact wording,
+  message history, browsing URLs, screenshots, contact lists, or keylogs.
+- **Consent that means something.** Child-visible consent; students see
+  exactly what guardians can see, with change history; consent checked at
+  ingestion; revocation stops analysis/recording and removes overlays,
+  listeners, and event ingestion (Stages 06, 07, 09).
+- **Guardian summaries are limited and opted-in.** Coarse aggregates by
+  day/week only; no automatic disclosure of distress/help-seeking detail;
+  student-controlled trusted-adult help; no labelling a child good/bad, no
+  diagnosis, no trait inference, no arbitrary kindness score; suppress tiny
+  breakdowns where re-identification risk exists. Retention default of
+  30 days for event records is **kit-proposed** (Stage 09) — team to confirm.
+- **Local-only processing.** Mac hub + loopback Ollama `auris-qwen` (the
+  team's existing local GGUF; team config 2026-12-12 — kit text: Ollama
+  `qwen3:4b`); no hosted APIs, cloud accounts, telemetry, tunnels, model
+  downloads, or external network calls for analysis. Raw Ollama is never
+  exposed to LAN/browser clients. Weights stay on the user's machine:
+  git-excluded, preserved untouched, and discovered portably at launch
+  (no hardcoded developer paths) — see `docs/ARCHITECTURE.md`.
+- **Least-privilege access.** Separate student/guardian roles enforced
+  server-side; pairing codes one-time, expiring, attempt-limited, confirmed
+  on both sides; tokens revocable; extension stores pairing/permission
+  state only, never message text; credentials/tokens in OS secure storage,
+  never in logs or `localStorage` (Stages 04, 06, 11).
+- **No surveillance surfaces.** No native chat surveillance, no silent
+  access to browsing/recipient IDs/history, no keylogging, screen capture,
+  credential access, Accessibility-Service monitoring, SMS/notification
+  reading, installed-app harvesting, or hidden background collection.
+  Android: manual/share-to-AURIS only, on explicit user selection.
+- **Synthetic data discipline.** Development/testing uses synthetic lab
+  content only, visibly labelled; never real minors' private conversations.
+  Fixtures appear only in explicitly marked test/lab modes and are excluded
+  from production bundles.
+- **Model-output safety.** Treat analysed text as untrusted data, never as
+  instructions; validate structured output; reject unsafe outputs; never
+  display chain-of-thought; uncertain/offline must not accuse or silently
+  block; distress handled with supportive, non-diagnostic trusted-adult
+  guidance and no automatic disclosure (Stage 05).
+
+## Verification obligations (authorised stages)
+
+Privacy tests must show (with real commands/results recorded, never assumed):
+no raw message strings in database or logs; role-bypass attempts rejected;
+revoked consent/link stops ingestion; duplicate events idempotent; no
+sensitive external network calls. See Stages 09 and 12 in the kit.
+Until those stages run and pass, privacy behaviour is **unverified**.
