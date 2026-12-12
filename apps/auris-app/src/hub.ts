@@ -33,7 +33,7 @@ async function save(value: string | null) {
   token = value;
 }
 
-export async function request<T>(path: string, method = 'GET', body?: object): Promise<T> {
+export async function request<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T> {
   const session = token;
   let response: Response;
   try {
@@ -48,9 +48,10 @@ export async function request<T>(path: string, method = 'GET', body?: object): P
       redirect: 'error',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout(10000),
+      signal: signal ?? AbortSignal.timeout(10000),
     });
   } catch {
+    if (signal?.aborted) throw new Error('Check cancelled.');
     throw new Error('Cannot reach the Mac Hub. Check that it is running and retry.');
   }
   if (session !== token) throw new Error('Session changed.');

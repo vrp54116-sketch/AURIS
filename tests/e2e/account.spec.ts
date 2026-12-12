@@ -64,3 +64,31 @@ test('local accounts, family agreement and session boundaries', async ({ page, b
   ).toEqual([]);
   await parent.close();
 });
+
+test('manual check using local Qwen', async ({ page }) => {
+  test.setTimeout(35000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  test.skip(!process.env.AURIS_TEST_MODEL, 'Requires installed local auris-qwen');
+  await page.goto('/#student/create');
+  await page.getByLabel('Username').fill('check_student');
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Grade 7' }).click();
+  await page.getByRole('checkbox').check();
+  await click(page, 'Create local account');
+  await expect(page.locator('h1')).toHaveText('Settings');
+  await page.getByRole('link', { name: 'Rewrite' }).click();
+  await expect(page.getByText('Local model · ready')).toBeVisible({ timeout: 15000 });
+  const draft = page.locator('textarea');
+  const original = 'Return my notes, you idiot!';
+  await draft.fill(original);
+  await click(page, 'Check locally');
+  await expect(page.getByText('Local AI · insult')).toBeVisible({ timeout: 18000 });
+  await expect(draft).toHaveValue(original);
+  await click(page, 'Use in draft');
+  await expect(draft).toHaveValue(/return my notes/i);
+  await expect(draft).not.toHaveValue(/idiot/i);
+  await click(page, 'Check locally');
+  await draft.fill('new draft');
+  await expect(page.getByText(/Local AI ·/)).toHaveCount(0);
+});

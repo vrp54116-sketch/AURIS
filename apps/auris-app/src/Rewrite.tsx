@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Analysis, ModelStatus } from '@auris/contracts';
+import {
+  GlassDialog, GlassDialogTrigger, GlassDialogContent, GlassDialogTitle,
+  GlassDialogDescription, GlassDialogFooter, GlassDialogClose, toast,
+} from '@auris/ui';
+import { request } from './hub';
+
+export function Readiness({ onReady }: { onReady?: (ready: boolean) => void }) {
+  const [status, show] = useState<ModelStatus>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let timer: number;
+    async function poll(restart: boolean) {
+      const next = await (restart
+        ? request<ModelStatus>('model/retry', 'POST', {})
+        : request<ModelStatus>('model')
+      ).catch((e: Error): ModelStatus => ({ state: 'offline', reason: e.message, version: '' }));
+      if (!active) return;
+      show(next);
+      onReady?.(next.state === 'ready');
+      timer = window.setTimeout(() => poll(false), next.state === 'ready' || next.reason ? 5000 : 1000);
+    }
+    void poll(attempt > 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [attempt, onReady]);
+  return (
+    <div role="status">
+      <p>Local model · {status?.state ?? 'checking'} {status?.reason}</p>
+      {status?.reason && <button className="secondary" onClick={() => retry(attempt + 1)}>Retry model</button>}
+    </div>
+  );
+}
+
+export function Rewrite({ signedIn }: { signedIn: boolean }) {
+  const [draft, setDraft] = useState('');
+  const [direction, choose] = useState<Analysis['direction']>('outgoing');
+  const [ready, setReady] = useState(false);
+  const [result, show] = useState<Analysis>();
+  const [error, report] = useState('');
+  const [busy, wait] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  function edit(value: string) {
+    pending.current?.abort();
+    pending.current = null;
+    setDraft(value);
+    show(undefined);
+    wait(false);
+    report('');
+  }
+
+  async function check() {
+    const controller = new AbortController();
+    pending.current = controller;
+    wait(true);
+    report('');
+    show(undefined);
+    const timer = window.setTimeout(() => {
+      if (pending.current === controller) {
+        controller.abort();
+        wait(false);
+        report('The check timed out. Try again when you’re ready.');
+      }
+    }, 18000);
+    try {
+      const answer = await request<Analysis>('analyze', 'POST',
+        { direction, text: draft, consent: true }, controller.signal);
+      if (!controller.signal.aborted) show(answer);
+    } catch (e) {
+      if (!controller.signal.aborted) report((e as Error).message);
+    } finally {
+      clearTimeout(timer);
+      if (pending.current === controller) {
+        pending.current = null;
+        wait(false);
+      }
+    }
+  }
+
+  return (
+    <>
+      {signedIn ? <Readiness onReady={setReady} /> : <p>Sign in as a student to check a message.</p>}
+      <div className="actions">
+        {(['outgoing', 'incoming'] as const).map((d) => (
+          <button className={direction === d ? "primary" : "secondary"} key={d} aria-pressed={direction === d} disabled={busy}
+            onClick={() => { edit(draft); choose(d); }}>
+            {d === 'outgoing' ? 'My draft' : 'Received message'}
+          </button>
+        ))}
+      </div>
+      <label className="field">
+        {direction === 'outgoing' ? 'Your draft' : 'Message you received'} · {draft.length}/320
+        <textarea value={draft} maxLength={320} onChange={(e) => edit(e.target.value)}
+          spellCheck={false} autoComplete="off" autoCorrect="off" placeholder="Type or paste a short message" />
+      </label>
+      <p>Choose Check locally to let this Mac analyse this message once. Nothing is sent to others or saved in your activity.</p>
+      <div className="actions">
+        {busy ? <button className="secondary" onClick={() => edit(draft)}>Cancel check</button> :
+          <button className="primary" disabled={!ready || !draft.trim()} onClick={check}>Check locally</button>}
+            {draft && (
+              <GlassDialog>
+                <GlassDialogTrigger size="lg">Clear draft</GlassDialogTrigger>
+                <GlassDialogContent>
+                  <GlassDialogTitle>Clear this draft?</GlassDialogTitle>
+                  <GlassDialogDescription>
+                    You won’t be able to recover the text.
+                  </GlassDialogDescription>
+                  <GlassDialogFooter>
+                    <GlassDialogClose>Keep editing</GlassDialogClose>
+                    <GlassDialogClose
+                      variant="solid"
+                      onClick={() => {
+                        edit('');
+                        document.querySelector('textarea')?.focus();
+                        toast.info('Draft cleared');
+                      }}
+                    >
+                      Clear draft
+                    </GlassDialogClose>
+                  </GlassDialogFooter>
+                </GlassDialogContent>
+              </GlassDialog>
+            )}
+      </div>
+      <div role="status">
+        {busy && <p>Checking on this Mac…</p>}
+        {error && <p>{error} Your text is unchanged.</p>}
+        {result && <article>
+          <h2>Local AI · {result.category}</h2>
+          <p>{result.explanation}</p>
+          {result.action === 'seek_support' && <p><strong>Safety guidance</strong> · You don’t have to handle this alone. Talk with a trusted adult. If anyone is in immediate danger, seek help nearby now. Nothing is reported automatically.</p>}
+          {result.action === 'pause' && <p><strong>Safety guidance</strong> · Take a moment before sending. No verified alternative is available.</p>}
+          {result.alternative && direction === 'outgoing' && <>
+            <p>{result.alternative}</p>
+            <p>Check that this keeps your meaning and boundaries.</p>
+            <button className="secondary" onClick={() => edit(result.alternative!)}>Use in draft</button>
+          </>}
+        </article>}
+      </div>
+    </>
+  );
+}

@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import UUID4
 
 from . import contracts as c
+from .analysis import Analyzer
 from .security import error, install
 from .store import HOME, Store, password_hash, stamp
 
@@ -127,12 +128,19 @@ def append(
     return event
 
 
-def create_app(directory: Path = HOME, inference: c.Inference | None = None):
+def create_app(
+    directory: Path = HOME, inference: Analyzer | None = None, *, start_model=True
+):
     @asynccontextmanager
     async def lifespan(app):
         app.state.store = Store(directory)
-        app.state.inference = inference
-        yield
+        model = app.state.inference = inference or Analyzer()
+        if start_model:
+            model.retry()
+        try:
+            yield
+        finally:
+            await model.close()
 
     app = FastAPI(
         lifespan=lifespan,
@@ -151,6 +159,31 @@ def create_app(directory: Path = HOME, inference: c.Inference | None = None):
     @app.get("/v1/health")
     def health() -> c.Health:
         return c.Health()
+
+    def student_id(request: Request):
+        # Release SQLite's write lock before waiting for local inference.
+        with request.app.state.store.transaction() as db:
+            return require("student")(current(request, db))["id"]
+
+    @app.get("/v1/model")
+    async def status(request: Request, owner: str = Depends(student_id)):
+        return await request.app.state.inference.status()
+
+    @app.post("/v1/model/retry")
+    async def retry(request: Request, owner: str = Depends(student_id)):
+        model = request.app.state.inference
+        model.retry()
+        return await model.status()
+
+    @app.post("/v1/analyze")
+    async def analyze(
+        body: c.Check, request: Request, owner: str = Depends(student_id)
+    ) -> c.Analysis:
+        result = await request.app.state.inference.run(
+            body, owner, request.is_disconnected
+        )
+        student_id(request)
+        return result
 
     @app.post("/v1/register", status_code=201)
     def register(body: c.Registration, request: Request, db: DB) -> c.Session:

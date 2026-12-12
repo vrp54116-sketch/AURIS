@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 is next.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference gate demonstrated. See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,27 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 05 · 2026-12-12
+
+AI-assisted Hub and Rewrite implementation. [Evaluation and owner review](MODEL_EVALUATION.md)
+and [setup](../backend/README.md). The technical gate for local inference,
+validated results, unsafe-output rejection, timeout/offline states and
+synthetic evidence is met. Stage 06 is next. Multilingual rewrite quality
+remains limited. Only English and Hindi edits reached users in evaluation.
+Do not claim reliable coverage across languages. No extension required.
+Sign in as a student, open Rewrite, enter a draft and select Check locally.
+Use in draft is optional. The Mac Hub must be running.
+
+- Ollama 0.40.22, pinned team manifest, actual cold load and real analysis.
+  Service start and import paths tested with fixtures only.
+- pnpm lint, typecheck, test (6), build, test:backend (22) passed.
+  Vite large chunk and Starlette TestClient deprecation warnings remain.
+- Two targeted Playwright tests passed with AURIS_TEST_MODEL=1, including
+  novel draft replacement and signed-out keyboard/clear checks. The full
+  browser matrix and native packaging were not rerun.
+- No credentials, user messages, model weights or generated runtime storage
+  added to the checkpoint. Human review covers three synthetic pairs only.
 
 ## Stage 04 local identity gate PASSED · 2026-12-12
 

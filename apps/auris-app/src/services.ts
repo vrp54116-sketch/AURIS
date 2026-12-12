@@ -11,7 +11,7 @@ export interface Services {
   register(input: Registration): Promise<Role>;
   linkFamily(code: string): Promise<void>;
   createInvite(): Promise<string>;
-  rewrite(draft: string): Promise<string>;
+  rewrite(draft: string, direction: "incoming" | "outgoing", consent: true): Promise<import("@auris/contracts").Analysis>;
   stories(): Promise<Story[]>;
   generate(topic: string): Promise<Story>;
   insights(): Promise<Summary>;

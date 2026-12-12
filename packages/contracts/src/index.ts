@@ -1,9 +1,21 @@
-// Shared typed contracts (@auris/contracts) — Stage 01 preparation placeholder.
-// Real API contracts are defined in Stage 04 (local hub). Only the health
-// contract used by the Stage 01 backend/shell smoke checks exists so far.
+// Shared @auris/contracts types. Hub wire validation lives in backend/app/contracts.py.
 export interface HealthResponse {
   status: 'ok';
   service: string;
   stage: string;
 }
 export const AURIS_CONTRACTS_STAGE = '01-prep';
+
+export type ModelStatus = {
+  state: 'checking' | 'starting' | 'verifying' | 'registering' | 'loading' | 'ready' | 'error' | 'offline' | 'timeout';
+  reason: string;
+  version: string;
+};
+export type Analysis = {
+  category: 'safe' | 'insult' | 'exclusion' | 'harassment' | 'threat' | 'distress' | 'uncertain';
+  uncertain: boolean;
+  direction: 'incoming' | 'outgoing';
+  explanation: string;
+  alternative: string | null;
+  action: 'review' | 'pause' | 'seek_support' | 'consider_edit';
+};

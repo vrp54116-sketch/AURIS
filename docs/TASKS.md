@@ -9,7 +9,7 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–04 technical gates PASSED. Stage 05 is next.
+> **Current stage:** Stages 01–05 technical gates met. Stage 06 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
 
 ## Done in the blocked branch (documentation scaffold only)
@@ -102,12 +102,16 @@ stays pending until genuine organiser clarification is recorded.
       360/390/768/1024/1440/1920 + light/dark + focus + reduced-motion + WebGL
       fallback + Sweep video). **PASSED.**
 - [x] Stage 03 shared Tauri/web frontend, signed-out flows, typed service contracts, responsive navigation and Playwright evidence in `docs/evidence/03/`. **PASSED.**
-- [ ] Stages 05–15 strictly gated sequentially on preceding technical
+- [ ] Stages 06–15 strictly gated sequentially on preceding technical
       acceptance gates; unrun tests never marked passed.
-- [ ] (Stage 05/11, with `auris-qwen`) Implement portable GGUF discovery
+- [x] (Stage 05 Hub, with `auris-qwen`) Implement portable GGUF discovery
       (no hardcoded developer paths), Ollama detect/start, verify/import-if-
       missing from local Modelfile, launch warm-up, genuine readiness UI +
-      bounded-retry recovery; verify with real offline inference only then.
+      bounded-retry recovery. Real inference verified with installed local model.
+- [x] Stage 05 student Rewrite, transient input, direction and guidance,
+      rejection tests, [synthetic measurements and review](MODEL_EVALUATION.md).
+- [ ] Improve coverage on independently reviewed multilingual drafts. Check
+      stopped-service start and import in an isolated native installation.
 
 ## Stage 04 · 2026-12-12
 
@@ -115,13 +119,13 @@ stays pending until genuine organiser clarification is recorded.
       account deletion, consent, family confirmation, sharing and revocation.
 - [x] React integration, Mac Keychain storage, role isolation, schema and
       privacy tests, real process restart, backup guide and LAN design.
-- [ ] Later stages own actual inference, device transport, configurable
+- [ ] Later stages own device transport, configurable
       retention, packaged WebView checks and launch integration.
 
 ## Gate
 
 Stage 01 *technical foundation* gate and Stage 02 *exact source-derived Liquid
 Glass visual system* gate are **MET**. Stage 03 signed-out shell gate **MET**.
-`SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** — Stage 04 local Hub gate **MET**. Stage 05 ready.
+`SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** — Stage 04 local Hub gate **MET**. Stage 05 local inference gate **MET** with documented quality limits.
 `COMPETITION_ELIGIBILITY`: **PENDING ORGANISER CLARIFICATION** (required
 before competition submission / Stage 15 competition sign-off).

@@ -15,6 +15,7 @@ import {
   ComputerIcon,
   LockIcon,
 } from '@hugeicons/core-free-icons';
+import { Readiness, Rewrite } from './Rewrite';
 import { Account, FamilyPanel, Login } from './Account';
 import { restore, request, type Profile } from './hub';
 import {
@@ -23,13 +24,6 @@ import {
   GlassTabs,
   GlassSelect,
   GlassCard,
-  GlassDialog,
-  GlassDialogTrigger,
-  GlassDialogContent,
-  GlassDialogTitle,
-  GlassDialogDescription,
-  GlassDialogFooter,
-  GlassDialogClose,
   GlassPopover,
   GlassPopoverTrigger,
   GlassPopoverContent,
@@ -320,7 +314,6 @@ function Page({
 }: Route & { home: string; profile?: Profile; update: (p: Profile) => void }) {
   const parent = role === 'parent';
   const [choice, choose] = useState<string | null>(null);
-  const [draft, edit] = useState('');
   const [consent, agree] = useState(false);
   const link = (to: string, content: ReactNode, style = 'secondary') => (
     <a className={style} href={url(role, to)}>
@@ -507,44 +500,7 @@ function Page({
             'Rewrite',
             'Try writing how you feel and what you need. Your draft clears when you leave.',
           )}
-          <label className="field">
-            Your draft
-            <textarea
-              value={draft}
-              onChange={(e) => edit(e.target.value)}
-              spellCheck={false}
-              autoComplete="off"
-              placeholder="I feel…"
-            />
-          </label>
-          <div className="actions">
-            <button disabled>Rewrite with AURIS</button>
-            {draft && (
-              <GlassDialog>
-                <GlassDialogTrigger size="lg">Clear draft</GlassDialogTrigger>
-                <GlassDialogContent>
-                  <GlassDialogTitle>Clear this draft?</GlassDialogTitle>
-                  <GlassDialogDescription>
-                    You won’t be able to recover the text.
-                  </GlassDialogDescription>
-                  <GlassDialogFooter>
-                    <GlassDialogClose>Keep editing</GlassDialogClose>
-                    <GlassDialogClose
-                      variant="solid"
-                      onClick={() => {
-                        edit('');
-                        document.querySelector('textarea')?.focus();
-                        toast.info('Draft cleared');
-                      }}
-                    >
-                      Clear draft
-                    </GlassDialogClose>
-                  </GlassDialogFooter>
-                </GlassDialogContent>
-              </GlassDialog>
-            )}
-          </div>
-          <p>Suggestions need a signed-in account and the local model.</p>
+          <Rewrite signedIn={!!profile} />
         </>
       );
     case 'stories':
@@ -697,7 +653,8 @@ function Page({
     case 'diagnostics':
       return (
         <>
-          {heading('Diagnostics', 'Extension and model status are unknown.')}
+          {heading('Diagnostics', 'Extension status is unknown.')}
+          {profile?.role === 'student' && <Readiness />}
           <Diagnostics />
         </>
       );

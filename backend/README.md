@@ -1,4 +1,4 @@
-# AURIS Mac Hub · Stage 04
+# AURIS Mac Hub · Stages 04–05
 
 From the workspace root use Python 3.10+ with SQLite and OpenSSL scrypt.
 For first setup run `python3 -m venv backend/.venv` and
@@ -48,8 +48,27 @@ Only the static health response is also available at /health.
 The Hub assigns random event IDs, sequence and time. Events cannot be
 updated. Account deletion removes them. Automatic retention is still a
 Stage 09 decision. Client events are self-reported, never proof of sending.
-Stage 05 implements the asynchronous inference protocol with loopback
-auris-qwen. No AI endpoint or background analysis runs here.
+## Local message checks
+
+Hub launch asynchronously probes 127.0.0.1:11434, starts an installed
+Ollama service if needed and checks the pinned auris-qwen manifest. On
+missing registration only, discovery checks AURIS_MODEL_DIR, models beside
+the executable and repository root, bundle Resources/models, then
+~/Library/Application Support/AURIS/models. Use the exact team GGUF
+and relative Modelfile. A mismatched installation stops setup. There
+is no automatic download. Keep existing Ollama on loopback with debug
+logging disabled. The Hub cannot control independently started daemon logs.
+
+Sign in as a student and open Rewrite. GET /v1/model and POST /v1/model/retry
+(empty JSON object) are separate from basic service health. Startup has a
+120 s deadline and five bounded connection retries. Each check requires
+POST /v1/analyze with text (1–320 characters), direction (incoming or
+outgoing), and consent true. One chat generation per check, 15 s deadline,
+no automatic replay. An edit cancels the request. Another student gets
+429 while busy. No analysis or suggestion is written to SQLite. Activity
+recording and family sharing do not grant permission to check messages.
+
+See [measurements, limitations and test commands](../docs/MODEL_EVALUATION.md).
 
 ## Storage, migrations and recovery
 

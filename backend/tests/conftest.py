@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 def connect(directory):
     return TestClient(
-        create_app(directory), base_url="http://" + HOST, headers={"Origin": ORIGINS[0]}
+        create_app(directory, start_model=False), base_url="http://" + HOST, headers={"Origin": ORIGINS[0]}
     )
 
 

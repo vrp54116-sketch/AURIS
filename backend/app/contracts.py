@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -117,7 +117,33 @@ class Week(Contract):
     total: int
 
 
-class Inference(Protocol):
-    """Stage 05 implements validated, ephemeral loopback auris-qwen analysis."""
+class Check(Contract):
+    text: SecretStr = Field(min_length=1, max_length=320)
+    direction: Direction
+    consent: StrictBool
 
-    async def analyze(self, draft: SecretStr) -> BaseModel: ...
+    @model_validator(mode="after")
+    def consented(self):
+        if not self.consent or not self.text.get_secret_value().strip():
+            raise ValueError("Consent and message required")
+        return self
+
+
+Category = Literal[
+    "safe", "insult", "exclusion", "harassment", "threat", "distress", "uncertain"
+]
+
+
+class Prediction(Contract):
+    category: Category
+    uncertain: StrictBool
+    alternative: str = Field(max_length=200)
+
+
+class Analysis(Contract):
+    category: Category
+    uncertain: bool
+    direction: Direction
+    explanation: str
+    alternative: str | None
+    action: Literal["review", "pause", "seek_support", "consider_edit"]

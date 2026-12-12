@@ -8,8 +8,7 @@ only on 127.0.0.1:48731. React uses a bearer in memory. Mac Tauri stores a
 restorable session in Keychain, with a fixed service per build mode. A URL
 can select a signed-out tour only. A verified profile controls authenticated
 navigation. Family membership, role and sharing are evaluated in the same
-SQLite transaction as each protected operation. The async inference interface
-has no provider yet.
+SQLite transaction as each protected operation. The [Stage 05 analyzer](MODEL_EVALUATION.md) authenticates before and after inference and holds no database lock during generation.
 
 Stage 11 must use a separate, explicitly enabled trusted-LAN listener with
 a visible interface choice and stop control. Bind a selected private address
