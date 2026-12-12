@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-const dir = 'docs/evidence/03';
+const dir = 'test-results/routes';
 mkdirSync(dir, { recursive: true });
 const capture = async (page: Page, name: string) => {
   await page.evaluate(() => document.fonts.ready);
@@ -99,7 +99,7 @@ test('keyboard, draft confirmation, onboarding and role boundaries', async ({ pa
   await page.goto('/');
   const click = (name: string) => page.getByRole('link', { name, exact: true }).click();
   await click('Create local account');
-  await expect(page.locator('input[type=password]')).toBeDisabled();
+  await expect(page.locator('input[type=password]')).toBeEnabled();
   await page.getByRole('combobox').click();
   await page.getByRole('option', { name: 'Grade 7' }).click();
   await click('Review consent');

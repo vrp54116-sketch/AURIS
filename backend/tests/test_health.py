@@ -1,14 +1,20 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-client = TestClient(app)
+from app.security import ORIGINS
 
 
-def test_health():
-    r = client.get("/health")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["status"] == "ok"
-    assert body["service"] == "auris-backend"
-    assert body["stage"] == "01-prep"
+def test_contract(client):
+    for path in ("/health", "/v1/health"):
+        assert client.get(path).json() == dict(
+            status="ok", version="v1", service="auris-backend"
+        )
+    for path in ("me", "family", "events", "family/random/summary"):
+        assert client.get("/v1/" + path).status_code == 401
+    assert client.get("/docs").status_code == 404
+    assert client.get("/health", headers={"Host": "other"}).status_code == 403
+    for origin in ("null", "https://untrusted.example"):
+        assert client.get("/health", headers={"Origin": origin}).status_code == 403
+    assert client.post("/v1/login", content="{}").status_code == 415
+    assert client.post("/v1/login", json={"data": "a" * 9000}).status_code == 413
+    assert client.get("/health").headers["access-control-allow-origin"] == ORIGINS[0]
+    for _ in range(18):
+        assert client.post("/v1/login", json={}).status_code == 422
+    assert client.post("/v1/login", json={}).status_code == 429

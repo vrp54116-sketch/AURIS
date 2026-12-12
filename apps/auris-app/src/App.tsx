@@ -15,12 +15,12 @@ import {
   ComputerIcon,
   LockIcon,
 } from '@hugeicons/core-free-icons';
-import { Field, FieldLabel } from '@ui-sdk/react/field';
+import { Account, FamilyPanel, Login } from './Account';
+import { restore, request, type Profile } from './hub';
 import {
   AurisWordmark,
   GlassButton,
   GlassTabs,
-  GlassInput,
   GlassSelect,
   GlassCard,
   GlassDialog,
@@ -68,8 +68,8 @@ const children = {
   protection: 'Connections',
   'family-link': 'Family',
 };
-function readRoute() {
-  const [space, path, extra] = location.hash.slice(1).split('/');
+function readRoute(hash = location.hash) {
+  const [space, path, extra] = hash.slice(1).split('/');
   const role: Role = space === 'parent' ? space : 'student';
   const nav: readonly (keyof typeof icons)[] = menus[role];
   const active = nav.find(
@@ -127,7 +127,50 @@ function ThemeButton() {
 
 export default function App() {
   useEffect(warmTheme, []);
-  const [route, setRoute] = useState(readRoute);
+  const [raw, setRoute] = useState(() => readRoute());
+  const [profile, update] = useState<Profile>();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    function reset() {
+      update(undefined);
+      location.hash = '#student/welcome';
+    }
+    window.addEventListener('auris-signout', reset);
+    restore()
+      .then((p) => {
+        if (live && p) update(p);
+      })
+      .catch(() => {
+        if (live) toast.error('Could not restore your session. Check the Mac Hub and Keychain.');
+      })
+      .finally(() => {
+        if (live) setReady(true);
+      });
+    return () => {
+      live = false;
+      window.removeEventListener('auris-signout', reset);
+    };
+  }, []);
+  useEffect(() => {
+    if (!profile) return;
+    const check = () => {
+      void request<Profile>('me')
+        .then(update)
+        .catch(() => toast.error('Session check failed. Check the Hub or sign in again.'));
+    };
+    const timer = window.setInterval(check, 60000);
+    window.addEventListener('focus', check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [profile?.id]);
+  const route =
+    profile &&
+    (raw.role !== profile.role || ['welcome', 'create', 'sign-in', 'consent'].includes(raw.path))
+      ? readRoute(url(profile.role, menus[profile.role][0]))
+      : raw;
   const [previous, remember] = useState<Route>();
   const { role, path, active, nav } = route;
   const home = nav[0]!;
@@ -138,14 +181,14 @@ export default function App() {
     };
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
-  }, [route]);
+  }, [raw, profile?.id]);
   useEffect(() => {
     const heading = document.querySelector('h1');
     document.title = (heading?.textContent || 'Welcome') + ' · AURIS';
     if (!document.activeElement?.closest('[role=radiogroup]'))
       heading?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [route]);
+  }, [raw, profile?.id, ready]);
   const back: Record<string, string> = {
     create: 'welcome',
     'sign-in': 'welcome',
@@ -161,6 +204,7 @@ export default function App() {
   ) {
     back[path] = previous.path;
   }
+  if (profile) back.link = 'settings';
   const label = role === 'parent' ? 'Parent' : 'Student';
   return (
     <div className="auris">
@@ -170,7 +214,11 @@ export default function App() {
           <AurisWordmark />
         </a>
         <div className="actions">
-          {active && <a href={url(role, 'sign-in')}>Sign in</a>}
+          {profile ? (
+            <a href={url(role, 'settings')}>Account</a>
+          ) : (
+            active && <a href={url(role, 'sign-in')}>Sign in</a>
+          )}
           <ThemeButton />
         </div>
       </header>
@@ -189,10 +237,12 @@ export default function App() {
                   <span>{item}</span>
                 </a>
               ))}
-              <a href={url(role, 'welcome')}>
-                {glyph(ArrowLeft02Icon)}
-                <span>Welcome</span>
-              </a>
+              {!profile && (
+                <a href={url(role, 'welcome')}>
+                  {glyph(ArrowLeft02Icon)}
+                  <span>Welcome</span>
+                </a>
+              )}
             </nav>
             <nav className="dock" aria-label={label}>
               <GlassTabs
@@ -215,10 +265,22 @@ export default function App() {
           {path !== 'welcome' && (
             <div className="trail">
               {back[path] && <a href={url(role, back[path])}>{glyph(ArrowLeft02Icon, 17)} Back</a>}
-              <small>{label} · Signed out</small>
+              <small>
+                {label} · {profile?.username ?? 'Signed out'}
+              </small>
             </div>
           )}
-          <Page key={path} {...route} home={home} />
+          {ready ? (
+            <Page
+              key={role + path + (profile?.id ?? '')}
+              {...route}
+              home={home}
+              profile={profile}
+              update={update}
+            />
+          ) : (
+            <p>Checking session…</p>
+          )}
         </main>
       </div>
     </div>
@@ -249,23 +311,13 @@ function Select({
     </div>
   );
 }
-function Input({ label, password = false }: { label: string; password?: boolean }) {
-  return (
-    <Field className="field">
-      <FieldLabel>{label}</FieldLabel>
-      <GlassInput
-        size="lg"
-        className="w-full bg-muted"
-        material="tinted"
-        disabled
-        clearable={false}
-        type={password ? 'password' : 'text'}
-        autoComplete="off"
-      />
-    </Field>
-  );
-}
-function Page({ path, role, home }: Route & { home: string }) {
+function Page({
+  path,
+  role,
+  home,
+  profile,
+  update,
+}: Route & { home: string; profile?: Profile; update: (p: Profile) => void }) {
   const parent = role === 'parent';
   const [choice, choose] = useState<string | null>(null);
   const [draft, edit] = useState('');
@@ -338,33 +390,10 @@ function Page({ path, role, home }: Route & { home: string }) {
       const title = create ? 'Create local account' : 'Sign in';
       return (
         <>
-          {heading(
-            title,
-            'Local accounts need the Mac Hub. Account services are unavailable, so credential fields are locked.',
-          )}
-          <form onSubmit={(e) => e.preventDefault()}>
-            <Input label="Username" />
-            <Input label="Password" password />
-            {create && !parent && (
-              <Select
-                label="School grade"
-                choices={['Grade 6', 'Grade 7', 'Grade 8']}
-                value={choice}
-                change={choose}
-              />
-            )}
-            <button disabled>{title}</button>
-          </form>
+          {heading(title, 'Your account stays on this Mac. The Hub must be running.')}
+          <Login role={role} create={create} update={update} />
           <div className="actions">
-            {create ? (
-              !parent && !choice ? (
-                <p>Choose your grade to review consent.</p>
-              ) : (
-                link('consent', 'Review consent', 'primary')
-              )
-            ) : (
-              link('create', 'Create local account')
-            )}
+            {create ? link('consent', 'Review consent') : link('create', 'Create local account')}
             {tour}
           </div>
         </>
@@ -386,7 +415,7 @@ function Page({ path, role, home }: Route & { home: string }) {
             <h2>Sharing with family</h2>
             <p>
               Linking is optional. Both sides need to agree before a parent can see activity totals
-              and connection status.
+              after the student opts in.
             </p>
           </article>
           <Switch size="lg" label="I’ve read these choices" checked={consent} onChange={agree} />
@@ -402,6 +431,13 @@ function Page({ path, role, home }: Route & { home: string }) {
       );
     case 'family-link':
     case 'link':
+      if (profile)
+        return (
+          <>
+            {heading('Manage family', 'Linking is optional. Either account can revoke a link.')}
+            <FamilyPanel profile={profile} />
+          </>
+        );
       return (
         <>
           {heading(
@@ -411,7 +447,6 @@ function Page({ path, role, home }: Route & { home: string }) {
               : 'Enter a parent’s invitation code and review what you want to share before linking.',
           )}
           <article>
-            {!parent && <Input label="Invitation code" />}
             <button disabled>{parent ? 'Create invitation' : 'Review invitation'}</button>
             <p>Family linking needs a signed-in account and the Hub.</p>
           </article>
@@ -429,8 +464,8 @@ function Page({ path, role, home }: Route & { home: string }) {
           <article>
             <h2>Protection unknown</h2>
             <p>
-              No verified connection or site permissions are available. Sign in on the Mac with the
-              Hub to set up Chrome.
+              No verified connection or site permissions are available. Chrome setup is not
+              available yet.
             </p>
             <ol>
               <li>Save and extract the extension ZIP.</li>
@@ -522,7 +557,7 @@ function Page({ path, role, home }: Route & { home: string }) {
           {link('generate', 'Plan a story', 'primary')}
           <article>
             <h2>Saved stories</h2>
-            <p>Sign in to view your library.</p>
+            <p>The story library is unavailable.</p>
           </article>
         </>
       );
@@ -561,7 +596,7 @@ function Page({ path, role, home }: Route & { home: string }) {
           {heading('Insights', 'Your activity over time, without a transcript of your messages.')}
           <article>
             <h2>Weekly patterns</h2>
-            <p>Sign in to see category totals and trends when activity is available.</p>
+            <p>Activity trends are unavailable.</p>
           </article>
           {link('privacy', 'Review privacy')}
         </>
@@ -573,18 +608,23 @@ function Page({ path, role, home }: Route & { home: string }) {
             'Family Space',
             'Talk through patterns together. Shared summaries leave out private conversations.',
           )}
-          <article>
-            <h2>Shared activity</h2>
-            <p>Sign in to view summaries from students who agree to share.</p>
-          </article>
-          {row('family-link', UserGroupIcon, 'Link a student', 'Learn how invitations work.')}
+          {profile ? (
+            <FamilyPanel profile={profile} />
+          ) : (
+            <article>
+              <h2>Shared activity</h2>
+              <p>Sign in to view summaries from students who agree to share.</p>
+            </article>
+          )}
+          {!profile &&
+            row('family-link', UserGroupIcon, 'Link a student', 'Learn how invitations work.')}
           {row('connections', Link01Icon, 'Connections', 'Review status availability.')}
         </>
       );
     case 'connections':
       return (
         <>
-          {heading('Connections', 'Device status is unavailable while signed out.')}
+          {heading('Connections', 'Device status is unavailable.')}
           {parent ? (
             <article>
               <h2>Protection status unknown</h2>
@@ -613,12 +653,21 @@ function Page({ path, role, home }: Route & { home: string }) {
       return (
         <>
           {heading('Settings', 'Appearance preferences apply on this device.')}
+          {profile && <Account profile={profile} update={update} />}
           <Appearance />
           {row('privacy', LockIcon, 'Privacy', 'Local processing and family sharing')}
           {row('diagnostics', ComputerIcon, 'Diagnostics', 'Display and service availability')}
         </>
       );
     case 'privacy':
+      if (profile)
+        return (
+          <>
+            {heading('Privacy', 'Activity and sharing controls are in your account settings.')}
+            {link('settings', 'Account settings')}
+            {link('link', 'Manage family')}
+          </>
+        );
       return (
         <>
           {heading(
@@ -648,10 +697,7 @@ function Page({ path, role, home }: Route & { home: string }) {
     case 'diagnostics':
       return (
         <>
-          {heading(
-            'Diagnostics',
-            'The Hub adapter is unavailable. Account, extension and model status are unknown.',
-          )}
+          {heading('Diagnostics', 'Extension and model status are unknown.')}
           <Diagnostics />
         </>
       );

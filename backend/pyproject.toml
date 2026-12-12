@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "auris-backend"
 version = "0.1.0"
-description = "AURIS local backend (Stage 01 preparation skeleton; real hub is Stage 04)"
+description = "AURIS local hub"
 requires-python = ">=3.10"
 dependencies = [
-  "fastapi>=0.115",
+  "fastapi>=0.121",
   "uvicorn>=0.34",
   "pydantic>=2.0",
 ]
@@ -19,3 +19,6 @@ dev = ["pytest>=8.0", "httpx>=0.28"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+app = ["migrations/*.sql"]

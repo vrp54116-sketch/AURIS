@@ -1,0 +1,98 @@
+from collections import deque
+from time import monotonic
+
+from fastapi import Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+HOST = "127.0.0.1:48731"
+ORIGINS = ["http://127.0.0.1:5173", "http://127.0.0.1:4173", "tauri://localhost"]
+LIMIT = 8192
+
+
+def error(code, message):
+    return JSONResponse({"detail": message}, status_code=code)
+
+
+def install(app):
+    # One loopback process, one client-address budget. Never trust forwarded IPs.
+    budgets = {"all": deque(), "credentials": deque(), "codes": deque()}
+
+    def limited(bucket, maximum):
+        now = monotonic()
+        queue = budgets[bucket]
+        while queue and queue[0] <= now - 60:
+            queue.popleft()
+        if len(queue) >= maximum:
+            return True
+        queue.append(now)
+        return False
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=ORIGINS,
+        allow_methods=["GET", "POST", "DELETE", "PUT"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    )
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        headers = request.headers
+        origin = headers.get("origin")
+        if (
+            headers.getlist("host") != [HOST]
+            or (origin is not None and headers.getlist("origin") != [origin])
+            or (origin is not None and origin not in ORIGINS)
+            or (
+                not origin
+                and "sec-fetch-site" in headers
+                and headers["sec-fetch-site"] == "cross-site"
+            )
+        ):
+            return error(403, "Untrusted request.")
+
+        def reject(status, message):
+            response = error(status, message)
+            if origin in ORIGINS:
+                response.headers["Access-Control-Allow-Origin"] = origin
+                response.headers["Vary"] = "Origin"
+            return response
+
+        if request.url.query or len(headers.getlist("authorization")) > 1:
+            return reject(400, "Invalid request.")
+        path = request.url.path
+        if limited("all", 240) or (
+            request.method != "OPTIONS"
+            and (
+                (
+                    path in ("/v1/register", "/v1/login", "/v1/me")
+                    and request.method != "GET"
+                    and limited("credentials", 20)
+                )
+                or (path == "/v1/claim" and limited("codes", 15))
+            )
+        ):
+            return reject(429, "Too many requests. Wait a minute.")
+        if "content-encoding" in headers:
+            return reject(415, "Encoded bodies are unsupported.")
+        if (
+            request.method in ("POST", "PUT")
+            and headers.get("content-type", "").split(";")[0] != "application/json"
+        ):
+            return reject(415, "JSON required.")
+        length = headers.get("content-length", "0")
+        if not length.isdigit() or len(length) > 6 or int(length) > LIMIT:
+            return reject(413, "Request too large.")
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > LIMIT:
+                return reject(413, "Request too large.")
+            data.extend(chunk)
+        request._body = bytes(data)
+        try:
+            response = await call_next(request)
+        except Exception:  # noqa: BLE001 - never serialize or log request data
+            return reject(500, "Hub request failed.")
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response

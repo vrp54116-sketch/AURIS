@@ -414,3 +414,18 @@ body [role='option'] {
   position: absolute;
   inset: -11px;
 }
+.auris .agreement {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 460px;
+}
+.agreement input {
+  flex: 0 0 22px;
+  height: 22px;
+  accent-color: var(--foreground);
+}
+.auris article h2,
+.auris .trail small {
+  overflow-wrap: anywhere;
+}

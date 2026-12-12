@@ -21,3 +21,5 @@ references/liquid-glass/
 .DS_Store
 test-results/
 playwright-report/
+apps/auris-app/src-tauri/target/
+apps/auris-app/src-tauri/gen/

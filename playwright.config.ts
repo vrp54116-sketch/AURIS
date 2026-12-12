@@ -19,6 +19,12 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: 'cd backend && .venv/bin/python -m tests.serve',
+      url: 'http://127.0.0.1:48731/health',
+      reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+    },
+    {
       command: 'pnpm --filter @auris/app exec vite --port 4175 --host 127.0.0.1',
       url: 'http://127.0.0.1:4175',
       timeout: 60000,

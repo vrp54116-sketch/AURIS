@@ -1,9 +1,31 @@
-# Architecture (scaffold)
+# Architecture
 
-> **Status: scaffold only — `BLOCKED_PENDING_APPROVAL`.** No code, workspace,
-> service, or contract exists. This document records the kit's intended
-> architecture as a specification for the authorised Stage 01+ work. Paths
-> below marked "planned" do **not** exist in this workspace today.
+## Stage 04 implementation and native transport
+
+The [Mac Hub guide](../backend/README.md) supersedes the original planning
+notes below for identity, migrations and storage. The local service listens
+only on 127.0.0.1:48731. React uses a bearer in memory. Mac Tauri stores a
+restorable session in Keychain, with a fixed service per build mode. A URL
+can select a signed-out tour only. A verified profile controls authenticated
+navigation. Family membership, role and sharing are evaluated in the same
+SQLite transaction as each protected operation. The async inference interface
+has no provider yet.
+
+Stage 11 must use a separate, explicitly enabled trusted-LAN listener with
+a visible interface choice and stop control. Bind a selected private address
+only after provisioning a per-install TLS identity and showing its public
+key fingerprint on the Mac. Bootstrap Android in person using a short-lived
+single-use QR challenge with the pin and require confirmation on both
+devices. Verify the pin before sending credentials. Issue distinct expiring,
+revocable device credentials scoped to an account and device, backed by
+Android Keystore. A family link never grants device access. Restrict the
+LAN API to authenticated mobile operations. No raw Ollama, HTTP fallback,
+port forwarding, wildcard bind or automatic trust of changed pins. On
+disconnect or pin mismatch mark data offline or stale and require fresh
+pairing for identity changes. Android remains manual/share-only. Until
+tested, there is no LAN mode or Android token implementation.
+
+## Historical Stage 01 plan
 
 ## Intended stack (fixed decisions, verbatim from build-kit/README.md)
 

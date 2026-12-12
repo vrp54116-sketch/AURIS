@@ -1,0 +1,73 @@
+import hashlib
+import hmac
+import os
+import secrets
+import sqlite3
+from contextlib import closing, contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HOME = Path.home() / "Library/Application Support/AURIS/Hub"
+
+
+def stamp(seconds=0):
+    return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat(
+        timespec="microseconds"
+    )
+
+
+def password_hash(password, stored=None):
+    salt = bytes.fromhex(stored.split("$")[-2]) if stored else secrets.token_bytes(16)
+    key = hashlib.scrypt(
+        password.encode(), salt=salt, n=2**17, r=8, p=1, maxmem=192 << 20, dklen=32
+    )
+    return f"scrypt$17$8$1${salt.hex()}${key.hex()}"
+
+
+class Store:
+    def __init__(self, directory):
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if directory.is_symlink() or directory.stat().st_uid != os.getuid():
+            raise RuntimeError("Unsafe Hub directory")
+        directory.chmod(0o700)
+        self.path = directory / "hub.sqlite3"
+        secret = directory / "install.key"
+        if not self.path.exists() and not secret.exists():
+            with open(
+                os.open(secret, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb"
+            ) as f:
+                f.write(secrets.token_bytes(32))
+        if any(p.is_symlink() for p in (secret, self.path)):
+            raise RuntimeError("Unsafe Hub files")
+        self.key = secret.read_bytes()
+        if len(self.key) != 32 or secret.stat().st_mode & 0o077:
+            raise RuntimeError("Invalid Hub key or permissions")
+        with closing(sqlite3.connect(self.path)) as db:
+            self.path.chmod(0o600)
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            scripts = sorted(Path(__file__).with_name("migrations").glob("[0-9]*.sql"))
+            if not scripts or version > len(scripts):
+                raise RuntimeError("Hub schema newer than application")
+            for index, script in enumerate(scripts, 1):
+                if index > version:
+                    if int(script.stem) != index:
+                        raise RuntimeError("Missing migration")
+                    db.executescript(
+                        f"BEGIN IMMEDIATE;\n{script.read_text()}\n"
+                        f"PRAGMA user_version={index}; COMMIT;"
+                    )
+
+    def digest(self, purpose, value):
+        return hmac.digest(self.key, (purpose + ":" + value).encode(), "sha256").hex()
+
+    @contextmanager
+    def transaction(self):
+        with closing(sqlite3.connect(self.path, check_same_thread=False)) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA secure_delete=ON")
+            db.execute("BEGIN IMMEDIATE")
+            now = stamp()
+            for table in ("sessions", "links", "invites"):
+                db.execute(f"DELETE FROM {table} WHERE expires<=?", (now,))
+            yield db

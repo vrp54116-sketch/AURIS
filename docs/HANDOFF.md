@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stage 03 COMPLETE. Stage 04 is next.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 is next.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,56 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 04 local identity gate PASSED · 2026-12-12
+
+AI-assisted implementation on macOS, Python 3.15.2. Follow
+[backend/README.md](../backend/README.md) for setup, endpoints, backups and
+tests. Use `pnpm hub:start`, `pnpm dev` in another terminal, then
+`pnpm hub:stop`. Hub http://127.0.0.1:48731/v1 and UI http://127.0.0.1:5173.
+The previous signed-out-only description is historical. The account adapter
+is src/hub.ts in auris-app. Remaining feature services stay disabled.
+
+Create separate local accounts. Use Account to set grade, opt in to recording,
+manage family, sign out or delete. Parent creates a code, student reviews,
+both confirm the named account using Refresh family between steps. Student
+can then share future weekly activity totals per link. No parent switch
+while signed in. Browser sessions last in memory until reload or expiry.
+The Mac shell saves sessions to Keychain. Production storage lives outside
+the repository. Only synthetic fixtures were used in tests.
+
+### Commands and observed results
+
+- `pnpm test:backend` **7 passed in 3.62s**, one Starlette TestClient
+  httpx deprecation warning. Covered invalid schemas, Host/origin, limits,
+  audience and session expiry, role and unrelated-link denials, code expiry,
+  attempts and replay, dual approval, both sides revoking and deleting,
+  summary suppression and cutoff, recording withdrawal, retry deduplication,
+  immutable records, raw marker and credential absence, migration 1→2,
+  rollback and newer-version refusal. Databases isolated per fixture.
+- `cd backend && .venv/bin/python -m tests.restart` **passed**. Three real
+  foreground Hub launches and socket stops in a disposable home. Registration
+  survived restart, logout survived another restart, fresh login succeeded,
+  and captured stdout/stderr were empty including rejected input.
+- `pnpm build`, `pnpm lint`, `pnpm typecheck` **passed**. Vite chunk warning
+  persists. `pnpm test` **6 passed across five packages**.
+- `pnpm exec playwright test` **10 passed in 1.4m** in Chromium, including
+  a two-context live Hub registration, hash-role isolation, opt-in, pair,
+  summary empty state, revoke and sign-out/sign-in flow. Earlier run had
+  one mistaken enabled-state assertion for story generation, corrected to
+  the original disabled expectation. Reviewed 390px account screenshot.
+  Screenshots go to test-results to preserve Stage 03 evidence.
+- Mac `cargo check --offline` **passed**. `cargo test --offline -- --ignored`
+  **1 passed** for a synthetic Keychain write/read/delete with Keychain
+  access. Set CARGO_PROFILE_DEV_DEBUG=0 and use a system-disk target dir
+  to avoid SSD AppleDouble ._default.toml. The sandbox alone denied local
+  socket binding and Keychain access. Both passed with scoped permissions.
+
+No packaged WKWebView login, Android, LAN, real extension activity or AI
+inference was tested in this stage. No automated event retention yet. Stage
+05 should implement the async boundary in backend/app/contracts.py using
+only local auris-qwen, with no inference inside a database transaction.
+See docs/ARCHITECTURE.md for Stage 11. Competition status remains pending.
 
 ## Stage 03 shared frontend (2026-12-12)
 

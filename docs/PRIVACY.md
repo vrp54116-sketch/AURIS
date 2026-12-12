@@ -1,10 +1,17 @@
-# Privacy (scaffold)
+# Privacy
 
-> **Status: scaffold only — `BLOCKED_PENDING_APPROVAL`.** No system exists,
-> so nothing here describes implemented behaviour. These are the kit's
-> privacy constraints the authorised implementation must satisfy. Where the
-> kit proposes a default (e.g. retention), it is labelled "kit-proposed"
-> and remains a team decision to record in `docs/DECISIONS.md`.
+Stage 04 implements the [local account and activity rules](../backend/README.md).
+Profile consent is required at registration. Recording and each family share
+are separate opt-ins. Each change to recording creates a consent record.
+Unlinking stops family access immediately. Individual recording remains a
+separate student choice. Withdrawing recording stops event writes and all
+sharing. A new opt-in never exposes earlier activities. Only coarse week and
+count fields reach the summary endpoint. No help-seeking or distress field
+is accepted. Account deletion cascades through the active database. Backups
+are separate and need owner-managed protection and disposal.
+
+The following rules also cover later stages. The Stage 04 test scope and
+outstanding checks are recorded in HANDOFF.md.
 
 ## Fixed decision (verbatim, build-kit/README.md)
 
@@ -63,4 +70,4 @@ Privacy tests must show (with real commands/results recorded, never assumed):
 no raw message strings in database or logs; role-bypass attempts rejected;
 revoked consent/link stops ingestion; duplicate events idempotent; no
 sensitive external network calls. See Stages 09 and 12 in the kit.
-Until those stages run and pass, privacy behaviour is **unverified**.
+End-to-end extension, inference and retention behaviour remains unverified.

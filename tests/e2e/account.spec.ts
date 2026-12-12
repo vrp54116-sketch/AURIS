@@ -1,0 +1,66 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const password = 'Playwright fixture only';
+const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+async function create(page: Page, role: string) {
+  await page.goto('/#' + role + '/create');
+  await page.getByLabel('Username').fill('test_' + role);
+  await page.getByLabel('Password').fill(password);
+  if (role === 'student') {
+    await page.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Grade 7' }).click();
+  }
+  await page.getByRole('checkbox').check();
+  await click(page, 'Create local account');
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+}
+test('local accounts, family agreement and session boundaries', async ({ page, browser }) => {
+  test.setTimeout(60000);
+  const parent = await browser.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await create(page, 'student');
+  await page.goto('/#parent/family');
+  await expect(page.locator('h1')).toHaveText('Today');
+  await expect(page.getByText('Create invitation')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Account' }).click();
+  await click(page, 'Enable recording');
+  await expect(page.getByText('Activity recording is on')).toBeVisible();
+  await page.screenshot({ path: 'test-results/account.png', fullPage: true });
+  await page.getByText('Manage family').click();
+  await create(parent, 'parent');
+  await parent.getByText('Manage family').click();
+  await click(parent, 'Create invitation');
+  const code = await parent.locator('strong').innerText();
+  await page.getByLabel('Invitation code').fill(code);
+  await click(page, 'Review invitation');
+  await click(page, 'Confirm link');
+  await expect(page.getByText(/Waiting for the other/)).toBeVisible();
+  await click(parent, 'Refresh family');
+  await click(parent, 'Confirm link');
+  await expect(parent.getByText(/Weekly sharing off/)).toBeVisible();
+  await click(page, 'Refresh family');
+  await click(page, 'Share weekly totals');
+  await expect(page.getByText(/Weekly sharing on/)).toBeVisible();
+  await click(parent, 'Refresh family');
+  await click(parent, 'View weekly totals');
+  await expect(parent.getByText(/No eligible weeks/)).toBeVisible();
+  await click(page, 'Revoke link');
+  await expect(page.getByText('No family links yet.')).toBeVisible();
+  await click(parent, 'Refresh family');
+  await expect(parent.getByText('No family links yet.')).toBeVisible();
+  await page.getByRole('link', { name: 'Account' }).click();
+  await click(page, 'Sign out');
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByLabel('Username').fill('test_student');
+  await page.getByLabel('Password').fill(password);
+  await click(page, 'Sign in');
+  await expect(page.locator('h1')).toHaveText('Today');
+  expect(
+    await page.evaluate(() =>
+      [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter(
+        (k) => k !== 'auris-theme',
+      ),
+    ),
+  ).toEqual([]);
+  await parent.close();
+});

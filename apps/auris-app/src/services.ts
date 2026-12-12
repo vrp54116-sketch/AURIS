@@ -20,7 +20,7 @@ export interface Services {
   pairBridge(): Promise<void>;
   protection(): Promise<{ heartbeat: string | null; sites: string[] }>;
 }
-// No adapter exists yet. Never infer a session from the URL or local preferences.
+// Deferred features stay disabled. Account and family requests use hub.ts.
 export const services: Services | null = null;
 
 export async function inspectDisplay() {

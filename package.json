@@ -9,9 +9,11 @@
     "lint": "pnpm -r --if-present run lint",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
-    "test:backend": "test -x backend/.venv/bin/python && backend/.venv/bin/python -m pytest backend/tests -q || (printf '%s\\n' 'backend/.venv missing - see backend/README.md' && exit 1)",
+    "test:backend": "backend/.venv/bin/python -m pytest backend/tests -q",
     "check:env": "node scripts/check-env.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "hub:start": "backend/.venv/bin/python backend/hub.py start",
+    "hub:stop": "backend/.venv/bin/python backend/hub.py stop"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
