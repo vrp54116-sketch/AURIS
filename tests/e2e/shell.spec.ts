@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const EVIDENCE_DIR = join(process.cwd(), 'docs/evidence/02');
+const EVIDENCE_DIR = join(process.cwd(), 'test-results/gallery');
 mkdirSync(EVIDENCE_DIR, { recursive: true });
 
 const WIDTHS = [360, 390, 768, 1024, 1440, 1920] as const;
@@ -16,7 +16,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     await page.waitForTimeout(700);
 
     await expect(page.getByText('Development-Only Design System Gallery')).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
 
   test('captures light and dark screenshots at 360, 390, 768, 1024, 1440, 1920 with zero overflow', async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       for (const theme of ['light', 'dark'] as const) {
@@ -105,7 +105,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
 
   test('exercises real interactive controls (tabs, action success/error, switch, input error, dialog, date reel)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     await page.waitForTimeout(500);
 
     // 1. GlassTabs navigation
@@ -160,7 +160,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
     // A. Keyboard focus
     const focusCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const focusPage = await focusCtx.newPage();
-    await focusPage.goto('/', { waitUntil: 'networkidle' });
+    await focusPage.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     await focusPage.waitForTimeout(400);
     await focusPage.keyboard.press('Tab');
     await focusPage.keyboard.press('Tab');
@@ -174,7 +174,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
       reducedMotion: 'reduce',
     });
     const rmPage = await rmCtx.newPage();
-    await rmPage.goto('/', { waitUntil: 'networkidle' });
+    await rmPage.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     await rmPage.waitForTimeout(400);
     await expect(rmPage.getByText('Motion: reduced')).toBeVisible();
     await rmPage.getByRole('button', { name: /Switch to dark theme/i }).click();
@@ -192,7 +192,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
         return orig.apply(this, [type, ...(args as [])] as never);
       } as typeof orig;
     });
-    await fbPage.goto('/', { waitUntil: 'networkidle' });
+    await fbPage.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     await fbPage.waitForTimeout(400);
     await expect(fbPage.getByText('WebGL2: css-fallback')).toBeVisible();
     await fbPage.getByRole('button', { name: /Switch to dark theme/i }).click();
@@ -207,7 +207,7 @@ test.describe('Stage 02 Design System Gallery & Visual Regression', () => {
       recordVideo: { dir: EVIDENCE_DIR, size: { width: 1440, height: 900 } },
     });
     const vidPage = await vidCtx.newPage();
-    await vidPage.goto('/', { waitUntil: 'networkidle' });
+    await vidPage.goto('http://127.0.0.1:4175/?gallery', { waitUntil: 'networkidle' });
     await vidPage.waitForTimeout(500);
     await vidPage.getByRole('button', { name: /Switch to dark theme/i }).click();
     await vidPage.waitForTimeout(1800);

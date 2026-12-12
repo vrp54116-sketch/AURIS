@@ -4,8 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stage 03 is ready next (do not auto-start without
->   user prompt).
+>   development scope. Stage 03 COMPLETE. Stage 04 is next.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -13,6 +12,64 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 03 shared frontend (2026-12-12)
+
+- AI-assisted implementation in `apps/auris-app/src`. Run `pnpm dev` at the
+  workspace root. Tauri uses the same Vite entry and `../dist`. The production
+  root is Welcome. Only Vite development exposes `/?gallery`. No fixture
+  data, cookies, sign-in tokens or account state are provided by the shell.
+- Hash routes use `#student/<page>` or `#parent/<page>`. Both support
+  `welcome`, `sign-in`, `create`, `consent`, `link`, `connections`, `settings`,
+  `privacy` and `diagnostics`. Student adds `chrome`, `today`, `rewrite`,
+  `stories`, `generate`, `insights`, `protection`. Parent adds `family` and
+  `family-link`. Unknown or wrong-role paths render Welcome. The role only
+  chooses navigation. Never use it for authorization. All pages are signed
+  out. Require a verified session and role before fetching private data.
+- Review path goes from Create through grade selection (students only),
+  consent explanation and optional family invitation to optional Chrome
+  setup (students only). Skips open signed-out pages. Grade, acknowledgment,
+  topic and draft are screen-local and reset on departure. No consent is
+  recorded. Only the upstream theme preference persists (`auris-theme`).
+  Rewrite can clear a real draft through a dialog. The toast reports only
+  that local change. No destructive account action warrants a slide yet.
+- Desktop uses links, tablets a narrow rail, phones a floating radio group
+  with arrow keys and accessible names. Main headings take focus on route
+  changes except while navigating the segmented controls. Safe-area CSS
+  and viewport-fit cover the shared shell.
+
+### Backend boundary for Stage 04 and later
+
+`src/services.ts` declares an asynchronous TypeScript interface. The adapter
+is null. These are proposed UI contracts, with no HTTP endpoints implied.
+
+| Controls that need a backend | Input and resolved result |
+| --- | --- |
+| Sign in, create account, credentials and consent persistence | `signIn({username,password})` and `register({username,password,consent:true,role,...})` resolve to `student` or `parent`. Only students require `grade` as '6', '7' or '8'. Map the visible grade label before submitting. |
+| Create or review invitation and link family | `createInvite() → string`, `linkFamily(code:string) → void`. Add authenticated invitation review and explicit approval before enabling linking. |
+| Suggestions and library | `rewrite(draft:string) → string`, `stories() → Story[]`, `generate(topic:string) → Story`. Story has string title/text and string[] choices. Wire validated local results to the reader and Sweep reveal before enabling generation. |
+| Insights and Family Space | `insights() → Summary`, `family() → Summary[]`. Summary has a period string and categories of label string and numeric count. No charts or invented zeroes without authorized aggregates. |
+| Extension export, pairing, protection and site permissions | `exportBridge() → void`, `pairBridge() → void`, `protection() → {heartbeat:string|null,sites:string[]}`. Require verified freshness and explicit Chrome site grants. No browser detection or connection claim. |
+| Manage sharing, revoke access, Hub and model readiness | Still need permission, session, readiness and recovery contracts. Display diagnostics only probe WebGL 2, motion preference and local Geist availability with pending, failure and retry feedback. |
+
+### Stage 03 verification
+
+`pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint` passed. Vite
+warns about the ~602 kB minified main JS chunk. Run `pnpm exec playwright test`
+after building. Nine Chromium tests passed including the separate Stage 02
+development gallery. The app tests check browser errors, viewport overflow,
+control bounds, signed-out routes, keyboard focus, touch, reduced motion,
+display failure/retry and both actual Sweep canvases plus persisted themes.
+The retry test injects a one-off font probe exception in Playwright only.
+
+`docs/evidence/03/` contains Today in light/dark at widths 320, 360, 390,
+768, 1024, 1440 and 1920, landscape 568×320 and 844×390, additional welcome,
+creation, rewrite and family views at 390 and 1440, two mid-Sweep frames and
+root CSS zoom at 200% on 1280×800. Phone and laptop visual review caught
+duplicate select labels and canvas overhang, both fixed. Chromium used
+SwiftShader. Native Tauri rendering, physical keyboard insets on phones,
+hardware graphics and browser toolbar zoom remain unverified.
+Stage 03 shell gate **PASSED**. Stage 04 owns account implementation.
 
 ## Stage 02 handoff record (2026-12-12)
 

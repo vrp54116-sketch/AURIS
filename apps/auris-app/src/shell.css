@@ -1,0 +1,416 @@
+.auris {
+  min-height: 100dvh;
+  margin: auto;
+  max-width: 1440px;
+  padding: env(safe-area-inset-top) max(5vw, env(safe-area-inset-right))
+    calc(48px + env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left));
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--foreground);
+}
+.auris header,
+.actions,
+.trail,
+.row,
+.privacyNote,
+.auris dl div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.auris header,
+.auris dl div {
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+.auris a,
+.auris button:disabled {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.auris a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.auris a:focus-visible,
+.auris textarea:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.auris h1,
+.auris h2 {
+  font-family: var(--font-display);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.auris h1 {
+  font-size: clamp(36px, 4vw, 56px);
+  outline: none;
+}
+.auris h2 {
+  font-size: 23px;
+}
+.auris p,
+.auris small,
+.auris ol {
+  color: var(--muted-foreground);
+  max-width: 54ch;
+}
+.auris small {
+  font-size: 14px;
+  font-weight: 500;
+}
+.auris .lead {
+  font-size: clamp(16px, 1.5vw, 20px);
+  margin: -10px 0 10px;
+  max-width: 46ch;
+}
+.actions,
+.trail {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.auris .primary,
+.auris .secondary,
+.auris button:disabled:not([data-glass-host]) {
+  border-radius: 100px;
+  padding: 12px 21px;
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.auris .primary {
+  background: var(--foreground);
+  color: var(--background);
+}
+.auris .secondary {
+  background: var(--surface);
+}
+.auris button:disabled:not([data-glass-host]) {
+  background: var(--stage);
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+.auris main,
+.welcome section,
+.auris form,
+.field,
+.auris article,
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  min-width: 0;
+}
+.auris main {
+  margin: clamp(26px, 5vh, 72px) auto;
+  width: 100%;
+  max-width: 740px;
+  overflow-wrap: anywhere;
+}
+.intro main {
+  max-width: 550px;
+}
+.intro .welcome {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  min-height: 65dvh;
+  max-width: 1120px;
+  gap: 4vw;
+}
+.welcome h1 {
+  font-size: clamp(58px, 6.8vw, 96px);
+  max-width: 11ch;
+  margin: 12px 0;
+}
+.welcome .lead {
+  max-width: 38ch;
+}
+.welcome .inlineLink {
+  margin-top: -12px;
+}
+.flight {
+  width: 100%;
+  display: block;
+}
+.art {
+  position: relative;
+}
+.privacyNote {
+  position: absolute !important;
+  bottom: 4%;
+  right: 9%;
+  border-radius: 24px;
+  padding: 14px 20px;
+  font-weight: 500;
+  gap: 8px;
+  font-size: 14px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 5vw;
+}
+.rail {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  align-self: start;
+  padding: calc(5vh + 10px) 0;
+  gap: 6px;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+.rail small {
+  padding: 0 16px 18px;
+}
+.rail a {
+  width: 100%;
+  border-radius: 16px;
+  gap: 16px;
+  padding: 12px 16px;
+}
+.rail a[aria-current] {
+  background: var(--stage);
+}
+.rail a[aria-current] svg,
+.row > svg:first-child {
+  color: var(--brand);
+}
+.rail a:last-child {
+  margin-top: 24px;
+}
+.dock {
+  display: none;
+}
+.trail {
+  min-height: 44px;
+  justify-content: space-between;
+  width: 100%;
+}
+.auris .row {
+  display: flex;
+  width: 100%;
+  gap: 20px;
+  border-top: 1px solid var(--border);
+  padding: 24px 0 0;
+}
+.row svg {
+  flex: none;
+}
+.row div {
+  flex: 1;
+}
+.row p {
+  font-weight: 400;
+  margin-top: 6px;
+}
+.auris .row:hover {
+  text-decoration: none;
+}
+.row:hover h2 {
+  text-decoration: underline;
+}
+.feature,
+.auris article {
+  width: 100%;
+  padding: clamp(20px, 3vw, 40px);
+  background: var(--muted);
+  border-radius: 28px;
+  gap: 16px;
+}
+.feature {
+  display: flex;
+  align-items: center;
+}
+.feature h2 {
+  font-size: clamp(28px, 3vw, 40px);
+}
+.feature p {
+  margin: 14px 0 24px;
+}
+.feature .flight {
+  width: 42%;
+}
+.auris ol {
+  list-style: decimal;
+  padding-left: 22px;
+}
+.auris li + li {
+  margin-top: 10px;
+}
+.auris form,
+.field,
+.auris main > div[aria-live] {
+  width: 100%;
+}
+.field {
+  gap: 8px;
+  font-weight: 500;
+  max-width: 460px;
+}
+.auris textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 190px;
+  background: var(--surface);
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  font-weight: 400;
+}
+.auris label {
+  min-height: 44px;
+  justify-content: center;
+}
+.field label {
+  min-height: 0;
+}
+.auris dt {
+  text-transform: capitalize;
+}
+.auris [role='radio'],
+.auris [role='switch'],
+.auris [role='option'],
+body [role='option'] {
+  min-height: 44px;
+}
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+  .rail a {
+    flex-direction: column;
+    padding: 8px 0;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .rail small {
+    padding-inline: 0;
+    align-self: center;
+  }
+}
+@media (max-width: 700px) {
+  .auris header {
+    padding: 12px 0;
+  }
+  .workspace {
+    display: block;
+    padding-bottom: 70px;
+  }
+  .rail {
+    display: none;
+  }
+  .dock {
+    display: flex;
+    justify-content: center;
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    z-index: 10;
+  }
+  .dock [role='radiogroup'] {
+    background: var(--stage);
+    box-shadow: 0 4px 20px var(--rail);
+  }
+  .dock [role='radio'] {
+    padding: 0;
+    width: clamp(44px, 14vw, 60px);
+    color: var(--foreground);
+  }
+  .dock [role='radio'] svg {
+    width: 21px;
+    height: 21px;
+  }
+  .auris main {
+    margin-top: 22px;
+    gap: 18px;
+  }
+  .intro .welcome {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+  .welcome section {
+    gap: 18px;
+    align-items: center;
+    text-align: center;
+  }
+  .art {
+    order: -1;
+    width: min(60%, 225px);
+  }
+  .art .privacyNote {
+    display: none;
+  }
+  .welcome h1 {
+    font-size: clamp(44px, 12vw, 62px);
+    margin: 2px auto;
+  }
+  .welcome .actions {
+    justify-content: center;
+    gap: 8px;
+  }
+  .welcome .actions a {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .feature .flight {
+    display: none;
+  }
+  .auris .row {
+    gap: 12px;
+  }
+  html {
+    scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 540px) {
+  .rail {
+    position: static;
+    max-height: none;
+  }
+  .welcome .art {
+    display: none;
+  }
+  .intro .welcome {
+    display: flex;
+  }
+}
+/* Glass canvases extend beyond the control to render the optical fringe. */
+.auris {
+  overflow-x: clip;
+}
+.auris [role='radio'][aria-checked='false'] {
+  color: var(--muted-foreground);
+}
+.auris .field:has(input) {
+  gap: 6px;
+}
+/* Element zoom can shrink available space without changing viewport media queries. */
+.auris {
+  container-type: inline-size;
+}
+@container (max-width:620px) {
+  .feature .flight {
+    display: none;
+  }
+  .feature > div {
+    min-width: 0;
+  }
+}
+/* Expand the small corner glyph's hit area without stretching the glass. */
+.auris-notices button[aria-label='Close']::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}

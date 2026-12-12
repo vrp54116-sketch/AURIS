@@ -9,7 +9,7 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stage 01 & Stage 02 technical gates PASSED; Stage 03 READY (stop after Stage 02).
+> **Current stage:** Stages 01–03 technical gates PASSED. Stage 04 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
 
 ## Done in the blocked branch (documentation scaffold only)
@@ -101,7 +101,7 @@ stays pending until genuine organiser clarification is recorded.
       AURIS SVG/native icons, dev-only gallery, Playwright screenshots across
       360/390/768/1024/1440/1920 + light/dark + focus + reduced-motion + WebGL
       fallback + Sweep video). **PASSED.**
-- [ ] Stage 03: Original premium app shell and responsive screens. **READY.**
+- [x] Stage 03 shared Tauri/web frontend, signed-out flows, typed service contracts, responsive navigation and Playwright evidence in `docs/evidence/03/`. **PASSED.**
 - [ ] Stages 04–15 strictly gated sequentially on preceding technical
       acceptance gates; unrun tests never marked passed.
 - [ ] (Stage 05/11, with `auris-qwen`) Implement portable GGUF discovery
@@ -112,7 +112,7 @@ stays pending until genuine organiser clarification is recorded.
 ## Gate
 
 Stage 01 *technical foundation* gate and Stage 02 *exact source-derived Liquid
-Glass visual system* gate are **MET**.
-`SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** — Stage 03 ready.
+Glass visual system* gate are **MET**. Stage 03 signed-out shell gate **MET**.
+`SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** — Stage 04 ready.
 `COMPETITION_ELIGIBILITY`: **PENDING ORGANISER CLARIFICATION** (required
 before competition submission / Stage 15 competition sign-off).

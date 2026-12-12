@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-// Stage 02 design system & e2e regression: serves the BUILT auris-app
-// via vite preview and verifies WebGL2 glass rendering, CSS fallback,
+// Production shell via preview, development gallery on a separate server
+// Tests verify WebGL2 glass rendering, CSS fallback,
 // Sweep theme transitions, interactive controls, and responsive screenshots.
 export default defineConfig({
   testDir: './tests/e2e',
@@ -17,10 +17,17 @@ export default defineConfig({
       ],
     },
   },
-  webServer: {
-    command: 'pnpm --filter @auris/app exec vite preview --port 4173 --host 127.0.0.1',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @auris/app exec vite --port 4175 --host 127.0.0.1',
+      url: 'http://127.0.0.1:4175',
+      timeout: 60000,
+    },
+    {
+      command: 'pnpm --filter @auris/app exec vite preview --port 4173 --host 127.0.0.1',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 });
