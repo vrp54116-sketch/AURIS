@@ -1,11 +1,13 @@
 # Team-authored-development checklist
 
-> **Status (2026-12-12 master recovery): preparation AUTHORISED BY PROJECT
-> OWNER and Stage 01 preparation is complete; organiser clarification
-> PENDING; competition implementation/submission NOT YET CONFIRMED.**
+> **Statuses (2026-12-12, `docs/DECISIONS.md` D-013):**
+> - `SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** (Stages 01–15
+>   independent research, learning and software development; Stage 01
+>   complete, Stage 02 in progress).
+> - `COMPETITION_ELIGIBILITY`: **PENDING ORGANISER CLARIFICATION**.
 > This checklist still records what the *team* must do (Doubt-section
 > submission via its own Techfest account, then save the real reply)
-> before agent-led competition implementation. Nothing here is organiser
+> before competition submission/participation. Nothing here is organiser
 > approval. See `docs/MASTER_CONFIGURATION.md` §1.
 
 ## A. Obtain and record genuine organiser approval (blocking)

@@ -1,0 +1,189 @@
+/* Source-derived Liquid Glass tokens and base styles.
+ * Exact light/dark palette, typography scale, easing curves, and focus ring from
+ * references/liquid-glass/src/styles.css (commit 7780238992b64e7938f45a8273a42c84c7e68f1c, MIT).
+ * Do not invent a new accent palette or add unrequested gradients.
+ */
+@source "../components/liquid-glass";
+@source "../brand";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Display: headings only. One weight (400), never pair with font-semibold. */
+  --font-display: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.5;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.5;
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.5;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.5;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.7;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.6;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.25;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-css: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+:root {
+  --background: #fbfbfc;
+  --foreground: #0b0b0c;
+  --muted: #f3f3f5;
+  --muted-foreground: #66666e;
+  --faint: #6e6e75;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --stage: #ececee;
+  --code: #f6f6f7;
+  --surface: #ffffff;
+
+  --brand: #3291ff;
+  --ring: #2788f5;
+
+  --rail: rgba(10, 20, 40, 0.075);
+  --node: rgba(10, 20, 40, 0.2);
+
+  --kind-new: #007044;
+  --kind-improved: #1b5bcc;
+  --kind-fixed: #954f00;
+  --kind-removed: #b4234a;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--kind-removed);
+  --input: var(--border-strong);
+
+  interpolate-size: allow-keywords;
+}
+
+[data-theme='dark'] {
+  --background: #08090a;
+  --foreground: #f4f4f5;
+  --muted: #131416;
+  --muted-foreground: #8e8f98;
+  --faint: #7c7d85;
+  --border: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --stage: #121315;
+  --code: #0d0e10;
+  --surface: #0d0e10;
+
+  --ring: #3291ff;
+
+  --rail: rgba(220, 230, 255, 0.08);
+  --node: rgba(220, 230, 255, 0.24);
+
+  --kind-new: #4fd6a0;
+  --kind-improved: #7cb0ff;
+  --kind-fixed: #f2c27b;
+  --kind-removed: #f58aa6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-stage: var(--stage);
+  --color-code: var(--code);
+  --color-surface: var(--surface);
+  --color-rail: var(--rail);
+  --color-brand: var(--brand);
+  --color-ring: var(--ring);
+  --color-kind-new: var(--kind-new);
+  --color-kind-improved: var(--kind-improved);
+  --color-kind-fixed: var(--kind-fixed);
+  --color-kind-removed: var(--kind-removed);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+  :root {
+    --glass-surface: var(--stage);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button,
+  a,
+  summary,
+  [role='button'],
+  [role='slider'],
+  [role='switch'],
+  [role='tab'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  &:not(:disabled):active {
+    scale: 0.96;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:not(:disabled):active {
+      scale: 1;
+    }
+  }
+}
+
+.rivet {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--node);
+  pointer-events: none;
+}

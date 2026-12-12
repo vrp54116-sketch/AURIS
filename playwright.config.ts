@@ -1,14 +1,22 @@
 import { defineConfig } from '@playwright/test';
 
-// Stage 01 preparation e2e smoke: serves the BUILT auris-app shell and
-// asserts the honest prep labelling. Requires the Chromium browser build:
-//   pnpm exec playwright install chromium   (default cache path; the
-//   external-SSD volume fails Playwright's __dirlock — do not use it)
-// If browsers are not installed this fails clearly (see docs/HANDOFF.md).
+// Stage 02 design system & e2e regression: serves the BUILT auris-app
+// via vite preview and verifies WebGL2 glass rendering, CSS fallback,
+// Sweep theme transitions, interactive controls, and responsive screenshots.
 export default defineConfig({
   testDir: './tests/e2e',
   testIgnore: ['**/._*'],
-  use: { baseURL: 'http://127.0.0.1:4173' },
+  use: {
+    baseURL: 'http://127.0.0.1:4173',
+    launchOptions: {
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader-webgl',
+        '--enable-webgl',
+        '--ignore-gpu-blocklist',
+      ],
+    },
+  },
   webServer: {
     command: 'pnpm --filter @auris/app exec vite preview --port 4173 --host 127.0.0.1',
     url: 'http://127.0.0.1:4173',

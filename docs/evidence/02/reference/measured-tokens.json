@@ -1,0 +1,558 @@
+{
+  "lightDocs": {
+    "theme": "light",
+    "hasWebGL2": true,
+    "vars": {
+      "--background": "#fbfbfc",
+      "--foreground": "#0b0b0c",
+      "--muted": "#f3f3f5",
+      "--muted-foreground": "#66666e",
+      "--faint": "#6e6e75",
+      "--border": "rgba(0, 0, 0, 0.08)",
+      "--border-strong": "rgba(0, 0, 0, 0.14)",
+      "--stage": "#ececee",
+      "--code": "#f6f6f7",
+      "--surface": "#ffffff",
+      "--brand": "#3291ff",
+      "--ring": "#2788f5",
+      "--rail": "rgba(10, 20, 40, 0.075)",
+      "--node": "rgba(10, 20, 40, 0.2)",
+      "--kind-new": "#007044",
+      "--kind-improved": "#1b5bcc",
+      "--kind-fixed": "#954f00",
+      "--kind-removed": "#b4234a",
+      "--card": "#ffffff",
+      "--popover": "#fbfbfc",
+      "--primary": "#0b0b0c",
+      "--secondary": "#f3f3f5",
+      "--accent": "#f3f3f5",
+      "--destructive": "#b4234a",
+      "--input": "rgba(0, 0, 0, 0.14)",
+      "--font-sans": "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "--font-display": "'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif",
+      "--font-mono": "'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+      "--text-micro": "0.6875rem",
+      "--text-caption": "0.75rem",
+      "--text-ui": "0.8125rem",
+      "--text-body-sm": "0.875rem",
+      "--text-body": "0.9375rem",
+      "--text-lead": "1.0625rem",
+      "--text-title": "1.375rem",
+      "--ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "--ease-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+      "--ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+      "--ease-css": "cubic-bezier(0.25, 0.1, 0.25, 1)"
+    },
+    "resolved": {
+      "--background": "rgb(251, 251, 252)",
+      "--foreground": "rgb(11, 11, 12)",
+      "--muted": "rgb(243, 243, 245)",
+      "--muted-foreground": "rgb(102, 102, 110)",
+      "--faint": "rgb(110, 110, 117)",
+      "--border": "rgba(0, 0, 0, 0.08)",
+      "--border-strong": "rgba(0, 0, 0, 0.14)",
+      "--stage": "rgb(236, 236, 238)",
+      "--code": "rgb(246, 246, 247)",
+      "--surface": "rgb(255, 255, 255)",
+      "--brand": "rgb(50, 145, 255)",
+      "--ring": "rgb(39, 136, 245)",
+      "--rail": "rgba(10, 20, 40, 0.075)",
+      "--node": "rgba(10, 20, 40, 0.2)",
+      "--kind-new": "rgb(0, 112, 68)",
+      "--kind-improved": "rgb(27, 91, 204)",
+      "--kind-fixed": "rgb(149, 79, 0)",
+      "--kind-removed": "rgb(180, 35, 74)",
+      "--card": "rgb(255, 255, 255)",
+      "--popover": "rgb(251, 251, 252)",
+      "--primary": "rgb(11, 11, 12)",
+      "--secondary": "rgb(243, 243, 245)",
+      "--accent": "rgb(243, 243, 245)",
+      "--destructive": "rgb(180, 35, 74)",
+      "--input": "rgba(0, 0, 0, 0.14)"
+    },
+    "body": {
+      "backgroundColor": "rgb(251, 251, 252)",
+      "color": "rgb(11, 11, 12)",
+      "fontFamily": "Geist, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "h1": {
+      "text": "Introduction",
+      "fontFamily": "\"Cal Sans\", Geist, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "40px",
+      "fontWeight": "400",
+      "lineHeight": "42px",
+      "letterSpacing": "-0.4px"
+    },
+    "header": {
+      "height": "65px",
+      "borderBottomColor": "rgba(10, 20, 40, 0.075)",
+      "borderBottomWidth": "1px"
+    },
+    "article": {
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderRadius": "0px"
+    },
+    "navPill": {
+      "borderRadius": "3.35544e+07px",
+      "borderColor": "rgba(0, 0, 0, 0.08)",
+      "backgroundColor": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)"
+    },
+    "loadedFonts": [
+      {
+        "family": "Cal Sans",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Cal Sans",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Cal Sans",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      }
+    ]
+  },
+  "darkDocs": {
+    "theme": "dark",
+    "hasWebGL2": true,
+    "vars": {
+      "--background": "#08090a",
+      "--foreground": "#f4f4f5",
+      "--muted": "#131416",
+      "--muted-foreground": "#8e8f98",
+      "--faint": "#7c7d85",
+      "--border": "rgba(255, 255, 255, 0.075)",
+      "--border-strong": "rgba(255, 255, 255, 0.14)",
+      "--stage": "#121315",
+      "--code": "#0d0e10",
+      "--surface": "#0d0e10",
+      "--brand": "#3291ff",
+      "--ring": "#3291ff",
+      "--rail": "rgba(220, 230, 255, 0.08)",
+      "--node": "rgba(220, 230, 255, 0.24)",
+      "--kind-new": "#4fd6a0",
+      "--kind-improved": "#7cb0ff",
+      "--kind-fixed": "#f2c27b",
+      "--kind-removed": "#f58aa6",
+      "--card": "#0d0e10",
+      "--popover": "#08090a",
+      "--primary": "#f4f4f5",
+      "--secondary": "#131416",
+      "--accent": "#131416",
+      "--destructive": "#f58aa6",
+      "--input": "rgba(255, 255, 255, 0.14)",
+      "--font-sans": "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "--font-display": "'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif",
+      "--font-mono": "'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+      "--text-micro": "0.6875rem",
+      "--text-caption": "0.75rem",
+      "--text-ui": "0.8125rem",
+      "--text-body-sm": "0.875rem",
+      "--text-body": "0.9375rem",
+      "--text-lead": "1.0625rem",
+      "--text-title": "1.375rem",
+      "--ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "--ease-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+      "--ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+      "--ease-css": "cubic-bezier(0.25, 0.1, 0.25, 1)"
+    },
+    "resolved": {
+      "--background": "rgb(8, 9, 10)",
+      "--foreground": "rgb(244, 244, 245)",
+      "--muted": "rgb(19, 20, 22)",
+      "--muted-foreground": "rgb(142, 143, 152)",
+      "--faint": "rgb(124, 125, 133)",
+      "--border": "rgba(255, 255, 255, 0.075)",
+      "--border-strong": "rgba(255, 255, 255, 0.14)",
+      "--stage": "rgb(18, 19, 21)",
+      "--code": "rgb(13, 14, 16)",
+      "--surface": "rgb(13, 14, 16)",
+      "--brand": "rgb(50, 145, 255)",
+      "--ring": "rgb(50, 145, 255)",
+      "--rail": "rgba(220, 230, 255, 0.08)",
+      "--node": "rgba(220, 230, 255, 0.24)",
+      "--kind-new": "rgb(79, 214, 160)",
+      "--kind-improved": "rgb(124, 176, 255)",
+      "--kind-fixed": "rgb(242, 194, 123)",
+      "--kind-removed": "rgb(245, 138, 166)",
+      "--card": "rgb(13, 14, 16)",
+      "--popover": "rgb(8, 9, 10)",
+      "--primary": "rgb(244, 244, 245)",
+      "--secondary": "rgb(19, 20, 22)",
+      "--accent": "rgb(19, 20, 22)",
+      "--destructive": "rgb(245, 138, 166)",
+      "--input": "rgba(255, 255, 255, 0.14)"
+    },
+    "body": {
+      "backgroundColor": "rgb(8, 9, 10)",
+      "color": "rgb(244, 244, 245)",
+      "fontFamily": "Geist, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "fontSize": "16px",
+      "lineHeight": "24px"
+    },
+    "h1": {
+      "text": "Introduction",
+      "fontFamily": "\"Cal Sans\", Geist, ui-sans-serif, system-ui, sans-serif",
+      "fontSize": "40px",
+      "fontWeight": "400",
+      "lineHeight": "42px",
+      "letterSpacing": "-0.4px"
+    },
+    "header": {
+      "height": "65px",
+      "borderBottomColor": "rgba(220, 230, 255, 0.08)",
+      "borderBottomWidth": "1px"
+    },
+    "article": {
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderRadius": "0px"
+    },
+    "navPill": {
+      "borderRadius": "3.35544e+07px",
+      "borderColor": "rgba(255, 255, 255, 0.075)",
+      "backgroundColor": "oklab(0.163513 -0.000429302 -0.00448455 / 0.7)"
+    },
+    "loadedFonts": [
+      {
+        "family": "Cal Sans",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Cal Sans",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Cal Sans",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "300",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "500",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist",
+        "weight": "600",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      },
+      {
+        "family": "Geist Mono",
+        "weight": "500",
+        "status": "unloaded"
+      }
+    ]
+  }
+}

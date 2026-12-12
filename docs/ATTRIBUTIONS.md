@@ -82,3 +82,13 @@ vite 6.4.6 / WXT-bundled 8.4.2, tailwindcss 4.3.5, typescript 5.9.3,
 vitest 3.2.7, eslint 9.39.5, tauri cli/api 2.13.0, wxt 0.20.27,
 playwright 1.66.0; backend fastapi 0.168.0, uvicorn 0.56.0, pydantic
 2.14.4, pytest 9.2.0, httpx 0.29.0. All free/open-source; ₹0 spent.
+
+## Addendum 2026-12-12 (Stage 02) — Shared UI Installation & Bundled Font Provenance
+
+| Item | Record |
+|---|---|
+| `packages/ui/src/components/liquid-glass/` (40 files) | Verbatim byte-for-byte copy from `references/liquid-glass/src/components/liquid-glass/` @ `7780238992b64e7938f45a8273a42c84c7e68f1c` (MIT © 2026 Bilal Abdullah Gürşen; embedded MIT notices preserved for upstream ports including Glass HQ `liquid-glass` 0.0.2, Jakub Antalik `libraries.dev/waves`, Noman Ijaz `glimm.dev`, Arc UI, HorizonX, Transitions.dev, Chánh Đại, Glisse). Verified identical via `diff -rq -x '._*'`. |
+| `@ui-sdk/core` & `@ui-sdk/react` | Exact pin `0.1.0-beta.13` (matching `references/liquid-glass/package.json`) installed in `packages/ui` and `apps/auris-app`. |
+| `@hugeicons/react` & `@hugeicons/core-free-icons` | Installed in `apps/auris-app` (`pnpm-lock.yaml` pinned) for toolbar/control icons matching upstream examples. |
+| `@fontsource/cal-sans`, `@fontsource/geist`, `@fontsource/geist-mono` | SIL Open Font License 1.1 (`OFL-1.1`), bundled locally as `.woff`/`.woff2` assets in `apps/auris-app` (`pnpm-lock.yaml` pinned); no external Google Fonts CDN calls at runtime. |
+| Original AURIS brand assets | `packages/ui/src/brand/AurisBrand.tsx`, `apps/auris-app/public/auris-icon.svg`, `favicon.svg`, `auris-wordmark.svg`, and `apps/auris-app/src-tauri/icons/*` — original team/project SVG & native icon assets derived solely from the reference monochrome + `--brand` (`#3291ff`) palette. |

@@ -1,14 +1,61 @@
 # Handoff
 
-> **CURRENT STATUS (2026-12-12 master recovery): Stage 01 PREPARATION
-> COMPLETE under project-owner authorisation. Competition implementation
-> NOT built and NOT authorised pending organiser clarification (Doubt
-> section PENDING, packet unsubmitted); live-round external AI NOT
-> AUTHORISED. Stage 02 NOT started.** Read this file with `AGENTS.md`,
-> `docs/MASTER_CONFIGURATION.md`, `docs/COMPLIANCE.md`, `docs/TASKS.md`.
-> Check `git status` before editing; never run two agents concurrently.
-> Sections below the recovery record are the earlier scaffold passes
-> (history, kept for evidence).
+> **CURRENT STATUS (2026-12-12, D-013 scope clarification):**
+> - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
+>   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
+>   independent, non-competition research, learning and software
+>   development scope. Stage 03 is ready next (do not auto-start without
+>   user prompt).
+> - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
+>   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
+>   live-round external AI NOT AUTHORISED.
+> Read this file with `AGENTS.md`, `docs/MASTER_CONFIGURATION.md`,
+> `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
+> never run two agents concurrently. Sections below the recovery record are
+> the earlier scaffold passes (history, kept for evidence).
+
+## Stage 02 handoff record (2026-12-12)
+
+- **Governance updates (D-013):** Updated `AGENTS.md`, `docs/MASTER_CONFIGURATION.md`,
+  `docs/COMPLIANCE.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/HANDOFF.md`,
+  `docs/TEAM_CHECKLIST.md`, and `AURIS_15_Master_Prompts.md` to separate
+  `SOFTWARE_DEVELOPMENT: AUTHORISED BY PROJECT OWNER` from
+  `COMPETITION_ELIGIBILITY: PENDING ORGANISER CLARIFICATION`.
+- **Upstream inspection & `docs/DESIGN.md`:** Ran `references/liquid-glass`
+  (`7780238992b64e7938f45a8273a42c84c7e68f1c`, MIT) locally (`PORT=4175`),
+  measured real light/dark computed tokens (`docs/evidence/02/reference/measured-tokens.json`),
+  and recorded exact source file/line evidence, radii, typography, shader/spring
+  settings, and `TURN`/`PALETTE` theme Sweep values in `docs/DESIGN.md`.
+- **Shared UI (`packages/ui`):** Installed `@ui-sdk/core@0.1.0-beta.13` and
+  `@ui-sdk/react@0.1.0-beta.13` and copied all 40 files from
+  `references/liquid-glass/src/components/liquid-glass/` byte-for-byte into
+  `packages/ui/src/components/liquid-glass/` (`diff -rq -x '._*'` clean).
+  Added `packages/ui/src/styles/liquid-glass.css`, `packages/ui/src/theme/theme.ts`
+  (preserving `sweepFrom`/`sweepPage`, `TURN`, `PALETTE`, OS sync, reduced-motion
+  and no-WebGL fallback), and `packages/ui/src/brand/AurisBrand.tsx`.
+- **Local fonts & icons:** Bundled `@fontsource/cal-sans`, `@fontsource/geist`,
+  and `@fontsource/geist-mono` (`OFL-1.1`) locally with zero external CDN requests;
+  exported original AURIS vector SVGs (`apps/auris-app/public/auris-icon.svg`,
+  `favicon.svg`, `auris-wordmark.svg`) and native Tauri icon assets
+  (`apps/auris-app/src-tauri/icons/{32x32.png,128x128.png,128x128@2x.png,icon.png,icon.icns,icon.ico}`)
+  wired in `tauri.conf.json`.
+- **Development-only Component Gallery (`apps/auris-app`):** Interactive gallery
+  with `GlassTabs`, `GlassButton`, `GlassBadge`, `GlassButtonGroup`, single
+  `GlassActionButton` (real Promise success & error states), `GlassSlideToConfirm`,
+  `GlassCard` (clear + tinted), `Switch` permission toggle, `Checkbox`,
+  `RangeSlider`, `GlassInput` + `GlassInputError`, `GlassSelect`, `GlassDateReel`,
+  `GlassDialog`, `GlassPopover`, `GlassToaster`, and Sweep theme toggle; source
+  maps enabled in `vite.config.ts` (`dist/assets/*.map`).
+- **Evidence (`docs/evidence/02/`):** Light/dark screenshots at `360`, `390`,
+  `768`, `1024`, `1440`, `1920` CSS px (zero horizontal overflow), keyboard focus,
+  reduced motion, no-WebGL CSS fallback, `theme-sweep.webm`, and side-by-side
+  `comparison-side-by-side-{light,dark}.png`.
+- **Honest limitations recorded (`docs/DESIGN.md` §6):** Upstream canvas-drawn
+  `controls/` (`Switch`, `Checkbox`, `RangeSlider`) render blank when WebGL2 is
+  unavailable (no DOM fallback in upstream files), whereas all `GlassLayer`-backed
+  components and `turnTheme` have verified CSS fallbacks; `GlassDateReel` waits for
+  scroll-into-view (`IntersectionObserver`) before revealing wheels when `intro={true}`;
+  Playwright checks used Chromium SwiftShader WebGL2 rather than native macOS WKWebView GPU.
 
 ## Master recovery record (2026-12-12) — read this first
 
@@ -75,12 +122,12 @@ offline-model live use; pre-competition agent-code terms; kit "six
 features" vs official four requirements vs frozen six product areas
 (MASTER_CONFIGURATION §2) — team to confirm against any reply.
 
-Git checkpoint: see `git log --oneline -1` (local only; identity used
-for the prep commit is recorded there — team may amend authorship).
-Recommended next authorised action: team submits
-`docs/SUBMISSION_PACKET.md` via its own Techfest account and records
-the reply; meanwhile Stage 02 may only proceed under the competition
-authorisation terms once clarified. Do NOT auto-start Stage 02.
+Git checkpoint: see `git log --oneline -2` (local only; no remote push).
+Stage 02 is **COMPLETE** under `SOFTWARE_DEVELOPMENT: AUTHORISED BY
+PROJECT OWNER` (D-013); Stage 03 is ready when requested. Competition
+submission remains subject to the team submitting `docs/SUBMISSION_PACKET.md`
+via its own Techfest account and recording the genuine organiser reply in
+`docs/COMPLIANCE.md`.
 
 
 ## Where things stand

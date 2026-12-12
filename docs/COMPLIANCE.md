@@ -1,9 +1,13 @@
-# Compliance (scaffold)
+# Compliance
 
-> **Status: `BLOCKED_PENDING_APPROVAL`.** No genuine organiser approval has
-> been recorded in this workspace. This file is the record of that fact and
-> the place the real response must be saved when it exists. **Never fabricate
-> approval.**
+> **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** (independent,
+> non-competition research, learning and software development across Stages
+> 01–15; `docs/DECISIONS.md` D-013).
+> **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`.** No
+> genuine Techfest organiser approval has been recorded in this workspace.
+> This file preserves the evidence of that absence and is where the real
+> response must be saved when it exists. **Never fabricate approval or
+> misrepresent authorship.**
 
 ## Approval record
 
@@ -147,3 +151,18 @@ did not search unrelated personal Downloads/Desktop/Documents; only
 explicitly provided evidence was considered (none new). Technical
 readiness and competition authorisation are tracked separately from
 here on.
+
+## Addendum 2026-12-12 — Permanent Development Scope Clarification (D-013)
+
+Project-owner instruction permanently separates two independent statuses:
+
+| Status | Value | Scope |
+|---|---|---|
+| `SOFTWARE_DEVELOPMENT` | **AUTHORISED BY PROJECT OWNER** | Independent, non-competition research, learning, design implementation, technical integration, testing, and packaging (Stages 01–15). Proceeds sequentially on technical acceptance gates without repeatedly blocking on pending organiser clarification. |
+| `COMPETITION_ELIGIBILITY` | **PENDING ORGANISER CLARIFICATION** | Techfest competition submission and live-round participation remain subject to genuine organiser reply (`docs/SUBMISSION_PACKET.md`), official SparkX rules, team authorship, and provenance disclosures. Live-round external AI remains **NOT AUTHORISED**. |
+
+Nothing in this clarification constitutes organiser approval, waives
+official competition rules, or permits fabrication of approvals,
+authorship, or test results. All technical acceptance gates, privacy
+protections, security boundaries, and third-party attributions remain
+mandatory.

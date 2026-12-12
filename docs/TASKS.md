@@ -1,10 +1,16 @@
-# Tasks (scaffold)
+# Tasks
 
-> **Stage 01 preparation: COMPLETE (2026-12-12 master recovery).**
-> Competition implementation has NOT started: organiser clarification is
-> PENDING and submission eligibility NOT YET CONFIRMED (D-008). Stage 02
-> has NOT been started. Update this file and `docs/HANDOFF.md` after
-> every stage.
+> **Statuses (2026-12-12, `docs/DECISIONS.md` D-013):**
+> - `SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** (Stages 01–15
+>   as an independent, non-competition research, learning and software
+>   development project; proceed sequentially whenever the preceding
+>   technical acceptance gate has passed).
+> - `COMPETITION_ELIGIBILITY`: **PENDING ORGANISER CLARIFICATION**
+>   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
+>   live-round external AI NOT AUTHORISED).
+>
+> **Current stage:** Stage 01 & Stage 02 technical gates PASSED; Stage 03 READY (stop after Stage 02).
+> Update this file and `docs/HANDOFF.md` after every stage.
 
 ## Done in the blocked branch (documentation scaffold only)
 
@@ -80,24 +86,24 @@
 - [x] Local git checkpoint after reviewable work (see HANDOFF for hash);
       no remote push.
 
-## Competition implementation branch — NOT started (pending clarification)
+## Independent software development stages (Stages 02–15, gated sequentially on technical gates)
 
-Do not run agent-led competition implementation until genuine organiser
-clarification is recorded and team authorship terms are clear.
+Proceed under `SOFTWARE_DEVELOPMENT: AUTHORISED BY PROJECT OWNER` (D-013)
+without stopping for missing organiser clarification. Technical, privacy,
+security, and attribution gates remain mandatory; `COMPETITION_ELIGIBILITY`
+stays pending until genuine organiser clarification is recorded.
 
-- [x] ~~Inspect existing files + git status; create pnpm workspace~~
-      (done in recovery above)
-      (`apps/auris-app`, `apps/auris-bridge`, `apps/chat-lab`,
-      `packages/ui`, `packages/contracts`, `backend/`, `scripts/`,
-      `docs/`, `tests/`, `releases/`) with pinned versions + lockfiles.
-- [x] ~~Build smallest honest shell; run baseline builds; define root
-      scripts~~ (done in recovery above; `release` fails clearly).
-- [x] ~~Clone Liquid Glass into `references/liquid-glass`; record commit,
-      licence, provenance; review official skill before installing~~
-      (done in recovery above).
-- [x] ~~Local git checkpoint after reviewable work only; no remote push.~~
-      (done in recovery above).
-- [ ] Stages 02–15 strictly gated in order; unrun tests never marked passed.
+- [x] Stage 01: Foundation, governance, pnpm workspace, Liquid Glass pin,
+      `auris-qwen` validation (done in recovery above; commit `61803fc`).
+- [x] Stage 02: Exact source-derived Liquid Glass visual system (`docs/DESIGN.md`,
+      `packages/ui` verbatim install + `@/` alias, local Fontsource OFL-1.1
+      fonts, original `sweepFrom`/`sweepPage` theme transition + `TURN`/`PALETTE`,
+      AURIS SVG/native icons, dev-only gallery, Playwright screenshots across
+      360/390/768/1024/1440/1920 + light/dark + focus + reduced-motion + WebGL
+      fallback + Sweep video). **PASSED.**
+- [ ] Stage 03: Original premium app shell and responsive screens. **READY.**
+- [ ] Stages 04–15 strictly gated sequentially on preceding technical
+      acceptance gates; unrun tests never marked passed.
 - [ ] (Stage 05/11, with `auris-qwen`) Implement portable GGUF discovery
       (no hardcoded developer paths), Ollama detect/start, verify/import-if-
       missing from local Modelfile, launch warm-up, genuine readiness UI +
@@ -105,8 +111,8 @@ clarification is recorded and team authorship terms are clear.
 
 ## Gate
 
-Stage 01 *preparation* gate ("working baseline web shell and
-reproducible dependency install") is **MET** for preparation. The
-*competition-implementation* gate remains **PENDING organiser
-clarification** — that is not a technical failure and must not be
-reported as one. Stage 02 readiness: **AUTHORISATION_PENDING**.
+Stage 01 *technical foundation* gate and Stage 02 *exact source-derived Liquid
+Glass visual system* gate are **MET**.
+`SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** — Stage 03 ready.
+`COMPETITION_ELIGIBILITY`: **PENDING ORGANISER CLARIFICATION** (required
+before competition submission / Stage 15 competition sign-off).

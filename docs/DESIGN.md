@@ -1,75 +1,165 @@
-# Design (scaffold)
+# AURIS Design System (Source-Derived from Pinned Liquid Glass)
 
-> **Status: scaffold only — `BLOCKED_PENDING_APPROVAL`.** No design system,
-> component, screenshot, or token has been produced. The upstream Liquid
-> Glass repository has **not** been cloned in this blocked stage, and no
-> skill has been installed. This file records the kit's design constraints
-> so the authorised Stage 02 can execute against them with evidence.
+> **Status:** Stage 02 design system established under `SOFTWARE_DEVELOPMENT: AUTHORISED BY PROJECT OWNER` (`docs/DECISIONS.md` D-013).
+> **Upstream source:** `https://github.com/bilalgursen/liquid-glass` pinned at commit `7780238992b64e7938f45a8273a42c84c7e68f1c` (MIT © 2026 Bilal Abdullah Gürşen), local clone in `references/liquid-glass/`.
+> **Design rules:** Exact upstream palette, typography scale, radii, WebGL2 shaders, spring physics, and Sweep theme transition. No invented accent palette, no custom blur-only glass substitutes, no unrequested gradients, and original AURIS product layout & branding.
 
-## Fixed decision (verbatim, build-kit/README.md)
+---
 
-> - Visual design: exact upstream palette and interaction physics from pinned Liquid Glass source; original AURIS product layout and branding. Do not clone the upstream site's content, branding, or unrelated sections. No custom AI-themed palette. Actual WebGL/animation capability verified on each platform; CSS/reduced-motion fallback is acceptable and must be stated.
+## 1. Upstream Installation Method & Package Boundary
 
-## Sources (verbatim, build-kit/README.md)
+Following `https://liquidglass.onemorethink.dev/docs/ai` and the reviewed official skill (`.agents/skills/liquid-glass/SKILL.md`, identical to `references/liquid-glass/skills/liquid-glass/SKILL.md` at `7780238992b64e7938f45a8273a42c84c7e68f1c`):
 
-- Liquid Glass: https://liquidglass.onemorethink.dev/ ; https://github.com/bilalgursen/liquid-glass ; https://liquidglass.onemorethink.dev/docs/ai ; https://liquidglass.onemorethink.dev/docs/sweep ; https://liquidglass.onemorethink.dev/docs/action-button
+- **Target package:** `packages/ui` (`@auris/ui`), shared by all AURIS web/Tauri frontends.
+- **Installation method:** Verbatim byte-for-byte copy of the complete `liquid-glass` registry bundle (`references/liquid-glass/public/r/liquid-glass.json` / `references/liquid-glass/src/components/liquid-glass/`) into `packages/ui/src/components/liquid-glass/` (40 source files: `index.ts`, `engine.ts`, `dom-snapshot.ts`, `glass-*.tsx/.ts`, and `controls/`).
+  - *Why verbatim copy instead of `npx shadcn@4.24.1 add`:* The workspace is a pnpm monorepo where the shared UI package lives at `packages/ui` rather than `apps/auris-app`, and the pinned local clone is already verified at `7780238992b64e7938f45a8273a42c84c7e68f1c`. Comparing copied files with `cmp`/`diff -r` against `references/liquid-glass/src/components/liquid-glass/` guarantees byte-for-byte fidelity (including MIT attribution headers) with zero upstream modifications.
+  - **Rule:** Never edit files inside `packages/ui/src/components/liquid-glass/`. Customise only via documented props, `className` (`bg-*`, `text-*`, sizes, position), and `--glass-tint`.
+- **Pinned runtime dependencies:**
+  - `@ui-sdk/core`: `0.1.0-beta.13` (exact pin matching `references/liquid-glass/package.json:32`)
+  - `@ui-sdk/react`: `0.1.0-beta.13` (exact pin matching `references/liquid-glass/package.json:33`)
+  - `@hugeicons/react` + `@hugeicons/core-free-icons` for clean inline SVG icons matching the upstream examples.
+  - Note: `three` is no longer required by the pinned commit (`references/liquid-glass/AGENTS.md:10` — controls use plain WebGL2 in `controls/glass/runtime.ts`).
+- **Import alias:** `@/components/liquid-glass` mapped in `packages/ui` and `apps/auris-app` TypeScript/Vite configs.
 
-## What Stage 02 must evidence (from `02-design.txt`, not yet done)
+---
 
-- [ ] Inspect the pinned upstream repository: its `AGENTS.md`, CSS tokens,
-      font loading, theme provider, component exports, examples, shader
-      settings, and site theme-switching source. Record the exact upstream
-      commit in `docs/ATTRIBUTIONS.md`.
-- [ ] Record real computed light/dark backgrounds, foregrounds, borders,
-      typography, and radii **with source file/line evidence** in this
-      document. Do not guess hex colours or create a new accent palette.
-- [ ] Follow https://liquidglass.onemorethink.dev/docs/ai ; install or copy
-      compatible official registry source into a single shared UI package;
-      preserve component code and notices; use wrappers/props/classes —
-      never a blur-only clone or an invented API. Review the official skill
-      before any `npx skills add bilalgursen/liquid-glass`; if incompatible,
-      copy the official documentation into local references instead.
-- [ ] Reuse the reference theme transition exactly (inspect the pinned
-      implementation and https://liquidglass.onemorethink.dev/docs/sweep;
-      preserve `sweepFrom`/`sweepPage`, TURN settings, wave palette, timing,
-      and fallback behaviour). Do not replace it with a simple CSS fade.
-      Persist preference; honour OS and reduced-motion settings.
-- [ ] Bundle approved fonts locally; if licensing/redistribution is unclear,
-      use the documented fallback and disclose it here.
-- [ ] Original minimal AURIS wordmark and vector app icon in the reference
-      palette (not the upstream brand); export SVG and native icon assets.
-- [ ] Component gallery (labelled development-only) with real, functioning
-      controls and action/error/success states; no real dashboard mock data
-      in production.
-- [ ] Screenshot regression checks at 360/390/768/1024/1440/1920 CSS px,
-      light/dark, keyboard focus, reduced motion; side-by-side reference
-      comparison and an actual theme-switch clip if tooling allows.
-- [ ] No gradients except upstream effects, no generic dashboard template,
-      no emoji logos, no unexplained pills, no fake glow. Accessible
-      contrast; honest reporting of visual differences and performance
-      limits instead of claiming pixel perfection.
+## 2. Measured Tokens (Source Evidence + Live Upstream Runtime)
 
-## Recorded design tokens
+All values below were verified both in the pinned upstream source files and by running the upstream Vite dev server locally (`PORT=4175`, Chromium with WebGL2 SwiftShader; full JSON in `docs/evidence/02/reference/measured-tokens.json`).
 
-_None yet — intentionally empty. Tokens must be measured from the pinned
-upstream source in Stage 02, not invented here._
+### 2.1 Light & Dark Surfaces, Foregrounds, Borders, and Accents
 
-## Recovery inspection (2026-12-12; Stage 02 still NOT implemented)
+| Token | Source File & Line | Light (Source) | Light (Computed) | Dark (Source) | Dark (Computed) | Role |
+|---|---|---|---|---|---|---|
+| `--background` | `src/styles.css:42, 92` | `#fbfbfc` | `rgb(251, 251, 252)` | `#08090a` | `rgb(8, 9, 10)` | Page background & browser `theme-color` (`head-script.ts:11`) |
+| `--foreground` | `src/styles.css:43, 93` | `#0b0b0c` | `rgb(11, 11, 12)` | `#f4f4f5` | `rgb(244, 244, 245)` | Primary text |
+| `--muted` | `src/styles.css:44, 94` | `#f3f3f5` | `rgb(243, 243, 245)` | `#131416` | `rgb(19, 20, 22)` | Subtle panel / hover fill / active nav row |
+| `--muted-foreground` | `src/styles.css:45, 95` | `#66666e` | `rgb(102, 102, 110)` | `#8e8f98` | `rgb(142, 143, 152)` | Secondary text (≥ 4.5:1 contrast) |
+| `--faint` | `src/styles.css:47, 96` | `#6e6e75` | `rgb(110, 110, 117)` | `#7c7d85` | `rgb(124, 125, 133)` | Tertiary text (4.5:1 on `--background`/`--surface`, not on `--stage`) |
+| `--stage` | `src/styles.css:50, 99` | `#ececee` | `rgb(236, 236, 238)` | `#121315` | `rgb(18, 19, 21)` | Component demo backdrop & `--glass-surface` (`styles.css:159`) |
+| `--surface` | `src/styles.css:52, 101` | `#ffffff` | `rgb(255, 255, 255)` | `#0d0e10` | `rgb(13, 14, 16)` | Elevated card / chrome surface |
+| `--code` | `src/styles.css:51, 100` | `#f6f6f7` | `rgb(246, 246, 247)` | `#0d0e10` | `rgb(13, 14, 16)` | Code blocks |
+| `--border` | `src/styles.css:48, 97` | `rgba(0, 0, 0, 0.08)` | `rgba(0, 0, 0, 0.08)` | `rgba(255, 255, 255, 0.075)` | `rgba(255, 255, 255, 0.075)` | Standard hairlines & card borders |
+| `--border-strong` | `src/styles.css:49, 98` | `rgba(0, 0, 0, 0.14)` | `rgba(0, 0, 0, 0.14)` | `rgba(255, 255, 255, 0.14)` | `rgba(255, 255, 255, 0.14)` | Input borders & strong dividers |
+| `--rail` | `src/styles.css:59, 105` | `rgba(10, 20, 40, 0.075)` | `rgba(10, 20, 40, 0.075)` | `rgba(220, 230, 255, 0.08)` | `rgba(220, 230, 255, 0.08)` | Column rails & full-bleed header/section dividers |
+| `--node` | `src/styles.css:60, 106` | `rgba(10, 20, 40, 0.2)` | `rgba(10, 20, 40, 0.2)` | `rgba(220, 230, 255, 0.24)` | `rgba(220, 230, 255, 0.24)` | `.rivet` corner intersection markers (`styles.css:216-225`) |
+| `--brand` | `src/styles.css:55, 103` | `#3291ff` | `rgb(50, 145, 255)` | `#3291ff` | `rgb(50, 145, 255)` | Selection blue & accent (`::selection` at 25%) |
+| `--ring` | `src/styles.css:56, 103` | `#2788f5` | `rgb(39, 136, 245)` | `#3291ff` | `rgb(50, 145, 255)` | `:focus-visible` outline (`2px solid var(--ring)`, offset `2px`) |
+| `--kind-new` | `src/styles.css:62, 108` | `#007044` | `rgb(0, 112, 68)` | `#4fd6a0` | `rgb(79, 214, 160)` | Positive / new / ready status semantic tone |
+| `--kind-improved` | `src/styles.css:63, 109` | `#1b5bcc` | `rgb(27, 91, 204)` | `#7cb0ff` | `rgb(124, 176, 255)` | Info / updated semantic tone |
+| `--kind-fixed` | `src/styles.css:64, 110` | `#954f00` | `rgb(149, 79, 0)` | `#f2c27b` | `rgb(242, 194, 123)` | Warning / fixed semantic tone |
+| `--kind-removed` | `src/styles.css:65, 111` | `#b4234a` | `rgb(180, 35, 74)` | `#f58aa6` | `rgb(245, 138, 166)` | Error / destructive semantic tone (`--destructive`) |
 
-Reference clone present: `references/liquid-glass` @
-`7780238992b64e7938f45a8273a42c84c7e68f1c`, MIT (see ATTRIBUTIONS).
-Inspected in this recovery: upstream `AGENTS.md`, `skills/liquid-glass/SKILL.md`
-+ references, component file list (`src/components/liquid-glass/` incl.
-`engine.ts` WebGL2, `glass-sweep.ts`/`glass-wave-*`, `glass-action-button.tsx`,
-controls/), and token definitions in `src/styles.css`. Preliminary
-observed tokens (Stage 02 must re-measure computed values — do not
-treat as final): light `--stage #ececee`, `--foreground #0b0b0c`,
-`--brand #3291ff`, `--ring #2788f5`; dark `--stage #121315`,
-`--foreground #f4f4f5`, `--ring #3291ff`. Type per upstream AGENTS.md:
-Cal Sans (display) + Geist (UI) — font licensing/bundling verified in
-Stage 02. Skill hard rules adopted: install files verbatim, never
-re-implement/edit upstream files, customise via props/`className`/
-`--glass-tint`, no own fallbacks (components fall back themselves
-without WebGL2 / under reduced motion). No component has been copied
-into `packages/ui` yet and no screenshot exists — Stage 02 gate
-unchanged.
+### 2.2 Canvas Control Tokens (`controls/glass/tokens.ts:17-40`)
+
+Used by the WebGL2 canvas controls (`RangeSlider`, `Switch`, `Checkbox`):
+
+| Token | Light | Dark |
+|---|---|---|
+| `surface` | `#dedfe2` | `#17181c` |
+| `track` | `#c6c5c9` | `#34353b` |
+| `accent` | `#3291FF` | `#3291FF` |
+| `accentDeep` | `#02458f` | `#02458f` |
+| `frostCenter` | `#f9fafc` | `#2a2c31` |
+| `frostEdge` | `#e2e4e9` | `#1c1d21` |
+| `text` | `#1d1d1f` | `#f5f5f7` |
+| `textMuted` | `#6e6e75` | `#8d8d95` |
+| `well` | `rgba(0, 0, 0, 0.055)` | `rgba(255, 255, 255, 0.06)` |
+
+### 2.3 Typography & Local Font Bundling
+
+- **Upstream source:** `src/routes/__root.tsx:28` loads Google Fonts (`Cal Sans`, `Geist` 300/400/500/600, `Geist Mono` 400/500). `src/styles.css:7-28` defines:
+  - `--font-sans`: `'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif` (measured body: `16px / 24px`)
+  - `--font-display`: `'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif` (measured `h1`: `40px / 42px`, `font-weight: 400`, `letter-spacing: -0.4px` — never pair with `font-semibold`)
+  - `--font-mono`: `'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace`
+- **AURIS local bundling (no external font CDN calls):**
+  - `@fontsource/cal-sans` (SIL OFL 1.1) — weight `400`
+  - `@fontsource/geist` (SIL OFL 1.1) — weights `300`, `400`, `500`, `600`
+  - `@fontsource/geist-mono` (SIL OFL 1.1) — weights `400`, `500`
+  - All three are bundled locally inside `@auris/app` / `@auris/ui` CSS imports (verified offline-safe; satisfies "Use only local assets").
+- **Type scale (`src/styles.css:15-28`):**
+  - `--text-micro`: `0.6875rem` (11px, lh 1.5)
+  - `--text-caption`: `0.75rem` (12px, lh 1.5)
+  - `--text-ui`: `0.8125rem` (13px, lh 1.5)
+  - `--text-body-sm`: `0.875rem` (14px, lh 1.5)
+  - `--text-body`: `0.9375rem` (15px, lh 1.7)
+  - `--text-lead`: `1.0625rem` (17px, lh 1.6)
+  - `--text-title`: `1.375rem` (22px, lh 1.25)
+
+### 2.4 Radii, Chrome Dimensions, and Motion Curves
+
+- **Radii (measured & source-verified):**
+  - Buttons / Tabs / Select triggers / Nav dock pill: `rounded-full` (computed `3.35544e+07px` / capsule)
+  - `GlassCard` default: `rounded-[28px]` (`glass-card.tsx:84`)
+  - Component gallery / stage tiles: `rounded-[28px]` (`component-grid.tsx:106`)
+  - `GlassDialogContent` pane: `rounded-[38px]` (`glass-dialog.tsx:113`; buttons `14px` inset + `24px` capsule radius)
+  - `GlassToast`: `rounded-[22px]` (`glass-toast.tsx:77`)
+  - `GlassSelect` popover: `rounded-3xl` (24px), items `rounded-2xl` (16px) (`glass-select.tsx:66, 76`)
+  - Sidebar / menu rows: `rounded-lg` (8px) (`doc-page.tsx:59`, `header.tsx:109`)
+  - Inline code: `rounded-[5px]` (`chrome.tsx:21`)
+  - Rivet: `7px × 7px`, `border-radius: 2px` (`styles.css:219-221`)
+- **Chrome geometry:**
+  - Column max width: `1320px`, `w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)]`, `border-x border-rail` (`chrome.tsx:146`)
+  - Header height: `64px` (`h-16` + `1px` bottom border = `65px` computed, `header.tsx:416, 426`)
+- **CSS easing (`src/styles.css:31-34`):**
+  - `--ease-out`: `cubic-bezier(0.23, 1, 0.32, 1)`
+  - `--ease-in-out`: `cubic-bezier(0.77, 0, 0.175, 1)`
+  - `--ease-drawer`: `cubic-bezier(0.32, 0.72, 0, 1)`
+  - `--ease-css`: `cubic-bezier(0.25, 0.1, 0.25, 1)`
+
+---
+
+## 3. Shader Settings, Springs & Theme Transition (`Sweep`)
+
+### 3.1 WebGL2 Engine (`engine.ts` & `controls/glass/runtime.ts`)
+- Single shared WebGL2 context across `GlassLayer`-backed surfaces (`engine.ts:1-17`), copying each rendered lens into its host's 2D `<canvas>` (`DESIGN_HEIGHT = 120` at line `934`); a second shared WebGL2 context renders canvas controls (`Switch`, `Checkbox`, `RangeSlider`).
+- **Idle-zero cost:** render loop stops completely when springs are at rest and nothing is dirty (`engine.ts:9-12`).
+- **Springs (`engine.ts:512-528`):**
+  - `press`: `{ omega: 16, zeta: 0.6 }`
+  - `hoverX`: `{ omega: 17, zeta: 0.42 }`, `hoverY`: `{ omega: 12, zeta: 0.34 }`
+  - `dropletOut`: `{ omega: 5, zeta: 0.72 }`, `dropletIn`: `{ omega: 13, zeta: 0.7 }`
+  - `slide`: `{ omega: 14, zeta: 0.75 }`, `drag`: `{ omega: 40, zeta: 0.999 }`
+- **Light (`engine.ts:494-509`):** `strength: 0.3` (light), `strengthDark: 0.16` (dark), `size: 0.9` (`36..180px`), `rise: 0.24s`, `fade: 0.42s`.
+- **Card / Overlay Optics (`glass-card.tsx:44-70`, `glass-dialog.tsx:95-98`):**
+  - `GlassCard`: `bendMode: 'radial'`, `saturation: 1.5`, `blur: 3`, `tint: 0.85` (light white) / `0.62` (dark `#282828` with `#ffffff` 45% border and `#000000` 17% outline).
+  - `GlassDialog` / `GlassToast`: `tint: 0.6` (`#000000` dark), `blur: 10.25`, `frostMix: 0.89`, `frostEdge: 1.15`, `borderAlpha: 0.08` (light) / `0.79` (dark).
+
+### 3.2 Theme Provider & `Sweep` Theme Transition (`src/site/theme.ts`, `head-script.ts`, `glass-sweep.ts`)
+- **Persistence & FOUC prevention:** Inline `<head>` script reads `localStorage` (`auris-theme`), falls back to `prefers-color-scheme: dark`, sets `<html data-theme="light|dark">`, `colorScheme`, and `<meta name="theme-color">` (`#fbfbfc` / `#08090a`) before first paint. Also listens to OS `prefers-color-scheme` changes when no explicit stored preference exists (or updates smoothly).
+- **Exact `TURN` & `PALETTE` settings (`src/site/theme.ts:34-56`, preserved verbatim):**
+  - `TURN`: `{ look: 'band', gather: 620, hold: 1, strike: 1, snap: 440, release: 220, run: 2700, tight: 28, curve: 0.12, alpha: 1.1, brightness: 1.15, dim: 1.15, swell: 0.15, tones: 0, soft: 1.2, dusk: 0.09 }`
+  - `PALETTE.dark`: `{ a: [0.6845, 0.4668, 0.5485], b: [0.3523, 0.3275, 0.4449], c: [0.5, 0.5, 0.5], d: [0.8777, 0.2144, 0.525] }`
+  - `PALETTE.light`: `{ a: [0.2145, 0.5587, 0.8347], b: [0.258, 0.2285, 0.173], c: [0.5, 0.5, 0.5], d: [0.3511, 0.9302, 0.6401] }`
+  - Triggered via `sweepFrom(control, 'center')` and `sweepPage({ at, keep, above, from: 'top', colors: null, tune: { ...TURN, palette: PALETTE[t] }, work: Promise.resolve(), change: () => setTheme(t) })`.
+  - After `setTheme(t)`, a `ResizeObserver` finishes active `CSSTransition`s in the frame before paint (`theme.ts:96-100`) so colours swap cleanly under the band without smearing.
+- **Fallback behaviour:** When `document.startViewTransition` is unavailable, WebGL is unavailable, `document.hidden` is true, or `prefers-reduced-motion: reduce` is active, `sweepPage(...)` returns `false` (`glass-sweep.ts:1025, 1124-1132`) and `turnTheme` immediately executes `setTheme(t)` directly (`theme.ts:75-77`).
+- **Component fallback behaviour:** Without WebGL2 (or before first frame), every component retains its documented CSS `fallback` styling (`backdrop-blur`, borders, neutral/tinted backgrounds) and `data-glass-tone` text legibility; under `prefers-reduced-motion: reduce`, springs freeze cleanly at target (`engine.ts:13-14`).
+
+---
+
+## 4. AURIS Brand Identity (Original Assets)
+
+- **Wordmark & Vector App Icon:** Designed originally for AURIS using the reference monochrome palette (`currentColor` `#0b0b0c` / `#f4f4f5`) and `--brand` (`#3291ff`) / `#02458f` accents — an acoustic resonance / protective aura lens mark paired with Cal Sans-proportioned `AURIS` wordmark (never copying the upstream "Liquid Glass / more think" hand/wordmark).
+- **Exported assets:**
+  - `packages/ui/src/brand/AurisBrand.tsx` (React SVG `AurisMark` & `AurisWordmark`)
+  - `apps/auris-app/public/auris-icon.svg` & `apps/auris-app/public/auris-wordmark.svg`
+  - `apps/auris-app/src-tauri/icons/` (`icon.png` 512×512, `128x128.png`, `128x128@2x.png`, `32x32.png`, `icon.icns`, `icon.ico`) generated from the vector SVG and wired in `tauri.conf.json`.
+
+---
+
+## 5. Development-Only Component Gallery & Visual Verification Scope
+
+- The Stage 02 component gallery in `apps/auris-app` is visibly labelled **Development-Only Design System Gallery** and contains real, interactive upstream controls (`GlassButton`, `GlassActionButton` with real promise success/error transitions, `GlassTabs`, `GlassBadge`, `GlassSlideToConfirm`, `GlassCard`, `GlassButtonGroup`, `Switch`, `Checkbox`, `RangeSlider`, `GlassSelect`, `GlassPopover`, `GlassInput`, `GlassDateReel`, `GlassDialog`, `GlassToaster`, and Sweep `turnTheme` control).
+- No production mock dashboard metrics, fake AI replies, or unexplained decorative pills are included.
+- Screenshot regression suite runs at `360`, `390`, `768`, `1024`, `1440`, and `1920` CSS px in both light and dark modes, plus keyboard focus-visible and `prefers-reduced-motion: reduce` checks, saved under `docs/evidence/02/`.
+
+---
+
+## 6. Stage 02 Visual Verification, Differences & Limitations
+
+- **Token & Typography Parity:** Computed measurements in `docs/evidence/02/gallery-metrics.json` match the upstream demo (`docs/evidence/02/reference/measured-tokens.json`): `--background` `rgb(251, 251, 252)` / `#08090a`, `--stage` `rgb(236, 236, 238)` / `#121315`, `--brand` `rgb(50, 145, 255)`, `--ring` `#2788f5`, and locally bundled `Cal Sans` + `Geist` + `Geist Mono` fonts loaded without network calls.
+- **Side-by-Side Reference Comparison:** `docs/evidence/02/comparison-side-by-side-light.png` and `comparison-side-by-side-dark.png` compare upstream `/docs` (1440×900) with AURIS's Stage 02 Gallery. Layout chrome, rails, `.rivet` nodes, Press-style stage grids, and glass refraction match the upstream aesthetic while keeping original AURIS branding (`AurisMark` / `AurisWordmark`) and no copied upstream brand/sidebar content.
+- **Observed Differences & Upstream Limitations (reported honestly):**
+  1. **`controls/` WebGL2 fallback gap:** In `gallery-1440-webgl-fallback.png` (with `webgl2`/`webgl` mocked to `null`), all `GlassLayer`-backed controls (`GlassButton`, `GlassActionButton`, `GlassTabs`, `GlassCard`, `GlassDialog`, `GlassSelect`, `GlassPopover`, `GlassInput`, `GlassSlideToConfirm`, `GlassToaster`) and `turnTheme` fall back cleanly to their documented CSS styles and remain usable; however, upstream canvas-drawn `Switch`, `Checkbox`, and `RangeSlider` (`controls/glass/runtime.ts`) do not draw a DOM fallback track/box when WebGL2 is missing. Because upstream files under `packages/ui/src/components/liquid-glass/` must stay verbatim, Stage 03+ can add an accessible wrapper fallback if targeting non-WebGL2 environments.
+  2. **`GlassDateReel` scroll-triggered intro:** With default `intro={true}`, `GlassDateReel` waits for its `IntersectionObserver` before spinning wheels into opacity `1`. Below-the-fold full-page captures must scroll it into view first.
+  3. **Headless GPU vs. native hardware:** Playwright verification used Chromium SwiftShader WebGL2 (`theme-sweep.webm` captures the Sweep theme transition); native macOS WKWebView / GPU frame-budget profiling belongs to Stage 13.

@@ -1,8 +1,108 @@
-// Shared UI package (@auris/ui) — Stage 01 preparation placeholder.
-//
-// Stage 02 will install the ORIGINAL upstream Liquid Glass components here
-// verbatim (see docs/DESIGN.md; skill rule: install, never re-implement;
-// customise only via documented props/className/--glass-tint). No glass
-// component is implemented in this package yet, and none may be faked with
-// CSS blur. This marker exists only so workspace wiring can be typechecked.
-export const AURIS_UI_STAGE = '01-prep';
+export const AURIS_UI_STAGE = '02-design';
+
+// Re-export verbatim upstream Liquid Glass index & building blocks
+export * from './components/liquid-glass/index';
+
+// Re-export individual Liquid Glass primitives (each imported from its own upstream file)
+export {
+  GlassDialog,
+  GlassDialogTrigger,
+  GlassDialogContent,
+  GlassDialogIcon,
+  GlassDialogTitle,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogClose,
+  createAlertDialogController,
+  createConfirm,
+  createDialogController,
+  type GlassDialogProps,
+  type GlassDialogTriggerProps,
+  type GlassDialogContentProps,
+  type GlassDialogCloseProps,
+} from './components/liquid-glass/glass-dialog';
+
+export {
+  GlassDateReel,
+  DATE_REEL,
+  type GlassDateReelProps,
+  type GlassDateReelMode,
+} from './components/liquid-glass/glass-date-reel';
+
+export {
+  GlassSelect,
+  type GlassSelectProps,
+  type GlassSelectOption,
+} from './components/liquid-glass/glass-select';
+
+export {
+  GlassPopover,
+  GlassPopoverTrigger,
+  GlassPopoverContent,
+  GlassPopoverTitle,
+  GlassPopoverDescription,
+  GlassPopoverClose,
+  type GlassPopoverProps,
+  type GlassPopoverTriggerProps,
+  type GlassPopoverContentProps,
+  type GlassPopoverCloseProps,
+} from './components/liquid-glass/glass-popover';
+
+export {
+  GlassInput,
+  GlassInputError,
+  INPUT_SHAKE,
+  INPUT_ERROR,
+  type GlassInputProps,
+  type GlassInputErrorProps,
+  type GlassInputSize,
+} from './components/liquid-glass/glass-input';
+
+export {
+  GlassToaster,
+  GlassToast,
+  GlassToastTitle,
+  GlassToastDescription,
+  GlassToastAction,
+  GlassToastClose,
+  createToaster,
+  toast,
+  type GlassToasterProps,
+  type GlassToastProps,
+  type GlassToastData,
+} from './components/liquid-glass/glass-toast';
+
+export {
+  sweepFrom,
+  sweepPage,
+  pullPage,
+  warmSweep,
+  SWEEP,
+  SWEEP_CSS,
+  type SweepFrom,
+  type SweepLook,
+  type SweepWave,
+  type SweepOptions,
+} from './components/liquid-glass/glass-sweep';
+
+export { Switch, type SwitchProps } from './components/liquid-glass/controls/Switch';
+export { Checkbox, type CheckboxProps } from './components/liquid-glass/controls/Checkbox';
+export { RangeSlider, type RangeSliderProps } from './components/liquid-glass/controls/RangeSlider';
+
+// AURIS theme provider (wrapping exact upstream Sweep TURN & PALETTE) and original brand
+export {
+  useTheme,
+  setTheme,
+  turnTheme,
+  warmTheme,
+  resetThemeToSystem,
+  getStoredThemePreference,
+  THEME_KEY,
+  BAR,
+  TURN,
+  PALETTE,
+  type Theme,
+  type ThemePreference,
+} from './theme/theme';
+
+export { AurisMark, AurisWordmark } from './brand/AurisBrand';

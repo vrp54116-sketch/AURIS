@@ -10,13 +10,12 @@
 > the official statement + any genuine organiser reply win for
 > competition eligibility.
 
-## 1. Separate statuses (never conflate them)
+## 1. Independent statuses (never conflate them — D-013)
 
 | Status | Value (2026-12-12) | Meaning |
 |---|---|---|
-| Development environment + learning preparation | **AUTHORISED BY PROJECT OWNER** | Env setup, dependency install, reference inspection, model validation, educational experiments (Stage 01 preparation, completed this recovery). |
-| Organiser clarification (Doubt section) | **PENDING** | Question prepared in `docs/SUBMISSION_PACKET.md`; not submitted (team Techfest account action). No genuine approval is recorded in explicitly provided evidence, and none was searched for in unrelated personal folders in this recovery. |
-| Competition submission eligibility | **NOT YET CONFIRMED** | Agent-led competition implementation / submission remains subject to the official rules, genuine clarification and team authorship. |
+| `SOFTWARE_DEVELOPMENT` | **AUTHORISED BY PROJECT OWNER** | Independent, non-competition research, learning, design implementation, technical integration, testing, and packaging across Stages 01–15. Pending competition clarification must not block ordinary software development; proceed sequentially whenever the preceding stage's technical acceptance gate has passed. |
+| `COMPETITION_ELIGIBILITY` | **PENDING ORGANISER CLARIFICATION** | Question prepared in `docs/SUBMISSION_PACKET.md`; not submitted (team Techfest account action). No genuine organiser approval is recorded. Competition submission and participation using the resulting application remain subject to actual official rules, genuine organiser reply, and team authorship. |
 | External AI tools during live rounds | **NOT AUTHORISED** | Official statement p.12 Rule 4: prohibited unless explicitly authorised by judges. Offline model use live also remains part of the pending clarification. |
 
 Official statement verified (13 pp., SHA-256

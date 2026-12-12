@@ -1,0 +1,17 @@
+{
+  "theme": "light",
+  "bg": "rgb(251, 251, 252)",
+  "stage": "rgb(236, 236, 238)",
+  "brand": "rgb(50, 145, 255)",
+  "ring": "#2788f5",
+  "bodyFont": "Geist, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+  "h1Font": "\"Cal Sans\", Geist, ui-sans-serif, system-ui, sans-serif",
+  "glassHosts": 18,
+  "glassReady": 6,
+  "canvases": 22,
+  "loadedFamilies": [
+    "Cal Sans",
+    "Geist",
+    "Geist Mono"
+  ]
+}

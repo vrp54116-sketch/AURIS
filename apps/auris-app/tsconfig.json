@@ -3,7 +3,19 @@
   "compilerOptions": {
     "types": [
       "vite/client"
-    ]
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/components/liquid-glass": [
+        "../../packages/ui/src/components/liquid-glass/index.ts"
+      ],
+      "@/components/liquid-glass/*": [
+        "../../packages/ui/src/components/liquid-glass/*"
+      ],
+      "@/*": [
+        "./src/*"
+      ]
+    }
   },
   "include": [
     "src",

@@ -1,39 +1,45 @@
 # AURIS — agent rules
 
-> **STATUS: Stage 01 PREPARATION COMPLETE (2026-12-12 master recovery).**
-> Competition implementation has NOT been built. Permanent overrides:
-> `docs/MASTER_CONFIGURATION.md` (scope, architecture, automatic Hub
-> startup, extension flow, design/responsive/release rules) supersedes
-> conflicting kit technical instructions below. See
+> **STATUS: Stage 01 COMPLETE; Stage 02 RESUMING under independent software-development authorisation (2026-12-12 scope clarification, D-013).**
+> `SOFTWARE_DEVELOPMENT: AUTHORISED BY PROJECT OWNER` (Stages 01–15 as an
+> independent, non-competition research, learning and software development
+> project). `COMPETITION_ELIGIBILITY: PENDING ORGANISER CLARIFICATION`.
+> Permanent overrides: `docs/MASTER_CONFIGURATION.md` (scope, architecture,
+> automatic Hub startup, extension flow, design/responsive/release rules)
+> supersedes conflicting kit technical instructions below. See
 > `docs/COMPLIANCE.md`, `docs/HANDOFF.md`, and `docs/TEAM_CHECKLIST.md`.
 
-## 1. Corrected authorisation model (2026-12-12 master recovery, D-008)
+## 1. Two-status authorisation model (2026-12-12 permanent clarification, D-013)
 
-Work in the existing AURIS root, not a nested AURIS folder. The kit's
-blanket pre-competition gate is **superseded** for technical preparation
-(it conflated competition eligibility with environment setup; the
-official SparkX statement restricts live-round external AI, hardcoded
-solutions, originality, Doubt-section queries, Team ID and budget —
-see `docs/COMPLIANCE.md`). Three statuses are tracked separately:
+Work in the existing AURIS root, not a nested AURIS folder. Per the
+project owner's permanent development scope clarification (2026-12-12,
+D-013), two independent statuses are maintained separately and never
+conflated:
 
-- **Preparation** (environment setup, dependency installation,
-  reference-library inspection, model validation, educational
-  experiments): **AUTHORISED BY PROJECT OWNER**. Stage 01 preparation
-  under this status is complete (`docs/HANDOFF.md`).
-- **Competition implementation / submission**: **NOT YET CONFIRMED**.
-  Agent-led competition implementation and any submission remain
-  subject to the official rules, genuine organiser clarification
-  (Doubt section, **PENDING** — packet in `docs/SUBMISSION_PACKET.md`,
-  unsubmitted) and team authorship. Never fabricate approval.
-- **Live rounds**: external AI tools **NOT AUTHORISED** without
-  explicit judge authorisation. Offline-model live use is part of the
-  pending clarification — do not assume it is permitted.
+- **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`.** Independent,
+  non-competition research, learning, design implementation, technical
+  integration, testing, and packaging for Stages 01–15 are authorised
+  while organiser clarification remains pending. Proceed sequentially
+  from stage to stage whenever the preceding technical acceptance gate
+  has passed; do **not** stop or repeatedly request organiser approval
+  before independent development stages.
+- **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`.**
+  This authorisation does not constitute Techfest organiser approval or
+  establish competition submission eligibility. Competition submission
+  and participation using the resulting application remain subject to
+  official SparkX rules, genuine organiser clarification (Doubt section,
+  **PENDING** — packet in `docs/SUBMISSION_PACKET.md`, unsubmitted), and
+  team authorship. External AI tools during live rounds remain **NOT
+  AUTHORISED** without explicit judge authorisation, and offline-model
+  live use remains part of the pending clarification. Never fabricate
+  approval, misrepresent authorship, or remove genuine competition
+  restrictions.
 
 No genuine organiser approval was found in earlier searches (evidence:
 `docs/COMPLIANCE.md`); the 2026-12-12 recovery deliberately did not
-search unrelated personal folders. If a genuine reply arrives, its
-exact terms — including narrower limits — override the kit and this
-file's preparation permissions for competition work.
+search unrelated personal folders. If a genuine organiser reply arrives,
+its exact terms — including narrower limits — govern competition
+submission and participation.
 
 ## 2. Source kit locations
 
