@@ -1,5 +1,6 @@
+import { installLab } from '../lab-worker';
 import { browser } from 'wxt/browser';
-import { claim, post, sign, site, valid, type Command, type Pair } from '../protocol';
+import { claim, post, sign, valid, type Command, type Pair } from '../protocol';
 
 const local = browser.storage.local;
 
@@ -12,12 +13,14 @@ async function run(msg: Command) {
   }
   if (!pair) return { state: 'Disconnected' };
   if (msg.type === 'pause' || msg.type === 'resume') pair.paused = msg.type === 'pause';
+  if (msg.type === 'disable') pair.lab = false;
+  if (msg.type === 'enable' && !pair.paused) pair.lab = true;
   // Reserve before fetch so even a suspended worker cannot reuse a sequence.
   pair.seq++;
   await local.set({ pair });
   const { id, key, seq, paused } = pair;
   const version = browser.runtime.getManifest().version;
-  const discord = await browser.permissions.contains(site);
+  const discord = false;
   const sent = Math.floor(Date.now() / 1000);
   const proof = await sign(key, `beat:${sent}:${seq}:${version}:${+paused}:${+discord}`);
   let reply;
@@ -46,7 +49,12 @@ async function run(msg: Command) {
       state: 'Confirm in AURIS · ' + (await sign(key, 'compare')).slice(0, 8),
       paired: true,
     };
-  return { state: paused ? 'Paused' : 'Connected', paired: true, paused };
+  return {
+    state: paused ? 'Paused' : 'Connected',
+    paired: true,
+    paused,
+    ...(pair.lab && !paused ? { labSequence: seq } : {}),
+  };
 }
 
 export default defineBackground(() => {
@@ -57,6 +65,10 @@ export default defineBackground(() => {
       .catch(() => ({ state: 'Connection unknown · check Mac Hub' }));
     return queue;
   }
+  const disable = installLab(async () => {
+    const ack = await schedule({ type: 'refresh' });
+    return (ack as { labSequence?: number }).labSequence;
+  });
   const refresh = () => {
     void schedule({ type: 'refresh' });
   };
@@ -67,7 +79,11 @@ export default defineBackground(() => {
       !valid(msg)
     )
       return false;
-    void schedule(msg).then(respond);
+    if (msg.type === 'pause' || msg.type === 'disable') disable();
+    void schedule(msg).then((result) => {
+      if (!(result as { paired?: boolean }).paired) disable();
+      respond(result);
+    });
     return true;
   });
   browser.alarms.onAlarm.addListener((alarm) => {

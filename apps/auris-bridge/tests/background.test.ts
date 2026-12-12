@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { valid, site, sign } from '../protocol';
+import { eligible } from '../eligibility';
+import { valid, sign } from '../protocol';
 import { createHash } from 'node:crypto';
 import config from '../wxt.config';
 
@@ -12,8 +13,14 @@ it('pins the same public extension ID and minimal capability set', () => {
     .replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
   expect(id).toBe('njoigpbnempdikkbjkghnpmoegpffkcp');
   expect(manifest.permissions).toEqual(['storage', 'alarms']);
-  expect(manifest.optional_host_permissions).toEqual(site.origins);
-  for (const field of ['content_scripts', 'externally_connectable', 'host_permissions'])
+  expect(manifest.content_scripts).toEqual([
+    {
+      matches: ['http://127.0.0.1/chat-lab/*'],
+      include_globs: ['http://127.0.0.1:5174/chat-lab/'],
+      js: ['lab.js'],
+    },
+  ]);
+  for (const field of ['optional_host_permissions', 'externally_connectable', 'host_permissions'])
     expect(manifest).not.toHaveProperty(field);
 });
 
@@ -37,6 +44,8 @@ const mocks = vi.hoisted(() => {
     getURL: () => 'chrome-extension://test/popup.html',
     getManifest: () => ({ version: '0.1.0' }),
     onStartup: listen(),
+    onInstalled: listen(),
+    onConnect: listen(),
     onMessage: listen(),
   };
   const permissions = { onRemoved: listen(), onAdded: listen(), contains: vi.fn() };
@@ -46,7 +55,7 @@ const mocks = vi.hoisted(() => {
 });
 vi.mock('wxt/browser', () => mocks);
 
-it('rejects untrusted senders and rechecks actual access on removal and alarm', async () => {
+it('rejects untrusted senders and keeps Discord disabled on permission changes and alarms', async () => {
   vi.stubGlobal('defineBackground', (fn: () => void) => fn);
   const { default: start } = await import('../entrypoints/background');
   start();
@@ -73,14 +82,30 @@ it('rejects untrusted senders and rechecks actual access on removal and alarm', 
   permissions.contains.mockResolvedValueOnce(true).mockResolvedValue(false);
   const response = await new Promise((resolve) => send({ type: 'refresh' }, sender, resolve));
   expect(response).toEqual({ state: 'Paused', paired: true, paused: true });
-  permissions.onRemoved.addListener.mock.calls[0][0](site);
+  permissions.onRemoved.addListener.mock.calls[1][0]({});
   alarms.onAlarm.addListener.mock.calls[0][0]({ name: 'presence' });
   await vi.waitFor(() => expect(beats).toHaveLength(3));
-  expect(beats.map((b) => b.discord)).toEqual([true, false, false]);
+  expect(beats.map((b) => b.discord)).toEqual([false, false, false]);
   expect(beats.every((b) => b.paused)).toBe(true);
-  expect(permissions.contains).toHaveBeenCalledWith(site);
+  expect(permissions.contains).not.toHaveBeenCalled();
   vi.stubGlobal('fetch', async () => Response.json({ state: 'paused', ack: 'fake' }));
   const forged = await new Promise((resolve) => send({ type: 'refresh' }, sender, resolve));
   expect(forged).toMatchObject({ state: expect.stringContaining('unknown') });
   vi.unstubAllGlobals();
+});
+
+it('excludes links, numeric codes and credentials before transmission', () => {
+  for (const text of [
+    '',
+    '  ',
+    'https://example.invalid',
+    'www.example.org',
+    'test.example',
+    'OTP 1729',
+    '1234 5678 9012 3456',
+    'password example',
+    'x'.repeat(321),
+  ])
+    expect(eligible(text)).toBe(false);
+  for (const text of ['નમસ્તે', 'Can I help?', 'क्या हुआ?']) expect(eligible(text)).toBe(true);
 });

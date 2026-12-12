@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { site, type Command } from '../../protocol';
+import { type Pair, type Command } from '../../protocol';
 import './style.css';
 
 const form = document.querySelector('form')!;
@@ -13,7 +13,7 @@ let active = false;
 let revision = 0;
 
 async function access() {
-  granted = await browser.permissions.contains(site);
+  granted = !!((await browser.storage.local.get('pair')).pair as Pair | undefined)?.lab;
   permission.textContent = granted ? 'Remove access' : 'Allow access';
   permission.disabled = !granted && !active;
 }
@@ -47,18 +47,10 @@ form.onsubmit = (e) => {
 pause.onclick = () => void send({ type: pause.textContent === 'Pause' ? 'pause' : 'resume' });
 document.querySelector('#refresh')!.addEventListener('click', () => void send());
 permission.onclick = async () => {
-  try {
-    const ok = granted
-      ? await browser.permissions.remove(site)
-      : active && (await browser.permissions.request(site));
-    notice.textContent = ok ? '' : 'Access unchanged.';
-  } catch {
-    notice.textContent = 'Could not change access.';
-  }
-  await send();
+  permission.disabled = true;
+  await send({ type: granted ? 'disable' : 'enable' });
+  notice.textContent = granted ? 'Reload Chat Lab to start checking.' : 'Chat Lab checks off.';
 };
-browser.permissions.onRemoved.addListener(() => void access());
-browser.permissions.onAdded.addListener(() => void access());
 void send();
 // A popup can stay open while the Hub goes away. Never keep a stale badge.
 setInterval(() => {

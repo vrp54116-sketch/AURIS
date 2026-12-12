@@ -460,7 +460,7 @@ function Page({
           ) : (
             <article>
               <h2>Student sign-in required</h2>
-              <p>Only students can pair desktop Chrome. No chat analysis is active.</p>
+              <p>Only students can pair desktop Chrome. Check access in the Bridge popup.</p>
               {!profile && signIn}
             </article>
           )}

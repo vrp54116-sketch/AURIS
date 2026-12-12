@@ -25,7 +25,7 @@ def test_upgrade_and_rollback(tmp_path):
         db.execute("DELETE FROM users")
         raise RuntimeError("simulated interruption")
     with upgraded.transaction() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 4
         assert db.execute("SELECT username FROM users").fetchone()[0] == "fixture"
         db.execute("SELECT retry_digest FROM events")
         db.execute("PRAGMA user_version=999")

@@ -129,3 +129,40 @@ def test_pairing(client, register):
     assert post("/revoke", target, other).status_code == 404
     assert post("/revoke", target, owner).status_code == 200
     assert post("/beat", beat(key, device, 3)).status_code == 403
+
+
+def test_transient_check(client, register):
+    owner = register()
+    invitation = client.post(root + "/code", headers=owner, json={}).json()
+    device, code = invitation["id"], invitation["code"]
+    auth = claim(code)
+    key = sign(code, f"device:{device}:{auth['nonce']}")
+    client.post(root + "/claim", headers=worker, json=auth)
+    text = "synthetic-private-marker"
+    check = dict(direction="incoming", consent=True, text=text)
+    data = dict(
+        id=device, seq=1, check=check, proof=sign(key, f"check:1:incoming:{text}")
+    )
+
+    def send(body, headers=worker):
+        response = client.post(root + "/check", headers=headers, json=body)
+        assert text not in response.text
+        return response.status_code
+
+    assert send(data) == 403
+    client.post(root + "/confirm", headers=owner, json={"id": device})
+    assert send(data) == 403
+    client.post(root + "/beat", headers=worker, json=beat(key, device, 1))
+    assert send(data, owner) == 403
+    assert send(dict(data, check=dict(check, consent=False))) == 422
+    assert send(dict(data, check=dict(check, direction="outgoing"))) == 403
+    assert send(dict(data, check=dict(check, text="changed"))) == 403
+    assert send(data) == 503  # fixture deliberately has no model
+    assert send(data) == 403  # one-shot even after failure
+    with client.app.state.store.transaction() as db:
+        assert text not in "\n".join(db.iterdump())
+        db.execute("UPDATE bridges SET paused=1, seq=2")
+    fresh = dict(data, seq=2, proof=sign(key, f"check:2:incoming:{text}"))
+    assert send(fresh) == 403
+    client.post(root + "/revoke", headers=owner, json={"id": device})
+    assert send(fresh) == 403

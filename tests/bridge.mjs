@@ -48,7 +48,10 @@ try {
     headless: true,
     chromiumSandbox: true,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--load-extension=' + extension],
+    args: [
+      '--load-extension=' + extension,
+      ...(process.env.AURIS_NO_GL ? ['--disable-webgl'] : []),
+    ],
   });
   console.log(context.browser().version());
   const extensionRoot = 'chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp/';
@@ -91,54 +94,59 @@ try {
   const [device] = await api('bridge');
   expect(device).toMatchObject({ state: 'connected', discord: false, version: '0.1.0' });
   console.log('Confirmed pairing, default pause, resume and signed heartbeat passed');
-  const cdp = await context.newCDPSession(popup);
-  const workerId = async () =>
-    (await cdp.send('Target.getTargets')).targetInfos.find(
-      (t) => t.url === extensionRoot + 'background.js' && t.type === 'service_worker',
-    )?.targetId;
-  const currentWorker = () =>
-    context.serviceWorkers().find((worker) => worker.url() === extensionRoot + 'background.js');
-  expect(await workerId()).toBeTruthy();
-  await currentWorker().evaluate(() => {
-    globalThis.testLifetime = true;
-  });
-  await cdp.send('ServiceWorker.enable');
-  await cdp.send('ServiceWorker.stopAllWorkers');
-  await expect.poll(workerId).toBeUndefined();
-  await refresh();
-  await expect(state).toHaveText('Connected');
-  expect(await workerId()).toBeTruthy();
-  expect(await currentWorker().evaluate(() => globalThis.testLifetime)).toBeUndefined();
-  expect((await api('bridge'))[0].seen > device.seen).toBeTruthy();
-  await popup.locator('#pause').click();
-  await expect(state).toHaveText('Paused');
-  expect((await api('bridge'))[0].state).toBe('paused');
-  await expect(app.getByText('Paused', { exact: true })).toBeVisible({ timeout: 10000 });
-  await app.getByText('Disconnect', { exact: true }).click();
-  await expect(app.getByText('Disconnected', { exact: true })).toBeVisible();
-  await refresh();
-  await expect(state).toContainText('revoked');
-  console.log('Worker stop/reconnect, pause and revocation passed');
-  await popup.locator('input').fill(code);
-  await popup.locator('form button').click();
-  await expect(state).toContainText('Invalid');
-  const next = await api('bridge/code', {});
-  await popup.locator('input').fill(next.code);
-  await popup.locator('form button').click();
-  await expect(state).toContainText('Confirm in AURIS');
-  await api('bridge/confirm', { id: next.id });
-  await refresh();
-  await expect(state).toHaveText('Paused');
-  await popup.locator('#pause').click();
-  await expect(state).toHaveText('Connected');
-  hub.kill();
-  await once(hub, 'exit');
-  await refresh();
-  await expect(state).toContainText('unknown');
-  await expect(popup.locator('#site')).toBeDisabled();
-  await popup.locator('#pause').click();
-  await expect(state).toContainText('paused locally');
-  console.log('Code reuse rejected and Hub offline unknown');
+  if (process.env.AURIS_TEST_LAB) {
+    const { exercise } = await import('./lab.mjs');
+    await exercise(context, popup, api, hub);
+  } else {
+    const cdp = await context.newCDPSession(popup);
+    const workerId = async () =>
+      (await cdp.send('Target.getTargets')).targetInfos.find(
+        (t) => t.url === extensionRoot + 'background.js' && t.type === 'service_worker',
+      )?.targetId;
+    const currentWorker = () =>
+      context.serviceWorkers().find((worker) => worker.url() === extensionRoot + 'background.js');
+    expect(await workerId()).toBeTruthy();
+    await currentWorker().evaluate(() => {
+      globalThis.testLifetime = true;
+    });
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.stopAllWorkers');
+    await expect.poll(workerId).toBeUndefined();
+    await refresh();
+    await expect(state).toHaveText('Connected');
+    expect(await workerId()).toBeTruthy();
+    expect(await currentWorker().evaluate(() => globalThis.testLifetime)).toBeUndefined();
+    expect((await api('bridge'))[0].seen > device.seen).toBeTruthy();
+    await popup.locator('#pause').click();
+    await expect(state).toHaveText('Paused');
+    expect((await api('bridge'))[0].state).toBe('paused');
+    await expect(app.getByText('Paused', { exact: true })).toBeVisible({ timeout: 10000 });
+    await app.getByText('Disconnect', { exact: true }).click();
+    await expect(app.getByText('Disconnected', { exact: true })).toBeVisible();
+    await refresh();
+    await expect(state).toContainText('revoked');
+    console.log('Worker stop/reconnect, pause and revocation passed');
+    await popup.locator('input').fill(code);
+    await popup.locator('form button').click();
+    await expect(state).toContainText('Invalid');
+    const next = await api('bridge/code', {});
+    await popup.locator('input').fill(next.code);
+    await popup.locator('form button').click();
+    await expect(state).toContainText('Confirm in AURIS');
+    await api('bridge/confirm', { id: next.id });
+    await refresh();
+    await expect(state).toHaveText('Paused');
+    await popup.locator('#pause').click();
+    await expect(state).toHaveText('Connected');
+    hub.kill();
+    await once(hub, 'exit');
+    await refresh();
+    await expect(state).toContainText('unknown');
+    await expect(popup.locator('#site')).toBeDisabled();
+    await popup.locator('#pause').click();
+    await expect(state).toContainText('paused locally');
+    console.log('Code reuse rejected and Hub offline unknown');
+  }
 } finally {
   await context?.close();
   if (hub.exitCode === null) hub.kill();

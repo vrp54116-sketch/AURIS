@@ -1,4 +1,4 @@
-"""Student-managed Chrome installations. Only signed presence crosses the worker boundary."""
+"""Student-managed Chrome installations. Signed presence and one-shot checks."""
 
 import hashlib
 import hmac
@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .store import stamp
+from .contracts import Check
 
 
 class Device(BaseModel):
@@ -21,6 +22,12 @@ class Claim(BaseModel):
     locator: str = Field(pattern=r"^[0-9a-f]{64}$")
     nonce: str = Field(pattern=r"^[0-9a-f]{32}$")
     proof: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class Draft(Device):
+    seq: int = Field(gt=0, le=2**53 - 1)
+    proof: str = Field(pattern=r"^[0-9a-f]{64}$")
+    check: Check
 
 
 class Beat(Device):
@@ -155,3 +162,41 @@ def routes(app, DB, Student):
             "state": state,
             "ack": sign(token(request, row), f"ack:{body.proof}:{state}"),
         }
+
+    @app.post("/v1/bridge/check")
+    async def check(body: Draft, request: Request):
+        # Bind one check to a recent authenticated presence. Keep no text or
+        # text-derived proof in SQLite. Never hold the write lock over inference.
+        store = request.app.state.store
+
+        def active(db):
+            return db.execute(
+                """SELECT * FROM bridges WHERE id=? AND confirmed=1 AND paused=0
+                   AND seen>?""",
+                (body.id, stamp(-30)),
+            ).fetchone()
+
+        draft = body.check
+        message = f"check:{body.seq}:{draft.direction}:{draft.text.get_secret_value()}"
+        with store.transaction() as db:
+            row = active(db)
+            if not row or not row["checked_seq"] < body.seq <= row["seq"]:
+                raise HTTPException(403, "Check unavailable.")
+            key = token(request, row)
+            if not secrets.compare_digest(body.proof, sign(key, message)):
+                raise HTTPException(403, "Check unavailable.")
+            db.execute(
+                "UPDATE bridges SET checked_seq=? WHERE id=?", (body.seq, body.id)
+            )
+
+        async def cancelled():
+            if await request.is_disconnected():
+                return True
+            with store.transaction() as db:
+                return not active(db)
+
+        result = await request.app.state.inference.run(draft, body.id, cancelled)
+        if await cancelled():
+            raise HTTPException(403, "Check unavailable.")
+        payload = result.model_dump_json()
+        return {"payload": payload, "ack": sign(key, f"result:{body.proof}:{payload}")}

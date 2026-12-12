@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 HOST = "127.0.0.1:48731"
 ORIGINS = ["http://127.0.0.1:5173", "http://127.0.0.1:4173", "tauri://localhost"]
 EXTENSION = "chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp"
-WORKER = {"/v1/bridge/claim", "/v1/bridge/beat"}
+WORKER = {"/v1/bridge/claim", "/v1/bridge/beat", "/v1/bridge/check"}
 LIMIT = 8192
 
 

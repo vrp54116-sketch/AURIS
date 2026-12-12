@@ -1,6 +1,7 @@
-export const site = { origins: ['https://discord.com/*'] };
-export type Command = { type: 'refresh' | 'pause' | 'resume' } | { type: 'pair'; code: string };
-export type Pair = { id: string; key: string; seq: number; paused: boolean };
+export type Command =
+  | { type: 'refresh' | 'pause' | 'resume' | 'enable' | 'disable' }
+  | { type: 'pair'; code: string };
+export type Pair = { id: string; key: string; seq: number; paused: boolean; lab?: boolean };
 
 export function valid(msg: unknown): msg is Command {
   if (!msg || typeof msg !== 'object' || !('type' in msg)) return false;
@@ -12,7 +13,8 @@ export function valid(msg: unknown): msg is Command {
       /^[a-f0-9]{20}$/.test(msg.code)
     );
   return (
-    Object.keys(msg).length === 1 && ['refresh', 'pause', 'resume'].some((t) => t === msg.type)
+    Object.keys(msg).length === 1 &&
+    ['refresh', 'pause', 'resume', 'enable', 'disable'].some((t) => t === msg.type)
   );
 }
 
@@ -32,7 +34,7 @@ export async function sign(secret: string, data: string) {
   return hex(await crypto.subtle.sign('HMAC', key, bytes(data)));
 }
 
-export async function post(path: 'claim' | 'beat', data: object) {
+export async function post(path: 'claim' | 'beat' | 'check', data: object, signal?: AbortSignal) {
   const res = await fetch('http://127.0.0.1:48731/v1/bridge/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -40,7 +42,7 @@ export async function post(path: 'claim' | 'beat', data: object) {
     credentials: 'omit',
     redirect: 'error',
     cache: 'no-store',
-    signal: AbortSignal.timeout(4000),
+    signal: signal ?? AbortSignal.timeout(4000),
   });
   if (res.status === 403) return null;
   if (!res.ok) throw new Error();

@@ -11,7 +11,12 @@ export function ChromePanel() {
   const refresh = useCallback(async () => {
     const current = ++revision.current;
     try {
-      const rows = await request<BridgeDevice[]>('bridge', 'GET', undefined, AbortSignal.timeout(3500));
+      const rows = await request<BridgeDevice[]>(
+        'bridge',
+        'GET',
+        undefined,
+        AbortSignal.timeout(3500),
+      );
       if (current !== revision.current) return;
       setDevices(rows);
       setInvite((old) =>
@@ -53,8 +58,9 @@ export function ChromePanel() {
       <article>
         <h2>Desktop Chrome</h2>
         <p>
-          Pairing shares connection time, version, pause state and Discord permission with this Mac.
-          No chat analysis is active.
+          Pairing shares connection time, version and pause state with this Mac. Only Chat Lab
+          supports manual checks with separate site access. Discord Web and other sites are
+          unsupported.
         </p>
         <ol>
           <li>Save and extract AURIS-Bridge.zip.</li>
@@ -108,8 +114,7 @@ export function ChromePanel() {
               </p>
               {d.seen && (
                 <p>
-                  Bridge {d.version} · Last seen {new Date(d.seen).toLocaleString()} · Discord
-                  access at last check {d.discord ? 'granted' : 'absent'}
+                  Bridge {d.version} · Last seen {new Date(d.seen).toLocaleString()}
                 </p>
               )}
             </>

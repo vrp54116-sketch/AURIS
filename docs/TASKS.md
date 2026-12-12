@@ -9,8 +9,15 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–06 technical gates met. Stage 07 is next.
+> **Current stage:** Stages 01–07 technical gates met. Stage 08 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
+
+## Stage 07 · synthetic Chat Lab
+
+- [x] Signed student checks through production Qwen analysis, manual edit and undo.
+- [x] Incoming opt-in, visibility checks, reversible blur, guidance and teardown.
+- [x] [Chrome evidence and failures](evidence/stage07.md) including withdrawal and offline tests.
+- [ ] Discord Web unsupported pending eligible consent, terms review and manual live DOM verification. All other sites unsupported.
 
 ## Stage 06 · desktop Chrome
 

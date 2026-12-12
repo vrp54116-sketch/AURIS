@@ -1,0 +1,122 @@
+@import '../../../packages/ui/src/styles/liquid-glass.css';
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 16px/1.5 system-ui;
+}
+main {
+  max-width: 1040px;
+  padding: clamp(14px, 4vw, 48px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  gap: 16px 32px;
+}
+header,
+h1,
+main > p {
+  grid-column: 1/-1;
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  letter-spacing: 0.06em;
+}
+span,
+button {
+  background: var(--stage);
+  color: var(--foreground);
+  padding: 9px 15px;
+  border-radius: 28px;
+  font: 600 14px system-ui;
+  letter-spacing: 0;
+  border: 0;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  outline: 1px solid var(--ring);
+}
+h1 {
+  font-size: clamp(38px, 6vw, 58px);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+  margin: 14px 0 0;
+}
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+main > p,
+small,
+aside > p {
+  color: var(--muted-foreground);
+}
+main > p {
+  margin-bottom: 12px;
+}
+section,
+aside > p {
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+}
+article {
+  max-width: 85%;
+  width: fit-content;
+  background: var(--muted);
+  padding: 14px 18px;
+  border-radius: 20px 20px 20px 4px;
+  margin: 22px 0;
+}
+.mine {
+  margin-left: auto;
+  border-radius: 20px 20px 4px 20px;
+  background: var(--stage);
+}
+label {
+  font-weight: 600;
+}
+textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--background);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 12px;
+  margin: 8px 0 16px;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+aside:has(auris-check) > p {
+  display: none;
+}
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

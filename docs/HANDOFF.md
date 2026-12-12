@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference and Stage 06 desktop Chrome pairing gates demonstrated. See limitations below.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference and Stage 06 desktop Chrome pairing gates demonstrated. Stage 07 Chat Lab gate passed. See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -13,7 +13,22 @@
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
 
-## Stage 06 · 2026-12-12
+## Stage 07 · 2026-12-12
+
+Verified the first-party Chat Lab in desktop Chrome with real auris-qwen.
+See [evidence and failures](evidence/stage07.md) and [setup and boundaries](../apps/auris-bridge/README.md).
+Restart the Hub for migration 004 and reload the rebuilt unpacked extension.
+The signed check endpoint extends the Stage 06 presence-only protocol.
+Discord and all other sites are unsupported. No send or reporting integration.
+The local site switch disconnects immediately. The Hub rejects revoked devices
+at once and idle cards learn about disconnection on a three-second poll.
+
+Root build, lint, typecheck, nine workspace tests, 26 backend tests, both
+Chrome renderer modes and the original bridge regression passed. Existing
+React act, bundle size, module directive and TestClient warnings remain.
+Next technical stage is 08. Competition status is unchanged.
+
+## Stage 06 · 2026-12-12 (historical)
 
 AI-assisted desktop Chrome MV3 bridge. The technical pairing gate passed
 with an unpacked production build in a disposable Google Chrome for Testing
