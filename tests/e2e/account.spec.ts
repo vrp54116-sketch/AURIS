@@ -82,7 +82,7 @@ test('manual check using local Qwen', async ({ page }) => {
   await click(page, 'Create local account');
   await expect(page.locator('h1')).toHaveText('Settings');
   await page.getByRole('link', { name: 'Rewrite' }).click();
-  await expect(page.getByText('Local model · ready')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/AI ready/)).toBeVisible({ timeout: 15000 });
   const draft = page.locator('textarea');
   const original = 'Return my notes, you idiot!';
   await draft.fill(original);

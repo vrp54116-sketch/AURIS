@@ -499,7 +499,7 @@ try {
 
   // 6. Real local Qwen Rewrite + Clear draft dialog + Story generation error & success + delete
   await page.goto(`${APP_ORIGIN}/#student/rewrite`, { waitUntil: 'networkidle' });
-  await expect(page.getByText('Local model · ready')).toBeVisible({ timeout: 25000 });
+  await expect(page.getByText(/AI ready/)).toBeVisible({ timeout: 25000 });
   await page.locator('textarea').fill('Return my notes right now, idiot!');
   const tRew = Date.now();
   await page.getByRole('button', { name: 'Check locally' }).click();
@@ -509,7 +509,7 @@ try {
 
   // Test Story error/cancel transition (aborting in-flight keeps previous story & surfaces message)
   await page.goto(`${APP_ORIGIN}/#student/stories`, { waitUntil: 'networkidle' });
-  await expect(page.getByText('Local model · ready')).toBeVisible({ timeout: 25000 });
+  await expect(page.getByText(/AI ready/)).toBeVisible({ timeout: 25000 });
   // Open saved story first so we verify previous story stays visible on failed/cancelled create
   await page.getByRole('button', { name: 'Read' }).first().click();
   await expect(page.getByRole('heading', { name: 'A Calm Reply in Group Chat' })).toBeVisible();

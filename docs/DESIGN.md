@@ -195,3 +195,64 @@ elevated surfaces, hairlines, focus, selected state, chart ramp
   surfaces/charts stay unglassed and legible.
 - Measured contrast (2026-12-13): light fg 17.9:1, muted 5.2-5.7:1; dark fg
   18.1:1, muted 5.6-6.2:1 on canvas/graphite.
+
+
+## Signature Motion (2026-12-13) — cinematic motion & living glass
+
+Complements the visual refinement above. Motion is an original additive
+brand layer (`packages/ui/src/brand/AurisMotion.tsx`, CSS in
+`liquid-glass.css` + `apps/auris-app/src/shell.css`); the 40 verbatim
+upstream Liquid Glass files remain byte-identical (`diff -rq` clean) and
+all glass controls still use the genuine shared engine (WebGL refraction,
+springs, selection lens, morphing Action Button, GlassSwitch/GlassTabs,
+dialogs/popovers, original Sweep shader). No new animation framework, no
+new WebGL surfaces (launch/readiness/thought/connection art is SVG/CSS).
+
+### Principles
+
+- **Bound to real state.** Every animation is driven by genuine backend
+  outcomes (Hub `ModelStatus`, analysis promise settlement, story
+  generation promise, verified pairing state). No fake percentages, no
+  artificial delays, no success motion on failure.
+- **Short and calm.** Entrance/transition motion uses the existing
+  `--ease-out`/`--ease-in-out` tokens; no bounce presets, no cursor
+  trails, no page-wide theatrics for routine navigation.
+- **Freezable.** `prefers-reduced-motion` renders static final states;
+  motion subtrees pause off-screen or while the document is hidden
+  (IntersectionObserver + visibilitychange, callback-ref based).
+
+### Timing budget
+
+| Motion | Duration | Notes |
+|---|---|---|
+| Launch logo sequence | 1250 ms (`LAUNCH_MS`) | Outer arc draws, inner arc +180 ms, centre resolves +450 ms, optical sweep +680 ms, wordmark letters from +550 ms; 240 ms crossfade out. Session restore + model polling start in parallel underneath; splash never waits for the model and dismisses immediately on click/Enter/Space/Escape. Reduced motion: static logo for 450 ms (`LAUNCH_STATIC_MS`). Plays once per app load, never on window reactivation. |
+| Page transitions | 280 ms | Keyed `main` fade/rise (`auris-page-in`); route, focus-to-heading, scroll, and back-button behaviour unchanged. |
+| Story chapter enter | 420 ms | Reader content only, keyed by chapter. |
+| Rewrite thought line | trace 2.2 s, resolve 1.1 s | Tangled line always visible; bright trace draws while analysing; on validated success tangled fades (700 ms transition) as one smooth curve draws. Error/timeout/cancelled keep the tangled line (muted) and never draw the smooth curve. |
+| Readiness arcs | rotate 3.2 s / reverse 4.8 s while pending | Pending = slow aperture rotation of the logo's concentric arcs; `ready` swaps to a one-time draw-in only when the Hub reports `ready`. Error/offline/timeout = static muted arcs + hollow centre. |
+| Story pending flow | 2.8–3.8 s alternate | Three flowing brand lines + concentric arcs, only while the genuine generation promise is pending. Reveal uses the upstream Sweep via supported config only (`from:'top'`, brand `colors` Deep→Electric→Signature→Glacier); upstream timing/shader unchanged. |
+| Pairing arcs | approach 1.9 s alternate (pending); settle 0.9 s (connected) | Halves only come together in the `connected` state, passed solely after verified family/extension pairing. |
+| Paper-plane flight | draw 1.7 s once, lift 1.5 s once | Dotted trail retained; one solid glacier draw + gentle single lift on appearance. No looping flight. |
+| Chart bars | 650 ms scaleY grow, ≤400 ms stagger | Heights unchanged (real values); transform-only entrance. |
+| Micro-presses | 140–180 ms | Sidebar/plain-button `:active` scale(0.98–0.985), row hover translateX(2px); all disabled under reduced motion. |
+
+### Behaviour notes / honest limits
+
+- Launch readiness line: `/v1/model` requires a signed-in student, so a
+  signed-out launch shows the resting mark labelled `Local AI ·
+  auris-qwen` with no invented state; signed-in students see the live
+  Hub state (`checking→starting→verifying→registering→loading→ready`,
+  or error/offline/timeout with the Hub's reason + existing Retry).
+- Launch-to-welcome is a coordinated crossfade (splash fades/scales out
+  over the already-mounted app), not a FLIP shared-element morph.
+- Performance: no `requestAnimationFrame` loops added; CSS animations
+  pause when their subtree is off-screen/hidden; the splash subtree
+  contains zero canvases (verified in harness). Headless SwiftShader
+  timing measurements vary ±1 s; the design budgets above are enforced
+  by construction (constants + tests), and `docs/evidence/motion/
+  metrics.json` records observed values honestly.
+- Evidence: `tests/motion.mjs` (disposable real Hub + local
+  `auris-qwen`) → `docs/evidence/motion/` launch video/frames, dark +
+  light, 320–1920 px, reduced-motion static launch, rewrite
+  analysing/success/error/cancelled, story generating/revealed/chapter,
+  theme-Sweep mid-band, family connected arcs, insights chart.

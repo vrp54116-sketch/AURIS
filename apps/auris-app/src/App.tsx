@@ -18,6 +18,7 @@ import {
   ComputerIcon,
   LockIcon,
 } from '@hugeicons/core-free-icons';
+import type { ModelStatus } from '@auris/contracts';
 import { Readiness, Rewrite } from './Rewrite';
 import { StoriesLibrary } from './Stories';
 import { Account, FamilyPanel, Login } from './Account';
@@ -26,6 +27,10 @@ import { restore, request, type Profile } from './hub';
 import {
   AurisArt,
   AurisWordmark,
+  LAUNCH_MS,
+  LAUNCH_STATIC_MS,
+  LaunchLogo,
+  ModelReadinessMark,
   GlassButton,
   GlassTabs,
   GlassCard,
@@ -39,6 +44,8 @@ import {
   GlassToaster,
   toast,
   AurisSwitch,
+  modelStatusLabel,
+  useReducedMotion,
   useTheme,
   warmTheme,
   turnTheme,
@@ -100,11 +107,24 @@ function Flight() {
         strokeLinecap="round"
         strokeDasharray="4 9"
       />
-      <path fill="var(--sig-electric, #3291ff)" d="M132 117 378 50 282 226 226 175 184 203 185 146Z" />
-      <path fill="var(--sig-glacier, #aecfff)" opacity=".92" d="M132 117 378 50 185 146Z" />
-      <path fill="var(--sig-deep, #145fd0)" opacity=".55" d="M185 146 378 50 207 158 184 203Z" />
-      <path fill="var(--sig-deep, #145fd0)" opacity=".8" d="M207 158 226 175 184 203Z" />
-      <path stroke="white" opacity=".8" strokeWidth="2" d="M282 226 207 158 378 50" />
+      {/* One-shot drawn trail over the dotted path; settles, never loops. */}
+      <path
+        className="flight-draw"
+        d="M8 246C110 328 213 169 128 182C44 195 112 332 253 158"
+        stroke="var(--sig-glacier, #aecfff)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity=".55"
+        pathLength={100}
+        fill="none"
+      />
+      <g className="flight-plane">
+        <path fill="var(--sig-electric, #3291ff)" d="M132 117 378 50 282 226 226 175 184 203 185 146Z" />
+        <path fill="var(--sig-glacier, #aecfff)" opacity=".92" d="M132 117 378 50 185 146Z" />
+        <path fill="var(--sig-deep, #145fd0)" opacity=".55" d="M185 146 378 50 207 158 184 203Z" />
+        <path fill="var(--sig-deep, #145fd0)" opacity=".8" d="M207 158 226 175 184 203Z" />
+        <path stroke="white" opacity=".8" strokeWidth="2" d="M282 226 207 158 378 50" />
+      </g>
       <path
         fill="var(--sig-electric, #3291ff)"
         d="M120 53q0 17 17 17-17 0-17 17 0-17-17-17 17 0 17-17M366 190q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12"
@@ -126,11 +146,92 @@ function ThemeButton() {
   );
 }
 
+/**
+ * Live model readiness for the launch splash. Polls the authenticated Hub
+ * `model` route only for a signed-in student (the route's real audience);
+ * signed-out launches show the resting mark with no invented state.
+ */
+function useLaunchModelStatus(enabled: boolean) {
+  const [status, setStatus] = useState<ModelStatus>();
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    let timer = 0;
+    async function poll() {
+      const next = await request<ModelStatus>('model').catch(
+        (e: Error): ModelStatus => ({ state: 'offline', reason: e.message, version: '' }),
+      );
+      if (!live) return;
+      setStatus(next);
+      timer = window.setTimeout(
+        () => void poll(),
+        next.state === 'ready' || next.reason ? 5000 : 1000,
+      );
+    }
+    void poll();
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [enabled]);
+  return status;
+}
+
+function LaunchSplash({
+  reduced,
+  modelState,
+  modelReason,
+  onDismiss,
+}: {
+  reduced: boolean;
+  modelState: Parameters<typeof ModelReadinessMark>[0]['state'];
+  modelReason?: string;
+  onDismiss: () => void;
+}) {
+  const [leaving, setLeaving] = useState(false);
+  const dismiss = () => {
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(onDismiss, reduced ? 0 : 240);
+  };
+  useEffect(() => {
+    const timer = window.setTimeout(dismiss, reduced ? LAUNCH_STATIC_MS : LAUNCH_MS);
+    const onKey = (e: KeyboardEvent) => {
+      if (['Enter', ' ', 'Escape'].includes(e.key)) dismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [reduced]);
+  return (
+    <div
+      data-testid="auris-splash"
+      className={`auris-splash${leaving ? ' is-leaving' : ''}`}
+      role="presentation"
+      onClick={dismiss}
+    >
+      <LaunchLogo reduced={reduced} />
+      <div className="auris-splash-readiness">
+        <ModelReadinessMark state={modelState} size={44} />
+        <span>
+          {modelStatusLabel(modelState)}
+          {modelReason && modelState !== 'ready' ? ` · ${modelReason}` : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   useEffect(warmTheme, []);
   const [raw, setRoute] = useState(() => readRoute());
   const [profile, update] = useState<Profile>();
   const [ready, setReady] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const [splashGone, setSplashGone] = useState(false);
+  const launchModel = useLaunchModelStatus(profile?.role === 'student');
   useEffect(() => {
     let live = true;
     function reset() {
@@ -209,6 +310,14 @@ export default function App() {
   const label = role === 'parent' ? 'Parent' : 'Student';
   return (
     <div className="auris">
+      {!splashGone && (
+        <LaunchSplash
+          reduced={reducedMotion}
+          modelState={profile?.role === 'student' ? (launchModel?.state ?? 'checking') : 'idle'}
+          modelReason={launchModel?.reason}
+          onDismiss={() => setSplashGone(true)}
+        />
+      )}
       <GlassToaster title="Notifications" side="top" align="center" className="auris-notices" />
       <header>
         <a href={url(role, 'welcome')} aria-label="AURIS welcome">
@@ -262,7 +371,10 @@ export default function App() {
             </nav>
           </>
         )}
-        <main className={path === 'welcome' ? 'welcome' : ''}>
+        <main
+          key={role + path + (profile?.id ?? '')}
+          className={`auris-page-enter${path === 'welcome' ? ' welcome' : ''}`}
+        >
           {path !== 'welcome' && (
             <div className="trail">
               {back[path] && <a href={url(role, back[path])}>{glyph(ArrowLeft02Icon, 17)} Back</a>}

@@ -831,3 +831,179 @@ body [role='option'] {
     transition: none;
   }
 }
+
+/* --- Signature cinematic motion (additive, 2026-12-13) --- */
+/* Launch splash: session restore + Hub model readiness initialise in
+ * parallel underneath; this overlay never waits on a fake timer beyond
+ * its short visual budget and dismisses immediately on interaction. */
+.auris-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 24px;
+  cursor: pointer;
+  background:
+    radial-gradient(1100px 620px at 82% -8%, var(--sig-atmosphere), transparent 62%),
+    var(--sig-canvas);
+  transition: opacity 240ms var(--ease-out);
+}
+.auris-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.auris-splash-readiness {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: center;
+}
+@keyframes auris-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.auris main.auris-page-enter {
+  animation: auris-page-in 280ms var(--ease-out) both;
+}
+@keyframes auris-flight-lift {
+  from { transform: translateY(9px); opacity: 0.35; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes auris-flight-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+.flight-plane {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: auris-flight-lift 1.5s var(--ease-out) both;
+}
+.flight-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: auris-flight-draw 1.7s var(--ease-out) 0.15s forwards;
+}
+.auris-readiness {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+.auris-readiness p {
+  margin: 0;
+}
+.auris-thought-wrap {
+  width: 100%;
+  max-width: 520px;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+}
+.auris-story-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+}
+.auris-story-pending p {
+  margin: 0;
+}
+@keyframes auris-reader-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.auris-reader-enter {
+  animation: auris-reader-in 420ms var(--ease-out) both;
+  width: 100%;
+}
+@keyframes auris-bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.auris-bar {
+  transform-origin: bottom;
+  animation: auris-bar-grow 650ms var(--ease-out) both;
+}
+.auris-connect-inline {
+  width: 112px;
+  max-width: 40vw;
+  flex: none;
+}
+.auris-pairing-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+/* Desktop sidebar + plain buttons: grounded press feedback aligned
+ * with the genuine GlassLayer spring feel, without bounce presets. */
+.auris .rail a {
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.auris .rail a:active {
+  transform: scale(0.985);
+}
+.auris .primary,
+.auris .secondary {
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+.auris .primary:not(:disabled):hover,
+.auris .secondary:not(:disabled):hover {
+  border-color: var(--sig-hairline-strong);
+}
+.auris .primary:not(:disabled):active,
+.auris .secondary:not(:disabled):active {
+  transform: scale(0.98);
+}
+.auris .row {
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+.auris .row:hover {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auris-splash {
+    transition: none;
+  }
+  .auris main.auris-page-enter,
+  .flight-plane,
+  .flight-draw,
+  .auris-reader-enter,
+  .auris-bar {
+    animation: none !important;
+  }
+  .flight-draw {
+    stroke-dashoffset: 0;
+  }
+  .auris .rail a,
+  .auris .primary,
+  .auris .secondary,
+  .auris .row {
+    transition: none;
+  }
+  .auris .rail a:active,
+  .auris .primary:not(:disabled):active,
+  .auris .secondary:not(:disabled):active,
+  .auris .row:hover {
+    transform: none;
+  }
+}

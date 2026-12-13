@@ -100,7 +100,10 @@ function Chart({ buckets }: { buckets: Summary['buckets'] }) {
             <span className="auris-bar-val">{b.suppressed ? '<5' : (b.total ?? 0)}</span>
             <span
               className={b.suppressed ? 'auris-bar auris-bar--suppressed' : 'auris-bar'}
-              style={{ height: b.suppressed ? '18%' : `${Math.max(10, Math.round(((b.total ?? 0) / max) * 82))}%` }}
+              style={{
+                height: b.suppressed ? '18%' : `${Math.max(10, Math.round(((b.total ?? 0) / max) * 82))}%`,
+                animationDelay: `${Math.min(i * 50, 400)}ms`,
+              }}
             />
           </div>
         ))}

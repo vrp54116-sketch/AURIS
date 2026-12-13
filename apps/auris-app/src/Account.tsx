@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
-import { GlassInput, GlassSelect, GlassSlideToConfirm, toast } from '@auris/ui';
+import { ConnectArcs, GlassInput, GlassSelect, GlassSlideToConfirm, toast } from '@auris/ui';
 
 function toastInfo(message: string) {
   toast.info(message);
@@ -380,6 +380,19 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
         return (
           <article key={link.id}>
             <h2>{link.name}</h2>
+            <div className="auris-pairing-row">
+              <ConnectArcs
+                state={link.linked ? 'connected' : link.confirmed ? 'pending' : 'idle'}
+                className="auris-connect-inline"
+              />
+              <p>
+                {link.linked
+                  ? 'Connected'
+                  : link.confirmed
+                    ? 'Waiting for confirmation'
+                    : 'Not connected yet'}
+              </p>
+            </div>
             {!link.linked ? (
               <>
                 <p>

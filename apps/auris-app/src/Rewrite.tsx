@@ -3,6 +3,7 @@ import type { Analysis, ModelStatus } from '@auris/contracts';
 import {
   GlassDialog, GlassDialogTrigger, GlassDialogContent, GlassDialogTitle,
   GlassDialogDescription, GlassDialogFooter, GlassDialogClose, toast,
+  ModelReadinessMark, ThoughtLine, modelStatusLabel, type ThoughtPhase,
 } from '@auris/ui';
 import { request } from './hub';
 
@@ -25,9 +26,14 @@ export function Readiness({ onReady }: { onReady?: (ready: boolean) => void }) {
     void poll(attempt > 0);
     return () => { active = false; clearTimeout(timer); };
   }, [attempt, onReady]);
+  const state = status?.state ?? 'checking';
   return (
-    <div role="status">
-      <p>Local model · {status?.state ?? 'checking'} {status?.reason}</p>
+    <div role="status" className="auris-readiness">
+      <ModelReadinessMark state={state} />
+      <p>
+        Local model · {modelStatusLabel(state)}
+        {status?.reason && state !== 'ready' ? ` · ${status.reason}` : ''}
+      </p>
       {status?.reason && <button className="secondary" onClick={() => retry(attempt + 1)}>Retry model</button>}
     </div>
   );
@@ -40,6 +46,7 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
   const [result, show] = useState<Analysis>();
   const [error, report] = useState('');
   const [busy, wait] = useState(false);
+  const [phase, setPhase] = useState<ThoughtPhase>('idle');
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
 
@@ -50,6 +57,14 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
     show(undefined);
     wait(false);
     report('');
+    setPhase('idle');
+  }
+
+  function cancel() {
+    pending.current?.abort();
+    pending.current = null;
+    wait(false);
+    setPhase('cancelled');
   }
 
   async function check() {
@@ -58,19 +73,31 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
     wait(true);
     report('');
     show(undefined);
+    setPhase('analysing');
+    let timedOut = false;
     const timer = window.setTimeout(() => {
       if (pending.current === controller) {
+        timedOut = true;
         controller.abort();
         wait(false);
+        setPhase('error');
         report('The check timed out. Try again when you’re ready.');
       }
     }, 18000);
     try {
       const answer = await request<Analysis>('analyze', 'POST',
         { direction, text: draft, consent: true }, controller.signal);
-      if (!controller.signal.aborted) show(answer);
+      if (!controller.signal.aborted) {
+        show(answer);
+        setPhase('success');
+      }
     } catch (e) {
-      if (!controller.signal.aborted) report((e as Error).message);
+      if (!controller.signal.aborted) {
+        report((e as Error).message);
+        setPhase('error');
+      } else if (timedOut) {
+        setPhase('error');
+      }
     } finally {
       clearTimeout(timer);
       if (pending.current === controller) {
@@ -116,7 +143,7 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
       </label>
       <p>Choose Check locally to let this Mac analyse this message once. Nothing is sent to others or saved in your activity.</p>
       <div className="actions">
-        {busy ? <button className="secondary" onClick={() => edit(draft)}>Cancel check</button> :
+        {busy ? <button className="secondary" onClick={cancel}>Cancel check</button> :
           <button className="primary" disabled={!ready || !draft.trim()} onClick={check}>Check locally</button>}
             {draft && (
               <GlassDialog>
@@ -143,8 +170,12 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
               </GlassDialog>
             )}
       </div>
+      <div className="auris-thought-wrap">
+        <ThoughtLine phase={phase} />
+      </div>
       <div role="status">
-        {busy && <p>Checking on this Mac…</p>}
+        {busy && <p>Analysing on this Mac…</p>}
+        {phase === 'cancelled' && !busy && <p>Check cancelled. Your text is unchanged.</p>}
         {error && <p>{error} Your text is unchanged.</p>}
         {result && <article>
           <h2>Local AI · {result.category}</h2>

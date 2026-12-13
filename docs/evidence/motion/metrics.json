@@ -1,0 +1,96 @@
+{
+  "generatedAt": "2026-12-13T12:15:02.598Z",
+  "platform": "macOS arm64 · Chromium SwiftShader WebGL2 (Playwright) · real local auris-qwen via disposable Hub",
+  "launch": {
+    "midLight": {
+      "splashPresent": false,
+      "splashCanvases": -1,
+      "letters": 0,
+      "arcDashoffset": null,
+      "arcAnimation": null
+    },
+    "lightMs": 787,
+    "darkMs": 763,
+    "reducedMs": 2080,
+    "escapeSkipMs": 2316
+  },
+  "states": {
+    "themeAfterSweep": {
+      "theme": "light",
+      "stored": "light"
+    },
+    "reducedMid": {
+      "isStatic": true,
+      "splashPresent": true
+    },
+    "pageEnter": {
+      "animationName": "auris-page-in",
+      "animationDuration": "0.28s"
+    },
+    "modelReadyLabel": "Local model · AI ready · auris-qwen",
+    "thoughtAnalysing": {
+      "cls": "auris-thought-line thought-analysing ",
+      "textKept": "Return my notes, you idiot!",
+      "status": "Local model · AI ready · auris-qwen"
+    },
+    "thoughtSuccess": {
+      "cls": "auris-thought-line thought-success ",
+      "textKept": "Return my notes, you idiot!"
+    },
+    "thoughtError": {
+      "cls": "auris-thought-line thought-error "
+    },
+    "thoughtCancelled": {
+      "cls": "auris-thought-line thought-cancelled "
+    },
+    "storyPending": {
+      "flowLines": 3,
+      "previousReaderKept": false
+    },
+    "storyRevealed": {
+      "reader": true,
+      "heading": "Check Before Sharing"
+    },
+    "familyArcs": {
+      "connected": true,
+      "plural": 1
+    },
+    "chart": {
+      "bars": [
+        {
+          "h": "82%",
+          "anim": "auris-bar-grow"
+        }
+      ],
+      "overflow": 0
+    },
+    "afterTab": "BUTTON"
+  },
+  "screenshots": [
+    "launch-mid-light-1440.png",
+    "launch-end-welcome-light-1440.png",
+    "launch-frame-0500ms.png",
+    "launch-frame-1100ms.png",
+    "launch-mid-dark-390.png",
+    "welcome-dark-390.png",
+    "theme-sweep-mid-390.png",
+    "welcome-light-390-after-sweep.png",
+    "launch-reduced-motion-390.png",
+    "welcome-light-320.png",
+    "welcome-light-360.png",
+    "welcome-light-1280.png",
+    "welcome-light-1920.png",
+    "navigation-stories-signedout-390.png",
+    "rewrite-analysing-390.png",
+    "rewrite-success-390.png",
+    "rewrite-error-390.png",
+    "story-generating-390.png",
+    "story-revealed-390.png",
+    "story-chapter-1-390.png",
+    "family-connected-390.png",
+    "insights-chart-390.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ]
+}

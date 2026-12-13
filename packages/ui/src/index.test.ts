@@ -4,6 +4,14 @@ import {
   AURIS_UI_STAGE,
   AurisMark,
   AurisWordmark,
+  ConnectArcs,
+  LAUNCH_MS,
+  LAUNCH_STATIC_MS,
+  LaunchLogo,
+  ModelReadinessMark,
+  StoryFlowArt,
+  ThoughtLine,
+  modelStatusLabel,
   BAR,
   GlassActionButton,
   GlassBadge,
@@ -49,6 +57,22 @@ describe('@auris/ui', () => {
     expect(RangeSlider).toBeTypeOf('function');
     expect(AurisMark).toBeTypeOf('function');
     expect(AurisWordmark).toBeTypeOf('function');
+  });
+
+  it('exports Signature motion primitives bound to real model states', () => {
+    expect(LaunchLogo).toBeTypeOf('function');
+    expect(ModelReadinessMark).toBeTypeOf('function');
+    expect(ThoughtLine).toBeTypeOf('function');
+    expect(ConnectArcs).toBeTypeOf('function');
+    expect(StoryFlowArt).toBeTypeOf('function');
+    expect(LAUNCH_MS).toBeGreaterThanOrEqual(800);
+    expect(LAUNCH_MS).toBeLessThanOrEqual(1500);
+    expect(LAUNCH_STATIC_MS).toBeLessThan(LAUNCH_MS);
+    expect(modelStatusLabel('ready')).toContain('auris-qwen');
+    expect(modelStatusLabel('loading')).toContain('Warming up');
+    expect(modelStatusLabel('registering')).toContain('Registering');
+    expect(modelStatusLabel('offline')).toContain('unavailable');
+    expect(modelStatusLabel('idle')).toContain('auris-qwen');
   });
 
   it('preserves exact upstream TURN and PALETTE values and falls back cleanly without WebGL/ViewTransition', () => {

@@ -9,6 +9,7 @@ import type {
 } from '@auris/contracts';
 import {
   AurisSwitch,
+  ConnectArcs,
   GlassActionButton,
   GlassButton,
   GlassCard,
@@ -719,6 +720,29 @@ export function ChromePanel({
                 <div className="auris-device-head">
                   <h2>Chrome · {d.id.slice(-6)}</h2>
                   <span className={`auris-pill auris-pill--${info.tone}`}>{info.label}</span>
+                </div>
+                <div className="auris-pairing-row">
+                  <ConnectArcs
+                    state={
+                      d.state === 'connected'
+                        ? 'connected'
+                        : d.state === 'pending'
+                          ? 'pending'
+                          : d.state === 'incompatible'
+                            ? 'failed'
+                            : 'idle'
+                    }
+                    className="auris-connect-inline"
+                  />
+                  <p>
+                    {d.state === 'connected'
+                      ? 'Connected and verified by heartbeat.'
+                      : d.state === 'pending'
+                        ? 'Waiting for the extension popup code.'
+                        : d.state === 'incompatible'
+                          ? 'Connection failed — update the extension.'
+                          : 'Not connected right now.'}
+                  </p>
                 </div>
                 <p>{info.detail}</p>
                 {d.seen && (

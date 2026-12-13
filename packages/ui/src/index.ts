@@ -108,3 +108,17 @@ export {
 export { AurisMark, AurisWordmark } from './brand/AurisBrand';
 export { AurisArt, type AurisArtKind } from './brand/AurisArt';
 export { AurisSwitch } from './brand/AurisSwitch';
+export {
+  ConnectArcs,
+  LAUNCH_MS,
+  LAUNCH_STATIC_MS,
+  LaunchLogo,
+  ModelReadinessMark,
+  StoryFlowArt,
+  ThoughtLine,
+  modelStatusLabel,
+  useReducedMotion,
+  type ConnectState,
+  type ModelVisualState,
+  type ThoughtPhase,
+} from './brand/AurisMotion';

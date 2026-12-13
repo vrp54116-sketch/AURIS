@@ -561,3 +561,40 @@ unchanged; `auris-qwen` untouched. Verified: lint/typecheck/unit/backend/e2e
 green, Stage 13 PASSED (40 routes, token parity `[]`), contrast >=5.1:1 for
 secondary text in both themes. Evidence: `docs/evidence/signature/`.
 Next: owner review of before/after captures; no packaging until directed.
+
+
+## Signature Motion — 2026-12-13 (COMPLETE, no release installers)
+
+Cinematic motion system implemented additively over the completed
+Signature refinement (see D-017, DESIGN.md "Signature Motion").
+`packages/ui/src/brand/AurisMotion.tsx` adds `LaunchLogo` (exact
+`AurisMark` geometry), `ModelReadinessMark`, `ThoughtLine`,
+`ConnectArcs`, `StoryFlowArt`, `useReducedMotion`; wired into App
+launch splash, Rewrite readiness/thought line, Stories pending/reveal,
+Account family + ChromePanel pairing, Insights chart entrance, and
+shell page/press/flight motion. Verbatim Liquid Glass untouched.
+
+Verification (all real, this pass): `pnpm lint`, `typecheck`, `test`
+(contracts 1, chat-lab 1, ui 3, bridge 4, app 5), `test:backend`
+(60 passed), `pnpm build`, Playwright e2e shell+app (9 passed) and
+account incl. real-Qwen manual check (2 passed, `AURIS_TEST_MODEL=1`),
+plus `tests/motion.mjs` PASS against a disposable Hub with genuine
+local `auris-qwen`: launch mid/end frames + `launch-light.webm`,
+dark/light, 320/360/390/1280/1920, reduced-motion static splash,
+rewrite analysing/success/error(503)/cancelled, story generating
+(pending art) → revealed ("Check Before Sharing") → chapter 1, theme
+Sweep mid-band with persisted flip, family connected arcs, insights
+chart. Evidence: `docs/evidence/motion/` (+ `metrics.json`).
+
+Honest notes: headless SwiftShader splash-timing measurements vary
+(±1 s; screenshot latency inflates the reduced-motion sample) — budgets
+are enforced by construction and unit tests (`LAUNCH_MS`,
+`LAUNCH_STATIC_MS`). Launch→welcome is a crossfade, not FLIP.
+Signed-out launch readiness is truthful-idle (model route needs a
+student session). One root-cause fix during QA: ThoughtLine phase-key
+remount orphaned its IntersectionObserver, pausing the success draw;
+fixed with a callback-ref observer and the phase key moved to an inner
+group. Readiness copy changed to `Local model · AI ready · auris-qwen`
+(e2e/stage13 assertions updated accordingly). Stage 13 full rerun not
+repeated this pass; its readiness assertions were updated and the
+equivalent flows pass via e2e + motion harness.

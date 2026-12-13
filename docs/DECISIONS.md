@@ -73,3 +73,19 @@ only (Glacier/Electric/Deep). New decorative `AurisArt` motifs (rewrite,
 stories, insights, family, connections, privacy, model, empty) are original
 SVG, `aria-hidden`, no external assets. No auth/DB/AI/backend/security changes.
 Evidence: `docs/evidence/signature/{before,after}/` (light+dark, 320-1920px).
+
+
+## D-017 · 2026-12-13 · Signature cinematic motion system
+
+Additive original motion layer (`LaunchLogo`, `ModelReadinessMark`,
+`ThoughtLine`, `ConnectArcs`, `StoryFlowArt`, `useReducedMotion`) in
+`packages/ui/src/brand/AurisMotion.tsx`; upstream Liquid Glass files
+unchanged (diff clean). Launch uses the exact `AurisMark` paths,
+1250 ms budget (450 ms static under reduced motion), dismissible, and
+never waits on model init (restore/polling run in parallel). Readiness
+and all success motions bind only to genuine Hub/promise/pairing
+outcomes; no fake progress or delays. Story reveal passes brand
+`colors` through the supported Sweep config only. Performance: SVG/CSS
+only, no new rAF loops or WebGL surfaces, pause off-screen/hidden.
+Evidence + harness: `tests/motion.mjs`, `docs/evidence/motion/`.
+No release installers built in this pass.

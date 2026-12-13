@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AurisArt, GlassActionButton, GlassButton, GlassSelect, GlassSlideToConfirm, toast } from '@auris/ui';
+import { AurisArt, GlassActionButton, GlassButton, GlassSelect, GlassSlideToConfirm, StoryFlowArt, toast } from '@auris/ui';
 import { Readiness } from './Rewrite';
 import { request, type LessonCompletion, type Story, type StoryDetail, type StoryMeta, type StorySuggest, type StoryTheme } from './hub';
 
@@ -307,7 +307,13 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
           successLabel="Story ready"
           errorLabel="Try again"
           resetAfter={2500}
-          sweep={{ from: 'top', change: revealStory }}
+          sweep={{
+            from: 'top',
+            change: revealStory,
+            /* Supported brand colour sequence only (Deep -> Electric ->
+             * Signature Blue -> Glacier); timing/shader stay upstream. */
+            colors: ['#145fd0', '#3291ff', '#4e8ff7', '#aecfff'],
+          }}
         >
           Create story
         </GlassActionButton>
@@ -316,9 +322,16 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
       </div>
       <p><small>Creating a story runs the local model on this Mac and can take a little while. Nothing is saved until you choose <em>Save this story</em>. If creation fails, your previous story stays visible below.</small></p>
       {pendingError && <p role="alert">{pendingError}</p>}
+      {creating && (
+        <div className="auris-story-pending" role="status">
+          <StoryFlowArt />
+          <p>Creating your story on this Mac…</p>
+        </div>
+      )}
 
       {readerStory && (
         <section aria-label="Story reader" ref={readerRef} tabIndex={-1}>
+          <div key={chapter} className="auris-reader-enter">
           <Reader
             story={readerStory}
             chapter={chapter}
@@ -329,6 +342,7 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
             onFinish={finish}
             onRestart={() => { setChapter(0); setChoices([]); void saveProgress(0, [], false); }}
           />
+          </div>
           {!storyId ? (
             <div className="actions">
               <GlassButton size="lg" onClick={() => void approveAndSave()} disabled={saving}>

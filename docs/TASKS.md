@@ -242,3 +242,20 @@ before competition submission / Stage 15 competition sign-off).
 - [x] Signature `--sig-*` tokens, layered themes, refined welcome/dashboard/forms/charts/empty states, `AurisArt` motifs, password Show/Hide.
 - [x] Lint, typecheck, unit, backend (60), Playwright e2e (10 passed, 1 skipped), Stage 13 (PASSED) green; verbatim glass diff clean.
 - [x] No release packaging in this pass (per instruction).
+
+
+## Signature Motion (2026-12-13) — COMPLETE (no installers)
+
+- [x] Cinematic launch from the original logo paths (1250 ms; 450 ms
+      static reduced-motion; click/keyboard skippable; parallel init).
+- [x] Real model-readiness mark for every Hub `ModelStatus` state.
+- [x] Rewrite tangled→clear thought line on analysing/success/error/
+      cancelled/timeout, text always readable.
+- [x] Story pending flow art + brand-colour Sweep reveal via supported
+      config; chapter enter transitions.
+- [x] Family/extension connection arcs only on verified pairing.
+- [x] Living paper-plane (one-shot draw + lift), page-enter, chart
+      entrance, press/hover microinteractions.
+- [x] `tests/motion.mjs` acceptance PASS with screenshots + launch
+      video in `docs/evidence/motion/`; lint/typecheck/unit/backend/
+      Playwright e2e green; verbatim glass diff clean.
