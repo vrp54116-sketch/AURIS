@@ -143,6 +143,24 @@
 .welcome .inlineLink {
   margin-top: -12px;
 }
+.auris-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 88px;
+  margin: 16px 0;
+}
+.auris-bar {
+  flex: 1 1 12px;
+  max-width: 36px;
+  min-width: 10px;
+  background: var(--brand, var(--foreground));
+  border-radius: 6px 6px 0 0;
+}
+.auris-bar--suppressed {
+  background: var(--stage);
+  border: 1px dashed var(--border);
+}
 .flight {
   width: 100%;
   display: block;

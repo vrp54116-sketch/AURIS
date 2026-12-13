@@ -18,6 +18,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Readiness, Rewrite } from './Rewrite';
 import { Account, FamilyPanel, Login } from './Account';
+import { GuardianSpace, StudentInsights } from './Insights';
 import { restore, request, type Profile } from './hub';
 import {
   AurisWordmark,
@@ -555,10 +556,15 @@ function Page({
       return (
         <>
           {heading('Insights', 'Your activity over time, without a transcript of your messages.')}
-          <article>
-            <h2>Weekly patterns</h2>
-            <p>Activity trends are unavailable.</p>
-          </article>
+          {profile?.role === 'student' ? (
+            <StudentInsights />
+          ) : (
+            <article>
+              <h2>Sign in as a student</h2>
+              <p>Your own recorded totals appear here once you sign in with recording on.</p>
+              {!profile && signIn}
+            </article>
+          )}
           {link('privacy', 'Review privacy')}
         </>
       );
@@ -569,7 +575,12 @@ function Page({
             'Family Space',
             'Talk through patterns together. Shared summaries leave out private conversations.',
           )}
-          {profile ? (
+          {profile?.role === 'parent' ? (
+            <>
+              <GuardianSpace />
+              <FamilyPanel profile={profile} />
+            </>
+          ) : profile ? (
             <FamilyPanel profile={profile} />
           ) : (
             <article>

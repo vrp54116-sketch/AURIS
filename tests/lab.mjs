@@ -13,6 +13,16 @@ export async function exercise(context, popup, api, hub) {
   await page.goto(url);
   await expect(host).toHaveCount(0);
   await popup.bringToFront();
+  // Real product flow: student first enables desired Chat Lab in the app;
+  // extension syncs that desire on next beat, only then popup grant sticks.
+  // (Previously this harness clicked Allow without desired_lab, so beat-sync
+  // correctly cleared lab=false again — a harness bug, not product bug.)
+  {
+    const [device] = await api('bridge');
+    await api(`bridge/${device.id}/settings`, { desired_lab: true }, 'PUT');
+  }
+  await popup.locator('#refresh').click();
+  await popup.waitForTimeout(800);
   await popup.locator('#site').click();
   await expect(popup.locator('#site')).toHaveText('Remove access');
   await page.bringToFront();

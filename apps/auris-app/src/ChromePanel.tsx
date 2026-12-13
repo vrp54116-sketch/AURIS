@@ -863,7 +863,7 @@ export function ChromePanel({
                     : historyData.guardian_visibility.sharing_count === 0 ||
                         !historyData.guardian_visibility.recording
                       ? `Linked accounts: ${historyData.guardian_visibility.linked_count}. Weekly sharing is currently off, so guardians see no activity totals.`
-                      : `Linked accounts: ${historyData.guardian_visibility.linked_count}. Guardians can see only weekly UTC activity totals (weeks with 5+ events).`}
+                      : `Linked accounts: ${historyData.guardian_visibility.linked_count}. Guardians can see only the aggregate breakdowns this student chose on each link (periods with 5+ events).`}
                 </p>
                 <small>
                   Never shared: {historyData.guardian_visibility.never_shared.join(' · ')}.

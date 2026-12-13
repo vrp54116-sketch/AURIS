@@ -48,6 +48,15 @@ class Beat(Device):
     lab_granted: StrictBool | None = None
 
 
+class BridgeEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    outcome: str = Field(pattern=r"^(draft_flagged|suggestion_accepted|suggestion_dismissed|confirmed_sent|unknown)$")
+    direction: str = Field(pattern=r"^(incoming|outgoing)$")
+    category: str = Field(pattern=r"^(safe|insult|exclusion|harassment|threat|distress|uncertain)$")
+    proof: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class BridgeSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     desired_paused: StrictBool | None = None
@@ -237,7 +246,11 @@ def routes(app, DB, Student, chrome_detector=None):
                 "sharing_count": sharing_count,
                 "recording": bool(user["recording"]),
                 "shared_fields": (
-                    ["Weekly UTC activity totals (only weeks with 5 or more events)"]
+                    [
+                        "Aggregate counts by day/week (only buckets with 5 or more events) "
+                        "chosen by the student per link: outcomes, platform category, "
+                        "direction and safety category"
+                    ]
                     if user["recording"] and sharing_count > 0
                     else []
                 ),
@@ -535,6 +548,42 @@ def routes(app, DB, Student, chrome_detector=None):
             response["sync"] = sync_payload
         return response
 
+    @app.post("/v1/bridge/event")
+    def bridge_event(body: "BridgeEvent", request: Request, db: DB):
+        """Signed extension choice event (no text). Recorded only when the
+        paired student has activity recording on; consent is checked here
+        server-side at ingestion."""
+        row = db.execute(
+            """SELECT bridges.*, users.recording AS user_recording
+               FROM bridges JOIN users ON bridges.student=users.id
+               WHERE bridges.id=? AND bridges.confirmed=1 AND bridges.paused=0
+                 AND bridges.version=? AND bridges.seen>?""",
+            (body.id, BRIDGE_VERSION, stamp(-30)),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(403, "Event unavailable.")
+        key = token(request, row)
+        outcome = body.outcome
+        message = f"event:{outcome}:{body.direction}:{body.category}"
+        if not secrets.compare_digest(body.proof, sign(key, message)):
+            raise HTTPException(403, "Event unavailable.")
+        if not row["user_recording"]:
+            return {"recorded": False}
+        from .contracts import OUTCOME_RESULT
+        from .main import append as _append
+
+        _append(
+            db,
+            dict(id=row["student"], recording=int(row["user_recording"])),
+            "activity",
+            platform="chat_lab",
+            direction=body.direction,
+            result=OUTCOME_RESULT[outcome],
+            category=body.category,
+            outcome=outcome,
+        )
+        return {"recorded": True}
+
     @app.post("/v1/bridge/check")
     async def check(body: Draft, request: Request):
         # Bind one check to a recent authenticated presence. Keep no text or
@@ -570,5 +619,31 @@ def routes(app, DB, Student, chrome_detector=None):
         result = await request.app.state.inference.run(draft, body.id, cancelled)
         if await cancelled():
             raise HTTPException(403, "Check unavailable.")
+        # Stage 09: record a consented aggregate event (no text) server-side
+        # when the paired student has activity recording on.
+        try:
+            from .main import append as _append
+
+            with store.transaction() as db:
+                u = db.execute(
+                    "SELECT recording FROM users WHERE id=?", (row["student"],)
+                ).fetchone()
+                if u and u["recording"]:
+                    unsafe = result.category not in ("safe", "uncertain")
+                    _append(
+                        db,
+                        dict(id=row["student"], recording=int(u["recording"])),
+                        "activity",
+                        platform="chat_lab",
+                        direction=draft.direction,
+                        category=result.category,
+                        outcome=(
+                            "draft_flagged"
+                            if unsafe and draft.direction == "outgoing"
+                            else "unknown"
+                        ),
+                    )
+        except Exception:  # noqa: BLE001 - recording must not fail the check
+            pass
         payload = result.model_dump_json()
         return {"payload": payload, "ack": sign(key, f"result:{body.proof}:{payload}")}

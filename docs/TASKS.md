@@ -9,8 +9,17 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–08 technical gates met. Stage 09 is next.
+> **Current stage:** Stages 01–09 technical gates met. Stage 10 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
+
+## Stage 09 · student Insights & guardian Family Space
+
+- [x] Real consented aggregate events (`category`/`outcome`, migration 006): server recording in `/v1/analyze` + signed `/v1/bridge/check`, signed extension choice events via `/v1/bridge/event`; consent checked at ingestion on every path; message text never stored/logged; idempotency compares full canonical event (409 on conflict).
+- [x] `GET /v1/insights` (student) + `GET /v1/family/{id}/summary` (linked guardian): timezone-correct day/Monday-week buckets, denominator + 30-day retention, protection status with last seen/change + uncertainty; guardian bucket + complementary-cell suppression <5; guardian safety restricted to insult/exclusion/harassment/threat (never distress).
+- [x] Student-only per-link granular sharing flags, student-initiated help requests (withdraw student-only, no auto-post), `DELETE /v1/events/bulk` purge, 30-day retention purge.
+- [x] Frontend Insights/Family Space (glass date reel/tabs, chart, 5 s polling, offline/stale states), sharing toggles, help composer, consent/delete explanations; labelled synthetic Chat Lab + evidence screenshots ([stage09.md](evidence/stage09.md)).
+- [x] Tests: `pnpm test:backend` 36 passed (9 Stage 09), `pnpm test:lab` passed (real desired-lab flow), `pnpm test:stage09` passed (extension → Insights → guardian + negatives), lint/typecheck/unit/build passed 2026-12-13. Playwright matrix 10 passed / 1 model-gated skipped (see HANDOFF Stage 09).
+- [ ] Discord/other sites remain unsupported; `confirmed_sent` = student-confirmed choice, not delivery proof.
 
 ## Stage 08 · onboarding, installation & Connections centre
 

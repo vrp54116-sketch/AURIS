@@ -80,6 +80,24 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
     }
   }
 
+  // Record the student's own choice (accepted / dismissed / will send)
+  // as a consented aggregate event. No draft text is ever sent with it,
+  // and the Hub ignores it entirely when recording is off.
+  async function recordChoice(outcome: string) {
+    if (!result) return;
+    try {
+      await request('events', 'POST', {
+        kind: 'activity',
+        platform: 'manual',
+        direction,
+        outcome,
+        category: result.category,
+      });
+    } catch {
+      /* Recording is consented and best-effort; never block the student. */
+    }
+  }
+
   return (
     <>
       {signedIn ? <Readiness onReady={setReady} /> : <p>Sign in as a student to check a message.</p>}
@@ -136,8 +154,14 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
           {result.alternative && direction === 'outgoing' && <>
             <p>{result.alternative}</p>
             <p>Check that this keeps your meaning and boundaries.</p>
-            <button className="secondary" onClick={() => edit(result.alternative!)}>Use in draft</button>
+            <button className="secondary" onClick={() => { edit(result.alternative!); recordChoice('suggestion_accepted'); }}>Use in draft</button>
+            <button className="secondary" onClick={() => recordChoice('suggestion_dismissed')}>I will not send this</button>
           </>}
+          {direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain' && (
+            <button className="secondary" onClick={() => recordChoice('confirmed_sent')}>
+              I will send as written
+            </button>
+          )}
         </article>}
       </div>
     </>

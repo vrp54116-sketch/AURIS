@@ -8,6 +8,7 @@
     "test:lab": "pnpm build && AURIS_TEST_LAB=1 node tests/bridge.mjs",
     "test:bridge": "pnpm bridge:zip && pnpm --filter @auris/app run build && node tests/bridge.mjs",
     "test:stage08": "pnpm bridge:zip && pnpm --filter @auris/app run build && node tests/stage08.mjs",
+    "test:stage09": "pnpm build && node tests/stage09.mjs",
     "dev": "pnpm bridge:zip && pnpm --filter @auris/app run dev",
     "build": "pnpm bridge:zip && pnpm -r --if-present run build",
     "lint": "pnpm -r --if-present run lint",

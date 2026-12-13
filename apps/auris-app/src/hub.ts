@@ -16,8 +16,52 @@ export type Family = {
   linked: boolean;
   sharing: boolean;
   expires: string | null;
+  share_outcomes: boolean;
+  share_platform: boolean;
+  share_direction: boolean;
+  share_safety: boolean;
 };
 export type Week = { start: string; total: number };
+export type Bucket = {
+  start: string;
+  end: string;
+  week_start: string | null;
+  total: number | null;
+  suppressed: boolean;
+  by_outcome: Record<string, number> | null;
+  by_platform: Record<string, number> | null;
+  by_direction: Record<string, number> | null;
+  by_safety: Record<string, number> | null;
+};
+export type Protection = {
+  state: 'active' | 'paused' | 'unknown' | 'incompatible' | 'never_seen';
+  last_seen: string | null;
+  last_change_type: string | null;
+  last_change_at: string | null;
+  version: string | null;
+  note: string;
+};
+export type Summary = {
+  granularity: 'day' | 'week';
+  timezone: string;
+  start: string;
+  end: string;
+  sharing: boolean;
+  suppressed: boolean;
+  suppression_threshold: number;
+  breakdowns_shared: Record<string, boolean>;
+  denominator: string;
+  retention: string;
+  buckets: Bucket[];
+  protection: Protection | null;
+};
+export type HelpRequest = {
+  id: string;
+  link_id: string;
+  text: string;
+  at: string;
+  status: 'open' | 'withdrawn';
+};
 type Session = { profile: Profile; token: string; expires: string };
 let token: string | null = null;
 const root = 'http://127.0.0.1:48731/v1/';
@@ -101,6 +145,10 @@ export async function authenticate(create: boolean, data: object) {
     throw error;
   }
   return session.profile;
+}
+
+export async function purgeEvents() {
+  return request<{ deleted: number; retention_days: number }>('events/bulk', 'DELETE');
 }
 
 export async function endSession(password?: string) {

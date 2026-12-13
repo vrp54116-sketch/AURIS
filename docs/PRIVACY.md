@@ -5,9 +5,21 @@ Profile consent is required at registration. Recording and each family share
 are separate opt-ins. Each change to recording creates a consent record.
 Unlinking stops family access immediately. Individual recording remains a
 separate student choice. Withdrawing recording stops event writes and all
-sharing. A new opt-in never exposes earlier activities. Only coarse week and
-count fields reach the summary endpoint. No help-seeking or distress field
-is accepted. Account deletion cascades through the active database. Backups
+sharing. A new opt-in never exposes earlier activities.
+
+Stage 09 adds (implemented, not merely designed): aggregate events carry
+`category` (safe/insult/exclusion/harassment/threat/distress/uncertain) and
+`outcome` (draft_flagged/suggestion_accepted/suggestion_dismissed/
+confirmed_sent/unknown) — never text, recipients, URLs or screenshots.
+Guardian summaries are share_after-scoped, suppressed below 5 at both
+bucket and cell level (complementary suppression), restricted to the
+student-chosen per-link breakdowns, and the guardian safety breakdown
+excludes `safe`/`distress`/`uncertain`. Events and help requests are
+retained 30 days then deleted; aggregates are computed only from retained
+events (older periods show no data). Help requests are student-initiated
+only — distress wording never auto-posts. `confirmed_sent` records the
+student's own confirmed choice, not proof of delivery to any person.
+Account deletion cascades through the active database. Backups
 are separate and need owner-managed protection and disposal.
 
 The following rules also cover later stages. The Stage 04 test scope and
@@ -35,8 +47,8 @@ outstanding checks are recorded in HANDOFF.md.
   day/week only; no automatic disclosure of distress/help-seeking detail;
   student-controlled trusted-adult help; no labelling a child good/bad, no
   diagnosis, no trait inference, no arbitrary kindness score; suppress tiny
-  breakdowns where re-identification risk exists. Retention default of
-  30 days for event records is **kit-proposed** (Stage 09) — team to confirm.
+  breakdowns where re-identification risk exists. Retention is **30 days**
+  for event/help records (implemented Stage 09; team to confirm ongoing).
 - **Local-only processing.** Mac hub + loopback Ollama `auris-qwen` (the
   team's existing local GGUF; team config 2026-12-12 — kit text: Ollama
   `qwen3:4b`); no hosted APIs, cloud accounts, telemetry, tunnels, model
@@ -70,4 +82,7 @@ Privacy tests must show (with real commands/results recorded, never assumed):
 no raw message strings in database or logs; role-bypass attempts rejected;
 revoked consent/link stops ingestion; duplicate events idempotent; no
 sensitive external network calls. See Stages 09 and 12 in the kit.
-End-to-end extension, inference and retention behaviour remains unverified.
+Stage 09 verifies these in `backend/tests/test_insights.py` (36 backend
+tests passed 2026-12-13) and the real-extension E2E (`pnpm test:stage09`,
+labelled synthetic). Discord/other-site extension behaviour and Android
+remain unverified (unsupported by design today).

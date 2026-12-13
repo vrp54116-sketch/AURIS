@@ -109,10 +109,12 @@ def test_family_privacy(client, register, caplog):
         json=dict(kind="connection", platform="chat_lab", change="paused"),
     )
     for _ in range(5):
-        assert client.get(link + "/summary", headers=p).json() == []
+        summary = client.get(link + "/summary", headers=p).json()
+        assert all(b["suppressed"] or b["total"] == 0 for b in summary["buckets"])
         assert client.post("/v1/events", headers=s, json=ACTIVITY).status_code == 201
-    (week,) = client.get(link + "/summary", headers=p).json()
-    assert set(week) == {"start", "total"} and week["total"] == 5
+    summary = client.get(link + "/summary", headers=p).json()
+    (week,) = [b for b in summary["buckets"] if b["total"]]
+    assert week["total"] == 5 and not week["suppressed"]
     assert len(client.get("/v1/events", headers=s).json()) == 8
     store = client.app.state.store
     with pytest.raises(sqlite3.IntegrityError), store.transaction() as db:

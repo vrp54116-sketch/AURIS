@@ -2,7 +2,14 @@ import { browser, type Browser } from 'wxt/browser';
 import { post, sign, type Pair } from './protocol';
 import { eligible } from './eligibility';
 
-type Message = { type: string; n: number; direction: string; text: string };
+type Message = {
+  type: string;
+  n: number;
+  direction?: string;
+  text?: string;
+  outcome?: string;
+  category?: string;
+};
 const labURL = 'http://127.0.0.1:5174/chat-lab/';
 
 export function installLab(heartbeat: () => Promise<number | undefined>) {
@@ -73,11 +80,57 @@ export function installLab(heartbeat: () => Promise<number | undefined>) {
         port.postMessage({ type: m.type, n: m.n });
         return;
       }
+      if (m.type === 'event') {
+        // Signed student choice (already-checked draft outcome). No text
+        // ever travels with this message; the Hub records it only when
+        // the student's recording consent is on.
+        const pair = await enabled();
+        if (!pair) return shutdown();
+        const { key, id } = pair;
+        const outcomes = [
+          'draft_flagged',
+          'suggestion_accepted',
+          'suggestion_dismissed',
+          'confirmed_sent',
+          'unknown',
+        ];
+        const categories = [
+          'safe',
+          'insult',
+          'exclusion',
+          'harassment',
+          'threat',
+          'distress',
+          'uncertain',
+        ];
+        if (
+          !outcomes.includes(m.outcome ?? '') ||
+          !['incoming', 'outgoing'].includes(m.direction ?? '') ||
+          !categories.includes(m.category ?? '')
+        )
+          return;
+        const proof = await sign(
+          key,
+          `event:${m.outcome}:${m.direction}:${m.category}`,
+        );
+        try {
+          await post('event', {
+            id,
+            outcome: m.outcome,
+            direction: m.direction,
+            category: m.category,
+            proof,
+          });
+        } catch {
+          /* Event recording is best-effort; the check flow is unaffected. */
+        }
+        return;
+      }
       if (
         m.type !== 'check' ||
         !Number.isSafeInteger(m.n) ||
         prepared?.n !== m.n ||
-        !['incoming', 'outgoing'].includes(m.direction) ||
+        !['incoming', 'outgoing'].includes(m.direction ?? '') ||
         typeof m.text !== 'string' ||
         !eligible(m.text)
       )

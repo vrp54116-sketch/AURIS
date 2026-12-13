@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 HOST = "127.0.0.1:48731"
 ORIGINS = ["http://127.0.0.1:5173", "http://127.0.0.1:4173", "tauri://localhost"]
 EXTENSION = "chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp"
-WORKER = {"/v1/bridge/claim", "/v1/bridge/beat", "/v1/bridge/check"}
+WORKER = {"/v1/bridge/claim", "/v1/bridge/beat", "/v1/bridge/check", "/v1/bridge/event"}
 LIMIT = 8192
 
 
@@ -61,7 +61,26 @@ def install(app):
                 response.headers["Vary"] = "Origin"
             return response
 
-        if request.url.query or len(headers.getlist("authorization")) > 1:
+        # Query parameters are allowed only on the Stage 09 summary GETs,
+        # whose values are validated dates/granularity/timezone by the
+        # InsightsQuery contract. Everywhere else they stay rejected, and
+        # array-style duplicate parameters are never accepted.
+        path = request.url.path
+        if request.url.query and path not in (
+            "/v1/insights",
+        ) and not (
+            path.startswith("/v1/family/")
+            and path.endswith("/summary")
+            and request.method == "GET"
+        ):
+            return reject(400, "Invalid request.")
+        if len(request.query_params.getlist("start")) > 1 or len(
+            request.query_params.getlist("end")
+        ) > 1 or len(request.query_params.getlist("granularity")) > 1 or len(
+            request.query_params.getlist("timezone")
+        ) > 1:
+            return reject(400, "Invalid request.")
+        if len(headers.getlist("authorization")) > 1:
             return reject(400, "Invalid request.")
         path = request.url.path
         if limited("all", 240) or (

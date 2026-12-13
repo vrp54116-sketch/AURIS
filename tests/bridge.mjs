@@ -20,9 +20,9 @@ try {
     }),
   ]);
   let token;
-  async function api(path, body) {
+  async function api(path, body, method) {
     const res = await fetch(origin + '/v1/' + path, {
-      method: body ? 'POST' : 'GET',
+      method: method || (body ? 'POST' : 'GET'),
       headers: {
         'Content-Type': 'application/json',
         Origin: 'http://127.0.0.1:5173',

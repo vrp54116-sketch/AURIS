@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
-import { GlassInput, GlassSelect, GlassSlideToConfirm } from '@auris/ui';
-import { authenticate, endSession, request, type Family, type Profile, type Week } from './hub';
+import { GlassInput, GlassSelect, GlassSlideToConfirm, toast } from '@auris/ui';
+
+function toastInfo(message: string) {
+  toast.info(message);
+}
+import {
+  authenticate,
+  endSession,
+  purgeEvents,
+  request,
+  type Family,
+  type HelpRequest,
+  type Profile,
+} from './hub';
 import type { Role } from './services';
 
 type Update = { update: (profile: Profile) => void };
@@ -171,6 +183,24 @@ export function Account({ profile, update }: Update & { profile: Profile }) {
           >
             {profile.recording ? 'Stop recording' : 'Enable recording'}
           </button>
+          <h2>Delete recorded events</h2>
+          <p>
+            Event records are kept for 30 days, then deleted automatically. Delete them now if you
+            want: this removes your recorded activity counts and any help requests on this Mac.
+            Your guardian will then see no totals.
+          </p>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const r = await purgeEvents();
+                toastInfo(`Deleted ${r.deleted} recorded events.`);
+              })
+            }
+          >
+            Delete recorded events now
+          </button>
         </>
       )}
       <a className="secondary" href={'#' + profile.role + '/link'}>
@@ -222,23 +252,32 @@ export function Account({ profile, update }: Update & { profile: Profile }) {
   );
 }
 
+const BREAKDOWNS = [
+  { key: 'outcomes', label: 'Outcomes (draft flagged, accepted, dismissed, sent, unknown)' },
+  { key: 'platform', label: 'Platform category (Chat Lab, manual check)' },
+  { key: 'direction', label: 'Direction (your drafts / messages you received)' },
+  { key: 'safety', label: 'Safety wording (insult, exclusion, harassment, threat)' },
+] as const;
+
 export function FamilyPanel({ profile }: { profile: Profile }) {
   const parent = profile.role === 'parent';
   const [code, enter] = useState('');
   const [invitation, show] = useState<{ code: string; expires: string }>();
   const [links, setLinks] = useState<Family[]>();
-  const [weeks, totals] = useState<Record<string, Week[]>>({});
+  const [help, setHelp] = useState<HelpRequest[]>([]);
+  const [draftHelp, setDraftHelp] = useState('');
   const { busy, run, notice } = useAction();
   async function refresh() {
-    totals({});
     setLinks(undefined);
     setLinks(await request('family'));
+    try {
+      setHelp(await request<HelpRequest[]>('family/help'));
+    } catch {
+      setHelp([]);
+    }
   }
   useEffect(() => {
     void run(refresh);
-    const clear = () => totals({});
-    window.addEventListener('blur', clear);
-    return () => window.removeEventListener('blur', clear);
   }, []);
   useEffect(() => {
     if (!invitation) return;
@@ -247,7 +286,6 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
   }, [invitation]);
   function modify(path: string, method = 'POST', body = {}) {
     void run(async () => {
-      totals({});
       await request(path, method, body);
       enter('');
       show(undefined);
@@ -257,9 +295,10 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
   return (
     <>
       <p>
-        Check each other’s usernames together before confirming. Only the student can share future
-        weekly activity totals. Weeks with fewer than five activities stay private. No text or help
-        requests are shown.
+        Check each other’s usernames together before confirming. Only the student can turn sharing
+        on, and only for events recorded after that moment. Periods with fewer than five recorded
+        events stay hidden. Message text, names of people messaged, websites visited and
+        screenshots are never shared.
       </p>
       {parent ? (
         <>
@@ -298,6 +337,7 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
         disabled={busy}
         onClick={() => {
           show(undefined);
+          setHelp([]);
           void run(refresh);
         }}
       >
@@ -329,41 +369,114 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
               </>
             ) : (
               <>
-                <p>Linked · Weekly sharing {link.sharing ? 'on' : 'off'}</p>
+                <p>Linked · Sharing {link.sharing ? 'on' : 'off'}</p>
                 {!parent &&
                   (!profile.recording ? (
                     <a className="secondary" href="#student/settings">
                       Review recording settings
                     </a>
                   ) : (
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => modify(path + '/sharing', 'PUT', { enabled: !link.sharing })}
-                    >
-                      {link.sharing ? 'Stop sharing' : 'Share weekly totals'}
-                    </button>
+                    <>
+                      <p>
+                        Choose exactly what this guardian sees. Off means hidden. Counts are
+                        grouped by day or week and periods with fewer than five recorded events
+                        are hidden.
+                      </p>
+                      {BREAKDOWNS.map((b) => (
+                        <label key={b.key} className="agreement">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(link['share_' + b.key as keyof Family])}
+                            disabled={busy}
+                            onChange={(e) =>
+                              modify(path + '/sharing', 'PUT', {
+                                enabled: true,
+                                [b.key]: e.target.checked,
+                              })
+                            }
+                          />{' '}
+                          {b.label}
+                        </label>
+                      ))}
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => modify(path + '/sharing', 'PUT', { enabled: !link.sharing })}
+                      >
+                        {link.sharing ? 'Stop sharing' : 'Share chosen totals'}
+                      </button>
+                      <h3>Ask a trusted adult for help</h3>
+                      <p>
+                        Nothing is sent automatically — not even if AURIS notices worrying
+                        wording. If you want help, write a short note here. Only this guardian on
+                        this link can read it, and you can withdraw it any time.
+                      </p>
+                      <label className="field">
+                        Your help request · {draftHelp.length}/280
+                        <textarea
+                          value={draftHelp}
+                          maxLength={280}
+                          onChange={(e) => setDraftHelp(e.target.value)}
+                          placeholder="Short note in your own words"
+                        />
+                      </label>
+                      <button
+                        className="secondary"
+                        disabled={busy || !draftHelp.trim()}
+                        onClick={() =>
+                          run(async () => {
+                            await request('family/help', 'POST', {
+                              text: draftHelp.trim(),
+                              link_id: link.id,
+                            });
+                            setDraftHelp('');
+                            await refresh();
+                          })
+                        }
+                      >
+                        Send help request to {link.name}
+                      </button>
+                      {help
+                        .filter((h) => h.link_id === link.id)
+                        .map((h) => (
+                          <p key={h.id}>
+                            “{h.text}” · {new Date(h.at).toLocaleString()} · {h.status}
+                            {h.status === 'open' && (
+                              <>
+                                {' '}
+                                <button
+                                  className="secondary"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    modify('family/help/withdraw', 'POST', { link_id: link.id })
+                                  }
+                                >
+                                  Withdraw
+                                </button>
+                              </>
+                            )}
+                          </p>
+                        ))}
+                    </>
                   ))}
-                {parent && link.sharing && (
-                  <button
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        totals({});
-                        totals({ [link.id]: await request<Week[]>(path + '/summary') });
-                      })
-                    }
-                  >
-                    View weekly totals
-                  </button>
-                )}
-                {weeks[link.id]?.length === 0 && <p>No eligible weeks yet.</p>}
-                {weeks[link.id]?.map((w) => (
-                  <p key={w.start}>
-                    Week of {w.start} · {w.total} activities
+                {parent && (
+                  <p>
+                    <small>
+                      {link.sharing
+                        ? 'Included in the summary above — only the exact breakdowns this student chose, with small periods hidden.'
+                        : 'This student has sharing off for this link. Nothing is shown until they turn it on.'}
+                    </small>
                   </p>
-                ))}
+                )}
+                {parent &&
+                  help
+                    .filter((h) => h.link_id === link.id && h.status === 'open')
+                    .map((h) => (
+                      <p key={h.id}>
+                        Help request from {link.name}: “{h.text}” ·{' '}
+                        {new Date(h.at).toLocaleString()}
+                      </p>
+                    ))}
               </>
             )}
             <button className="secondary" disabled={busy} onClick={() => modify(path, 'DELETE')}>

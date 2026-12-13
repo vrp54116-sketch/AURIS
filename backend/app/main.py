@@ -1,9 +1,12 @@
 import secrets
 import sqlite3
+from collections import Counter
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -97,8 +100,21 @@ def membership(db, user, link_id):
 
 
 def append(
-    db, user, kind, platform=None, direction=None, result=None, change=None, retry=None
+    db,
+    user,
+    kind,
+    platform=None,
+    direction=None,
+    result=None,
+    change=None,
+    retry=None,
+    category=None,
+    outcome=None,
 ):
+    if outcome and not result:
+        result = c.OUTCOME_RESULT.get(outcome)
+    if kind == "activity" and outcome is None and result:
+        outcome = c.RESULT_OUTCOME.get(result)
     event = c.Event(
         id=str(uuid4()),
         at=stamp(),
@@ -108,10 +124,12 @@ def append(
         direction=direction,
         result=result,
         change=change,
+        category=category,
+        outcome=outcome,
     )
     db.execute(
-        """INSERT INTO events(id,student,at,recording,kind,platform,direction,result,change,retry_digest)
-                  VALUES (?,?,?,?,?,?,?,?,?,?)""",
+        """INSERT INTO events(id,student,at,recording,kind,platform,direction,result,change,retry_digest,category,outcome)
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             event.id,
             user["id"],
@@ -123,9 +141,195 @@ def append(
             result,
             change,
             retry,
+            category,
+            outcome,
         ),
     )
     return event
+
+
+SUPPRESS_MIN = 5
+RETENTION_DAYS = 30
+DENOMINATOR = (
+    "Recorded activity events only (consented checks and recorded choices), "
+    "not all messages, people, or time spent. Safe checks that were not flagged "
+    "are not counted as flagged drafts."
+)
+RETENTION_NOTE = (
+    "Event records are kept for 30 days, then deleted. Aggregates are calculated "
+    "from those retained records only, so periods older than 30 days will show no data."
+)
+GUARDIAN_SAFETY = ("insult", "exclusion", "harassment", "threat")
+
+
+def protection_status(db, student_id):
+    from .bridge import BRIDGE_VERSION
+
+    rows = db.execute(
+        "SELECT * FROM bridges WHERE student=? AND confirmed=1", (student_id,)
+    ).fetchall()
+    seen_values = [r["seen"] for r in rows if r["seen"]]
+    last_seen = max(seen_values) if seen_values else None
+    fresh = [r for r in rows if r["seen"] and stamp(-150) < r["seen"] <= stamp()]
+    version = None
+    if rows:
+        confirmed_recent = sorted(rows, key=lambda r: r["seen"] or "", reverse=True)
+        version = confirmed_recent[0]["version"]
+    if not rows or not seen_values:
+        state = "never_seen" if not rows else "unknown"
+    elif any(r["version"] and r["version"] != BRIDGE_VERSION for r in fresh):
+        state = "incompatible"
+    elif any(not r["paused"] for r in fresh):
+        state = "active"
+    elif fresh:
+        state = "paused"
+    else:
+        state = "unknown"
+    change_row = db.execute(
+        """SELECT at,event_type FROM bridge_history WHERE student=?
+           ORDER BY seq DESC LIMIT 1""",
+        (student_id,),
+    ).fetchone()
+    labels = {
+        "paired": "Paired",
+        "paused": "Paused",
+        "active": "Became active",
+        "disconnected": "Disconnected",
+        "incompatible": "Incompatible version seen",
+        "permission_granted": "Site access granted in browser",
+        "permission_removed": "Site access removed in browser",
+        "consent_changed": "Activity recording changed",
+        "desired_changed": "App preference changed",
+    }
+    return c.Protection(
+        state=state,
+        last_seen=last_seen,
+        last_change_type=labels.get(change_row["event_type"]) if change_row else None,
+        last_change_at=change_row["at"] if change_row else None,
+        version=version,
+        note=(
+            "Based on the last heartbeat from the paired browser. A closed, "
+            "paused or sleeping browser looks the same as a stopped connection "
+            "does not tell us why, and says nothing about activity inside the browser."
+        ),
+    )
+
+
+def build_summary(db, student_id, query, *, share_after, suppressed, flags, include_protection):
+    try:
+        tz = ZoneInfo(query.timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(422, "Check the date range and timezone.") from None
+    start_dt = datetime.combine(query.start, datetime.min.time(), tzinfo=tz)
+    end_dt = datetime.combine(query.end + timedelta(days=1), datetime.min.time(), tzinfo=tz)
+    sql = """SELECT at,platform,direction,result,category,outcome FROM events
+             WHERE student=? AND recording AND kind='activity'
+               AND at>=? AND at<?"""
+    params = [student_id, start_dt.astimezone(timezone.utc).isoformat(), end_dt.astimezone(timezone.utc).isoformat()]
+    if share_after is not None:
+        sql += " AND seq>?"
+        params.append(share_after)
+    rows = db.execute(sql, params).fetchall()
+
+    partitions = []
+    if query.granularity == "day":
+        cur = query.start
+        while cur <= query.end:
+            partitions.append((cur, cur, None))
+            cur += timedelta(days=1)
+    else:
+        cur = query.start
+        while cur <= query.end:
+            monday = cur - timedelta(days=cur.weekday())
+            pend = min(monday + timedelta(days=6), query.end)
+            partitions.append((cur, pend, monday))
+            cur = pend + timedelta(days=1)
+
+    buckets_rows = [(p, []) for p in partitions]
+    for r in rows:
+        try:
+            local_date = datetime.fromisoformat(r["at"]).astimezone(tz).date()
+        except ValueError:
+            continue
+        for (p, lst) in buckets_rows:
+            if p[0] <= local_date <= p[1]:
+                lst.append(r)
+                break
+
+    buckets = []
+    for (bstart, bend, monday), lst in buckets_rows:
+        total = len(lst)
+        bucket_suppressed = bool(suppressed and total < SUPPRESS_MIN)
+        if bucket_suppressed:
+            buckets.append(
+                c.Bucket(
+                    start=bstart.isoformat(),
+                    end=bend.isoformat(),
+                    week_start=monday.isoformat() if monday else None,
+                    total=None,
+                    suppressed=True,
+                )
+            )
+            continue
+
+        def breakdown(values, allowed=None):
+            counts = Counter(values)
+            out = {}
+            for key in sorted(counts):
+                if allowed is not None and key not in allowed:
+                    continue
+                # Complementary suppression: cells below the threshold are
+                # hidden AND never shown indirectly. Hiding a small cell
+                # while also publishing the exact total would expose it by
+                # subtraction, so a guarded bucket shows NO breakdown at all
+                # unless every published cell clears the threshold.
+                if suppressed and counts[key] < SUPPRESS_MIN:
+                    return None
+                out[key] = counts[key]
+            return out or None
+
+        by_outcome = by_platform = by_direction = by_safety = None
+        if flags.get("outcomes"):
+            vals = [
+                r["outcome"] or c.RESULT_OUTCOME.get(r["result"], "unknown") for r in lst
+            ]
+            by_outcome = breakdown(vals)
+        if flags.get("platform"):
+            by_platform = breakdown([r["platform"] for r in lst if r["platform"]])
+        if flags.get("direction"):
+            by_direction = breakdown([r["direction"] for r in lst if r["direction"]])
+        if flags.get("safety"):
+            allowed = GUARDIAN_SAFETY if suppressed else None
+            by_safety = breakdown(
+                [r["category"] for r in lst if r["category"]], allowed=allowed
+            )
+        buckets.append(
+            c.Bucket(
+                start=bstart.isoformat(),
+                end=bend.isoformat(),
+                week_start=monday.isoformat() if monday else None,
+                total=total,
+                suppressed=False,
+                by_outcome=by_outcome,
+                by_platform=by_platform,
+                by_direction=by_direction,
+                by_safety=by_safety,
+            )
+        )
+    return c.SummaryResponse(
+        granularity=query.granularity,
+        timezone=query.timezone,
+        start=query.start.isoformat(),
+        end=query.end.isoformat(),
+        sharing=share_after is not None or not suppressed,
+        suppressed=suppressed,
+        suppression_threshold=SUPPRESS_MIN,
+        breakdowns_shared=dict(flags),
+        denominator=DENOMINATOR,
+        retention=RETENTION_NOTE,
+        buckets=buckets,
+        protection=protection_status(db, student_id) if include_protection else None,
+    )
 
 
 def create_app(
@@ -189,7 +393,13 @@ def create_app(
         result = await request.app.state.inference.run(
             body, owner, request.is_disconnected
         )
-        student_id(request)
+        # Record a consented aggregate event (no text) only when the
+        # student has activity recording on. Never inside inference.
+        with request.app.state.store.transaction() as db:
+            student = db.execute(
+                "SELECT * FROM users WHERE id=? AND role='student'", (owner,)
+            ).fetchone()
+            record_analysis(db, student, result, body.direction)
         return result
 
     @app.post("/v1/register", status_code=201)
@@ -321,6 +531,10 @@ def create_app(
                 linked=r["expires"] is None,
                 expires=r["expires"],
                 sharing=r["share_after"] is not None,
+                share_outcomes=bool(r["share_outcomes"]),
+                share_platform=bool(r["share_platform"]),
+                share_direction=bool(r["share_direction"]),
+                share_safety=bool(r["share_safety"]),
             )
             for r in rows
         ]
@@ -341,17 +555,43 @@ def create_app(
         db.execute("DELETE FROM links WHERE id=?", (link_id,))
 
     @app.put("/v1/family/{link_id}/sharing", status_code=204)
-    def sharing(link_id: str, body: c.Consent, db: DB, user: Student):
+    def sharing(link_id: str, body: c.Sharing, db: DB, user: Student):
         link = membership(db, user, link_id)
         if link["expires"] or (body.enabled and not user["recording"]):
             raise HTTPException(
                 409, "Confirm both accounts and enable activity recording first."
             )
-        cutoff = None
-        if body.enabled:
+        flags = {
+            "outcomes": link["share_outcomes"],
+            "platform": link["share_platform"],
+            "direction": link["share_direction"],
+            "safety": link["share_safety"],
+        }
+        for key in ("outcomes", "platform", "direction", "safety"):
+            value = getattr(body, key)
+            if value is not None:
+                flags[key] = int(value)
+        # Breakdown granularity is chosen by the student only. Turning a
+        # breakdown off takes effect at once; nothing can widen a bucket
+        # that suppression already hides.
+        cutoff = link["share_after"]
+        if body.enabled and link["share_after"] is None:
             cutoff = db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0]
-        if body.enabled != (link["share_after"] is not None):
-            db.execute("UPDATE links SET share_after=? WHERE id=?", (cutoff, link_id))
+        if not body.enabled:
+            cutoff = None
+            flags = {key: 0 for key in flags}
+        db.execute(
+            """UPDATE links SET share_after=?, share_outcomes=?, share_platform=?,
+               share_direction=?, share_safety=? WHERE id=?""",
+            (
+                cutoff,
+                flags["outcomes"],
+                flags["platform"],
+                flags["direction"],
+                flags["safety"],
+                link_id,
+            ),
+        )
 
     @app.post("/v1/events", status_code=201)
     def record(
@@ -369,41 +609,185 @@ def create_app(
                 "retry", user["id"] + str(idempotency_key)
             )
             prior = db.execute(
-                """SELECT id,at,recording,kind,platform,direction,result,change
+                """SELECT id,at,recording,kind,platform,direction,result,change,category,outcome
                                 FROM events WHERE student=? AND retry_digest=?""",
                 (user["id"], retry),
             ).fetchone()
             if prior:
-                if any(prior[k] != v for k, v in body.model_dump().items()):
+                prior_event = c.Event(**dict(prior))
+                if any(
+                    prior_event.model_dump()[k] != v
+                    for k, v in body.model_dump().items()
+                ):
                     raise HTTPException(
                         409, "This key already identifies a different event."
                     )
-                return c.Event(**dict(prior))
+                return prior_event
         return append(db, user, retry=retry, **body.model_dump())
 
     @app.get("/v1/events")
     def records(db: DB, user: Student) -> list[c.Event]:
         rows = db.execute(
-            """SELECT id,at,recording,kind,platform,direction,result,change
+            """SELECT id,at,recording,kind,platform,direction,result,change,category,outcome
                              FROM events WHERE student=? ORDER BY seq DESC LIMIT 100""",
             (user["id"],),
         )
         return [c.Event(**dict(r)) for r in rows]
 
-    @app.get("/v1/family/{link_id}/summary")
-    def summary(link_id: str, db: DB, user: Parent) -> list[c.Week]:
+    # --- Stage 09: student Insights / guardian Family Space -----------------
+    # The student summary never suppresses (it is the student's own data);
+    # the guardian summary is share_after-scoped, suppressed below 5, and
+    # restricted to the breakdown flags the student enabled on that link.
+
+    def parse_query(request: Request):
+        p = request.query_params
+        try:
+            from datetime import date as _d, timedelta as _td
+
+            if "start" in p or "end" in p:
+                return c.InsightsQuery(
+                    start=_d.fromisoformat(p["start"]),
+                    end=_d.fromisoformat(p["end"]),
+                    granularity=p.get("granularity", "week"),
+                    timezone=p.get("timezone", "UTC"),
+                )
+            # Bare summary URL (legacy callers): current Monday-start week.
+            from zoneinfo import ZoneInfo as _ZI
+
+            tz_name = p.get("timezone", "UTC")
+            today_local = __import__("datetime").datetime.now(_ZI(tz_name)).date()
+            monday = today_local - _td(days=today_local.weekday())
+            return c.InsightsQuery(
+                start=monday,
+                end=today_local,
+                granularity=p.get("granularity", "week"),
+                timezone=tz_name,
+            )
+        except (KeyError, ValueError):
+            raise HTTPException(422, "Check the date range and timezone.") from None
+
+    @app.get("/v1/insights")
+    def insights(request: Request, db: DB, user: Student) -> c.SummaryResponse:
+        return build_summary(
+            db,
+            user["id"],
+            parse_query(request),
+            share_after=None,
+            suppressed=False,
+            flags={"outcomes": True, "platform": True, "direction": True, "safety": True},
+            include_protection=True,
+        )
+
+    def guardian_query(db, user, link_id, query):
         link = membership(db, user, link_id)
         if link["expires"] or link["share_after"] is None:
-            raise HTTPException(403, "Sharing is off.")
-        rows = db.execute(
-            """SELECT date(at,'-6 days','weekday 1') AS start, count(*) AS total
-                             FROM events JOIN users ON student=users.id
-                             WHERE student=? AND users.role='student' AND users.recording
-                             AND events.recording AND kind='activity' AND seq>?
-                             GROUP BY start HAVING count(*)>=5 ORDER BY start DESC""",
-            (link["student"], link["share_after"]),
+            raise HTTPException(403, "Sharing is off for this link.")
+        flags = {
+            "outcomes": link["share_outcomes"],
+            "platform": link["share_platform"],
+            "direction": link["share_direction"],
+            "safety": link["share_safety"],
+        }
+        return build_summary(
+            db,
+            link["student"],
+            query,
+            share_after=link["share_after"],
+            suppressed=True,
+            flags=flags,
+            include_protection=True,
         )
-        return [c.Week(**dict(r)) for r in rows]
+
+    @app.get("/v1/family/{link_id}/summary")
+    def summary(link_id: str, request: Request, db: DB, user: Parent) -> c.SummaryResponse:
+        if link_id == "help":
+            raise HTTPException(404, "Family link unavailable.")
+        return guardian_query(db, user, link_id, parse_query(request))
+
+    # Student-initiated help requests: the ONLY channel from student to a
+    # linked guardian. Nothing is posted automatically; the student writes
+    # and sends the text, can withdraw it, and the record is deleted after
+    # 30 days (see store retention). Distress categories never auto-post.
+
+    @app.post("/v1/family/help", status_code=201)
+    def create_help(body: c.HelpCreate, db: DB, user: Student) -> c.HelpRequest:
+        link = membership(db, user, body.link_id)
+        if link["expires"] or not user["recording"]:
+            raise HTTPException(403, "Link the accounts and enable recording first.")
+        hid = str(uuid4())
+        at = stamp()
+        db.execute(
+            "INSERT INTO help_requests(id,student,link,text,created_at) VALUES(?,?,?,?,?)",
+            (hid, user["id"], body.link_id, body.text.strip(), at),
+        )
+        return c.HelpRequest(
+            id=hid, link_id=body.link_id, text=body.text.strip(), at=at, status="open"
+        )
+
+    @app.get("/v1/family/help")
+    def list_help(db: DB, user: User) -> list[c.HelpRequest]:
+        col = "student" if user["role"] == "student" else "parent"
+        rows = db.execute(
+            f"""SELECT help_requests.id AS id, help_requests.link AS link_id,
+                       help_requests.text AS text, help_requests.created_at AS at,
+                       help_requests.status AS status
+                FROM help_requests JOIN links ON links.id=help_requests.link
+                WHERE links.{col}=? ORDER BY help_requests.created_at DESC""",
+            (user["id"],),
+        ).fetchall()
+        return [c.HelpRequest(**dict(r)) for r in rows]
+
+    @app.post("/v1/family/help/withdraw", status_code=204)
+    def withdraw_help(body: c.HelpWithdraw, db: DB, user: Student):
+        link = membership(db, user, body.link_id)
+        db.execute(
+            "UPDATE help_requests SET status='withdrawn' WHERE student=? AND link=?",
+            (user["id"], link["id"]),
+        )
+
+    # Manual purge / account-level deletion of retained event records.
+    # Deletes the student's own event rows (activity, connection, consent);
+    # help requests are deleted immediately as well. Returns the count.
+
+    @app.delete("/v1/events/bulk")
+    def purge_events(db: DB, user: Student) -> c.EventDeletion:
+        deleted = db.execute(
+            "DELETE FROM events WHERE student=?", (user["id"],)
+        ).rowcount
+        db.execute("DELETE FROM help_requests WHERE student=?", (user["id"],))
+        return c.EventDeletion(deleted=deleted, retention_days=RETENTION_DAYS)
+
+    def record_analysis(db, user, result, direction):
+        """Server-side consented-event recording for a completed check.
+
+        Called only after a successful analysis. Recording is off by
+        default; when off nothing is written. The event carries ONLY the
+        allowlisted platform, direction, outcome and safety category —
+        never the checked text.
+        """
+        user_row = db.execute(
+            "SELECT recording FROM users WHERE id=?", (user["id"],)
+        ).fetchone()
+        if not user_row or not user_row["recording"]:
+            return
+        unsafe = result.category not in ("safe", "uncertain")
+        if direction == "incoming":
+            outcome = "unknown" if unsafe else "unknown"
+        elif unsafe:
+            outcome = "draft_flagged"
+        else:
+            outcome = "unknown"
+        append(
+            db,
+            dict(user, recording=user_row["recording"]),
+            "activity",
+            platform="manual",
+            direction=direction,
+            category=result.category,
+            outcome=outcome,
+        )
+
+    return app
 
     return app
 

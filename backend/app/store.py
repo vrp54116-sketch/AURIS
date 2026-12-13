@@ -70,4 +70,10 @@ class Store:
             now = stamp()
             for table in ("sessions", "links", "invites"):
                 db.execute(f"DELETE FROM {table} WHERE expires<=?", (now,))
+            # Retention (Stage 09): event-level records are kept 30 days.
+            # Aggregates are computed from retained events only, so older
+            # periods become empty as records age out. Documented in UI/docs.
+            cutoff = stamp(-30 * 86400)
+            db.execute("DELETE FROM events WHERE at<?", (cutoff,))
+            db.execute("DELETE FROM help_requests WHERE created_at<?", (cutoff,))
             yield db

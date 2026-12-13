@@ -1,4 +1,4 @@
-# AURIS Mac Hub · Stages 04–05
+# AURIS Mac Hub · Stages 04–09
 
 From the workspace root use Python 3.10+ with SQLite and OpenSSL scrypt.
 For first setup run `python3 -m venv backend/.venv` and
@@ -41,13 +41,25 @@ Only the static health response is also available at /health.
 | PUT /grade, /consent | Student only. Recording defaults off. Disabling clears all sharing permissions. |
 | POST /invite, /claim | Parent creates a replacement one-time code valid ten minutes. Student redeems it for a pending link valid another ten minutes. |
 | GET /family, POST /family/{id}/confirm, DELETE /family/{id} | Members only. Each confirms the other's username independently. Either can cancel or revoke. The ID identifies a link, never a requested user. |
-| PUT /family/{id}/sharing | Linked student opts in per parent. Only new activity after enabling is eligible. |
-| POST /events, GET /events | Recording consent required for student writes. Optional UUIDv4 Idempotency-Key header identifies retries. Reads return that student's latest 100 records. |
-| GET /family/{id}/summary | Linked parent only, while sharing and recording remain enabled. Monday UTC weekly counts of activity only, minimum five. No breakdowns, consent events, connection changes, text or help details. |
+| PUT /family/{id}/sharing | Linked student opts in per parent, with optional breakdown flags (`outcomes`, `platform`, `direction`, `safety`). Only new activity after enabling is eligible (`share_after`). Student-only. |
+| POST /events, GET /events | Recording consent required for student writes (403 when off). Optional UUIDv4 Idempotency-Key header identifies retries; same key + different payload → 409. Reads return that student's latest 100 records. Events carry `category`/`outcome` (legacy `result` canonicalised); text/recipient/url fields rejected (422). |
+| GET /insights | Student only. `?start&end&granularity=day\|week&timezone` (defaults: current Monday week, UTC). Unsuppressed own totals + protection status. |
+| GET /family/{id}/summary | Linked parent only, while sharing and recording remain enabled. Same query shape; `share_after`-scoped, bucket + cell suppression below 5, only student-chosen breakdowns; guardian safety = insult/exclusion/harassment/threat only. No text, recipients, URLs, screenshots or help details beyond student-sent requests. Query params elsewhere are rejected; duplicate params → 400. Bare URL defaults to current Monday week. |
+| POST/GET /family/help, POST /family/help/withdraw | Student-initiated short help note to one linked guardian (≤280 chars). Guardian reads own-link open requests; only the student withdraws. Distress never auto-posts. |
+| DELETE /events/bulk | Student purges own events + help requests; returns `{deleted, retention_days}`. |
+
+Bridge: `POST /v1/bridge/event` (signed, text-free choice events from the
+extension; recorded only when the paired student's recording is on),
+`POST /v1/bridge/check` and `POST /v1/analyze` also record consented
+aggregate events server-side. `GET /v1/bridge/history` shared-fields text
+reflects the Stage 09 aggregate/bottom-line policy.
 
 The Hub assigns random event IDs, sequence and time. Events cannot be
-updated. Account deletion removes them. Automatic retention is still a
-Stage 09 decision. Client events are self-reported, never proof of sending.
+updated. Account deletion removes them. Retention: events and help
+requests older than 30 days are deleted on transaction; aggregates are
+computed only from retained events, so older periods show no data.
+Client events are self-reported; `confirmed_sent` is the student's own
+confirmed choice, never proof of delivery.
 ## Local message checks
 
 Hub launch asynchronously probes 127.0.0.1:11434, starts an installed
@@ -65,8 +77,7 @@ Sign in as a student and open Rewrite. GET /v1/model and POST /v1/model/retry
 POST /v1/analyze with text (1–320 characters), direction (incoming or
 outgoing), and consent true. One chat generation per check, 15 s deadline,
 no automatic replay. An edit cancels the request. Another student gets
-429 while busy. No analysis or suggestion is written to SQLite. Activity
-recording and family sharing do not grant permission to check messages.
+429 while busy. Checked **text/suggestion is never written to SQLite**; when recording is on, only the allowlisted aggregate event (platform, direction, category, outcome) is recorded. Activity recording and family sharing do not grant permission to check messages.
 
 See [measurements, limitations and test commands](../docs/MODEL_EVALUATION.md).
 

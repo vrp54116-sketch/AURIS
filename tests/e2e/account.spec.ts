@@ -37,13 +37,17 @@ test('local accounts, family agreement and session boundaries', async ({ page, b
   await expect(page.getByText(/Waiting for the other/)).toBeVisible();
   await click(parent, 'Refresh family');
   await click(parent, 'Confirm link');
-  await expect(parent.getByText(/Weekly sharing off/)).toBeVisible();
+  await expect(parent.getByText(/Sharing off/)).toBeVisible();
   await click(page, 'Refresh family');
-  await click(page, 'Share weekly totals');
-  await expect(page.getByText(/Weekly sharing on/)).toBeVisible();
+  await click(page, 'Share chosen totals');
+  await expect(page.getByText(/Sharing on/)).toBeVisible();
   await click(parent, 'Refresh family');
-  await click(parent, 'View weekly totals');
-  await expect(parent.getByText(/No eligible weeks/)).toBeVisible();
+  // Family Space (guardian aggregates) lives at #parent/family, distinct
+  // from Manage family (#parent/link, FamilyPanel only).
+  await parent.goto('/#parent/family');
+  await expect(parent.getByText(/No recorded events in this period yet/)).toBeVisible({
+    timeout: 15000,
+  });
   await click(page, 'Revoke link');
   await expect(page.getByText('No family links yet.')).toBeVisible();
   await click(parent, 'Refresh family');

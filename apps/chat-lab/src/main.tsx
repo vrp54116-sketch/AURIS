@@ -39,6 +39,12 @@ function Lab() {
           <small>You · local preview</small>
           <p>{local || 'Can we finish our poster today?'}</p>
         </article>
+        <p>
+          <small>
+            Synthetic test environment — fictional messages only. Nothing here is delivered to
+            anyone.
+          </small>
+        </p>
         <label htmlFor="draft">Your draft</label>
         <textarea
           id="draft"

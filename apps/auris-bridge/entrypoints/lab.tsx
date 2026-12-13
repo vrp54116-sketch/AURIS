@@ -289,6 +289,33 @@ export default defineUnlistedScript(() => {
                     </strong>
                   </p>
                   <p>{result.explanation}</p>
+                  {!received &&
+                    result.category !== 'safe' &&
+                    result.category !== 'uncertain' &&
+                    action('I will send as written', () => {
+                      port.postMessage({
+                        type: 'event',
+                        n: revision,
+                        outcome: 'confirmed_sent',
+                        direction: 'outgoing',
+                        category: result!.category,
+                      });
+                      message = 'Noted. This choice is counted only if recording is on.';
+                      render();
+                    })}
+                  {!received &&
+                    result.alternative &&
+                    action('I will not send this', () => {
+                      port.postMessage({
+                        type: 'event',
+                        n: revision,
+                        outcome: 'suggestion_dismissed',
+                        direction: 'outgoing',
+                        category: result!.category,
+                      });
+                      message = 'Dismissed. You can keep editing your draft.';
+                      render();
+                    })}
                   {result.action === 'seek_support' && (
                     <p>
                       Talk to a trusted adult. Use the service’s report option if needed. For
@@ -313,7 +340,16 @@ export default defineUnlistedScript(() => {
                   {!received && result.alternative && (
                     <>
                       <blockquote dir="auto">{result.alternative}</blockquote>
-                      {action('Use suggestion', replace)}
+                      {action('Use suggestion', () => {
+                        replace();
+                        port.postMessage({
+                          type: 'event',
+                          n: revision,
+                          outcome: 'suggestion_accepted',
+                          direction: 'outgoing',
+                          category: result!.category,
+                        });
+                      })}
                     </>
                   )}
                 </>

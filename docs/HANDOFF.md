@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, and Stage 08 onboarding/Connections gates passed. See limitations below.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, Stage 08 onboarding/Connections, and Stage 09 Insights/Family Space gates passed (Playwright matrix result recorded in the Stage 09 section below). See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,17 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 09 · 2026-12-13
+
+AI-assisted implementation of student Insights and guardian Family Space from real consented backend events. See [evidence](evidence/stage09.md).
+
+- **Real events, no text:** Migration `006.sql` completes the scaffold: event `category`/`outcome`, per-link `share_outcomes/share_platform/share_direction/share_safety`, `help_requests`, `bridges.event_seq`. Server records consented aggregates in `/v1/analyze` and signed `/v1/bridge/check`; extension choices (`suggestion_accepted` on Use suggestion, `suggestion_dismissed`, student-confirmed `confirmed_sent`) post signed text-free events to `/v1/bridge/event`. Consent is enforced server-side at ingestion on every path; message text never reaches SQLite/logs (asserted in tests). Idempotent replay compares the full canonical event including `category`/`outcome` (409 on key conflict).
+- **Summaries:** `GET /v1/insights` (student, unsuppressed) and `GET /v1/family/{link_id}/summary` (linked guardian only, `share_after`-scoped) share `build_summary()`: local-timezone day/Monday-week buckets, explicit denominator, 30-day retention note, protection status (active/paused/unknown/incompatible/never_seen with last seen + last change + uncertainty). Guardian buckets **and** breakdown cells suppress below 5 (complementary suppression — a small cell is never exposed by subtraction); guardian safety allows only insult/exclusion/harassment/threat (never `distress`/`safe`/`uncertain`). Query params allowed only on these GETs; duplicates rejected.
+- **Sharing/help/delete:** Student-only per-link granular sharing (`PUT /v1/family/{id}/sharing`); turning recording off clears sharing. Help requests are student-initiated only (`POST/GET /v1/family/help`, student-only withdraw, 30-day retention); distress never auto-posts. `DELETE /v1/events/bulk` purges the student's events + help requests. Retention deletes events/help older than 30 days on transaction.
+- **Frontend:** `Insights.tsx` student Insights + guardian Family Space (GlassDateReel, glass tabs, restrained chart, 5 s polling, offline/stale/reconnect states, no-data empty state); per-link sharing toggles + help composer in `Account.tsx`; consent/delete explanations; Chat Lab labelled synthetic.
+- **Verification (observed):** `pnpm test:backend` **36 passed** (9 new Stage 09 tests in `backend/tests/test_insights.py`: consent-at-ingestion, idempotency/conflict, text rejection, student+guardian aggregates, two-student isolation, stranger 404, role bypass 403, suppression + flag gating, revoked link/recording, Asia/Kolkata midnight + Monday-week boundary, bad query/duplicate params, help-only-student, purge/retention, analyze-without-text marker absence); `pnpm test:lab` **PASSED** after fixing the harness to follow the real desired-lab product flow (the earlier grant was correctly cleared by beat-sync when `desired_lab` was false — harness bug, documented in evidence); `pnpm test:bridge` PASSED earlier this stage; `pnpm test:stage09` **PASSED** (real extension → live-model checks → student `chat_lab` counts `draft_flagged:1, suggestion_accepted:4, unknown:1` → guardian publishable bucket, negative paths 401/403/404/422, help send/withdraw, revoke 404) with labelled synthetic screenshots in `docs/evidence/stage09/`; `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` PASSED 2026-12-13. Playwright matrix (`pnpm exec playwright test`) **10 passed, 1 skipped** (`AURIS_TEST_MODEL`-gated manual-Qwen test) after fixing `account.spec.ts` to navigate the parent to `#parent/family` (Family Space) rather than `#parent/link` (Manage family) and hardening `GuardianSpace` to refetch links on visibility change.
+- **Remaining:** Discord/other sites unsupported; `confirmed_sent` is the student's confirmed choice, not delivery proof. Next technical stage is 10. Competition status unchanged (`PENDING ORGANISER CLARIFICATION`).
 
 ## Stage 08 · 2026-12-12
 

@@ -42,7 +42,11 @@ export async function sign(secret: string, data: string) {
   return hex(await crypto.subtle.sign('HMAC', key, bytes(data)));
 }
 
-export async function post(path: 'claim' | 'beat' | 'check', data: object, signal?: AbortSignal) {
+export async function post(
+  path: 'claim' | 'beat' | 'check' | 'event',
+  data: object,
+  signal?: AbortSignal,
+) {
   const res = await fetch('http://127.0.0.1:48731/v1/bridge/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
