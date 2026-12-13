@@ -1,5 +1,14 @@
 # Tasks
 
+## Stage 14 · 13 December 2026 · Reproducible Release Packaging & Verification (PARTIAL — Android Device Runtime Unverified)
+
+- [x] Pin `backend/requirements-sidecar.txt`, eliminate hardcoded temp paths and FAT32 `._*` migration artifacts in `scripts/build-sidecar.mjs`, fix `hub.rs` LaunchAgent target (`Contents/MacOS/auris-app`), and add JNI `-keep` rules in `apps/auris-app/src-tauri/gen/android/app/proguard-rules.pro`.
+- [x] Build & verify Chrome MV3 extension before Mac packaging (`wxt zip` + `scripts/bundle-bridge.mjs` -> `releases/AURIS-Bridge.zip` + `releases/AURIS-Bridge/`, `manifest.json` at root, `storage`/`alarms` permissions, strict self-CSP, zero remote scripts/maps/fixtures, real Playwright Chromium unpacked load verified, byte-for-byte parity with `AURIS.app` embedded resource).
+- [x] Build pinned `aarch64-apple-darwin` Hub sidecar (`pnpm sidecar`) and unsigned/ad-hoc macOS `arm64` DMG via `CI=true tauri build --bundles dmg --target aarch64-apple-darwin` (`releases/AURIS-macOS-arm64.dmg`); verify DMG mount, clean install outside repo, clean launch auto-starting Hub + Ollama + `auris-qwen` (`POST /v1/analyze` live inference), and onboarding/ZIP download parity.
+- [x] Build `arm64-v8a` Android release APK via `tauri android build --apk --target aarch64 --split-per-abi` (APFS stage avoiding FAT32 `._*`), align (`zipalign`), sign with external local test keystore (`~/.android/debug.keystore`), and verify `apksigner`, `aapt2` (`usesCleartextTraffic=false`, `adjustResize`, `ACTION_SEND`), and `dexdump` (`AurisBridge`, `AurisSharedText`) (`releases/AURIS-Android-arm64.apk`).
+- [x] Produce `releases/SETUP.md`, `releases/THIRD_PARTY_NOTICES.md`, `releases/release-manifest.json`, `releases/SHA256SUMS` (`shasum -a 256 -c SHA256SUMS` passed), and reproducible `scripts/release.mjs` (`pnpm release`).
+- [ ] Verify `releases/AURIS-Android-arm64.apk` runtime on an actual `arm64-v8a` Android device or labelled emulator (0 devices attached; compile/manifest/dex/signature verified only), complete interactive native macOS `WKWebView` UI inspection, and resolve open Stage 11/12/13 gates before competition/distribution sign-off.
+
 ## Stage 13 · 13 December 2026 · Visual QA, Responsive, Performance & Accessibility Pass (PENDING TEAM LIGHT/DARK APPROVAL)
 
 - [x] Verify verbatim upstream component parity (`diff -rq -x '._*' references/liquid-glass/src/components/liquid-glass packages/ui/src/components/liquid-glass` = 0 diffs) and production CSS token parity (`--ease-drawer`/`--ease-css` preserved in `:root`; `tokens-comparison.json`: 0 diffs in light & dark).
