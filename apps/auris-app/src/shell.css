@@ -13,7 +13,6 @@
     radial-gradient(1100px 620px at 82% -8%, var(--sig-atmosphere), transparent 62%),
     radial-gradient(900px 700px at -12% 108%, var(--sig-atmosphere), transparent 60%),
     linear-gradient(180deg, var(--sig-canvas), var(--background) 42%);
-  background-attachment: fixed;
 }
 body {
   background: var(--sig-canvas, var(--background));
@@ -23,7 +22,6 @@ body {
     radial-gradient(1100px 620px at 82% -8%, var(--sig-atmosphere), transparent 62%),
     radial-gradient(900px 700px at -12% 108%, color-mix(in srgb, var(--sig-midnight) 55%, transparent), transparent 62%),
     linear-gradient(180deg, var(--sig-midnight), var(--sig-canvas) 46%);
-  background-attachment: fixed;
 }
 .auris header,
 .actions,
