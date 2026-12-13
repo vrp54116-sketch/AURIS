@@ -304,10 +304,14 @@ if (!skipTests) {
       if (msg.type() === 'error') errors.push(msg.text());
     });
     await page.goto(`chrome-extension://${extId}/popup.html`);
-    await page.waitForSelector('h1');
-    const heading = await page.textContent('h1');
-    if (!heading || !heading.includes('AURIS Bridge')) {
-      fail(`Unexpected extension popup heading: ${heading}`);
+    await page.waitForFunction(() => {
+      const h = document.querySelector('h1');
+      return h && h.textContent && !h.textContent.includes('Checking');
+    });
+    const heading = (await page.textContent('h1'))?.trim();
+    const title = await page.title();
+    if (title !== 'AURIS Bridge' || heading !== 'Disconnected') {
+      fail(`Unexpected extension popup state: title='${title}' heading='${heading}'`);
     }
     if (remoteReqs.length > 0) {
       fail(`Extension popup issued non-loopback network requests: ${remoteReqs.join(', ')}`);
@@ -316,7 +320,7 @@ if (!skipTests) {
       fail(`Extension popup reported console/page errors: ${errors.join('; ')}`);
     }
     extensionLoadVerified = true;
-    console.log(`OK unpacked extension loaded (id=${extId}, popup='${heading.trim()}')`);
+    console.log(`OK unpacked extension loaded (id=${extId}, title='${title}', heading='${heading}')`);
   } finally {
     await ctx.close();
     rmSync(userDataDir, { recursive: true, force: true });
