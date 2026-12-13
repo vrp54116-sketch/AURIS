@@ -273,7 +273,10 @@ if (!skipTests) {
   const userDataDir = path.join(os.tmpdir(), `auris-ext-smoke-${Date.now()}`);
   mkdirSync(userDataDir, { recursive: true });
   const ctx = await chromium.launchPersistentContext(userDataDir, {
+    channel: 'chromium',
     headless: true,
+    chromiumSandbox: true,
+    ignoreDefaultArgs: ['--disable-extensions'],
     args: [
       `--disable-extensions-except=${releaseBridgeDir}`,
       `--load-extension=${releaseBridgeDir}`,
