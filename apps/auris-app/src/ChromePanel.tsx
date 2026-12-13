@@ -8,11 +8,11 @@ import type {
   ChromeDetection,
 } from '@auris/contracts';
 import {
+  AurisSwitch,
   GlassActionButton,
   GlassButton,
   GlassCard,
   GlassSlideToConfirm,
-  Switch,
   toast,
 } from '@auris/ui';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -139,6 +139,7 @@ export function ChromePanel({
 
   const [archiveManifest, setArchiveManifest] = useState<BridgeArchiveManifest>();
   const [archiveError, setArchiveError] = useState('');
+  const [zipBusy, setZipBusy] = useState(false);
   const [savedZip, setSavedZip] = useState<SaveZipResult>();
   const [extractedInfo, setExtractedInfo] = useState<ExtractZipResult>();
   const [extractBusy, setExtractBusy] = useState(false);
@@ -261,6 +262,8 @@ export function ChromePanel({
   }, [invite]);
 
   async function handleDownloadZip() {
+    if (zipBusy) return;
+    setZipBusy(true);
     setArchiveError('');
     try {
       if (native) {
@@ -301,7 +304,9 @@ export function ChromePanel({
       setArchiveManifest(undefined);
       setSavedZip(undefined);
       setArchiveError(msg);
-      throw new Error(msg);
+      toast.error(msg);
+    } finally {
+      setZipBusy(false);
     }
   }
 
@@ -584,19 +589,16 @@ export function ChromePanel({
             )}
 
             <div className="actions">
-              <GlassActionButton
+              <GlassButton
                 size="lg"
                 material="tinted"
-                className="max-w-full bg-neutral-900 text-white transition-colors duration-300 data-[state=success]:bg-[#007044] data-[state=success]:text-white dark:bg-white dark:text-neutral-900 dark:data-[state=success]:bg-[#4fd6a0] dark:data-[state=success]:text-neutral-950"
+                disabled={zipBusy}
+                className="max-w-full bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
                 icon={<HugeiconsIcon icon={Download01Icon} />}
-                pendingLabel="Verifying ZIP…"
-                successLabel="ZIP saved"
-                errorLabel="ZIP unavailable"
-                resetAfter={2500}
-                onAction={handleDownloadZip}
+                onClick={() => void handleDownloadZip()}
               >
-                Download extension ZIP
-              </GlassActionButton>
+                {zipBusy ? 'Verifying ZIP…' : 'Download extension ZIP'}
+              </GlassButton>
 
               <button
                 type="button"
@@ -672,7 +674,7 @@ export function ChromePanel({
                   <GlassActionButton
                     size="lg"
                     material="tinted"
-                    className="bg-neutral-900 text-white transition-colors duration-300 data-[state=success]:bg-[#007044] data-[state=success]:text-white dark:bg-white dark:text-neutral-900 dark:data-[state=success]:bg-[#4fd6a0] dark:data-[state=success]:text-neutral-950"
+                    className="max-w-full bg-neutral-900 text-white transition-colors duration-300 data-[state=success]:bg-[#007044] data-[state=success]:text-white dark:bg-white dark:text-neutral-900 dark:data-[state=success]:bg-[#4fd6a0] dark:data-[state=success]:text-neutral-950"
                     disabled={busy || !devices}
                     pendingLabel="Creating code…"
                     successLabel="Code ready"
@@ -680,9 +682,7 @@ export function ChromePanel({
                     resetAfter={2500}
                     onAction={() => change('code')}
                   >
-                    {devices?.some((d) => d.state === 'pending')
-                      ? 'Replace code'
-                      : 'Connect extension'}
+                    Connect extension
                   </GlassActionButton>
                 </div>
 
@@ -809,7 +809,7 @@ export function ChromePanel({
                           </strong>
                         </p>
                       </div>
-                      <Switch
+                      <AurisSwitch
                         size="lg"
                         label="Desired: Chat Lab"
                         checked={d.desired_lab}

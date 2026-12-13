@@ -11,6 +11,7 @@
     "test:stage09": "pnpm build && node tests/stage09.mjs",
     "test:stage10": "pnpm build && node tests/stage10.mjs",
     "test:stage11": "node tests/stage11.mjs",
+    "test:stage13": "pnpm build && node tests/stage13.mjs",
     "sidecar": "node scripts/build-sidecar.mjs",
     "dev": "pnpm bridge:zip && pnpm --filter @auris/app run dev",
     "build": "pnpm bridge:zip && pnpm -r --if-present run build",

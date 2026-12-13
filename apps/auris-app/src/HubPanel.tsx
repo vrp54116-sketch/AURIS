@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import {
   GlassActionButton,
+  GlassButton,
   GlassDialog,
+  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
+  GlassDialogFooter,
   GlassDialogTitle,
   GlassSlideToConfirm,
 } from '@auris/ui';
@@ -183,40 +186,52 @@ export function HubPanel() {
   const running = status?.running ?? false;
 
   return (
-    <div>
+    <>
       <article aria-live="polite">
         <h2>Mac Hub</h2>
-        <dl>
-          <dt>Status</dt>
-          <dd>{running ? 'Running' : 'Stopped'}{status?.pid ? ` (process ${status.pid})` : ''}</dd>
-          <dt>Loopback</dt>
-          <dd>127.0.0.1:{status?.port ?? 48731}</dd>
-          <dt>Bundled backend</dt>
-          <dd>{status?.sidecarPath ?? 'Sidecar not found — run `pnpm sidecar` and rebuild.'}</dd>
-          <dt>Ollama</dt>
-          <dd>
-            {probe?.found
-              ? `${humanState(probe.state)}${probe.version ? ` · ${probe.version}` : ''}`
-              : 'Not installed (AURIS never downloads it)'}
-          </dd>
-          <dt>Model auris-qwen</dt>
-          <dd>{status ? humanState(status.modelStatus) : '…'}</dd>
-          <dt>Phone connection (opted-in LAN)</dt>
-          <dd>
-            {lan?.enabled
-              ? `On — ${lan.host}:${lan.port} (same network only)`
-              : 'Off'}
-          </dd>
+        <dl className="auris-support-list">
+          <div>
+            <dt>Status</dt>
+            <dd>{running ? 'Running' : 'Stopped'}{status?.pid ? ` (process ${status.pid})` : ''}</dd>
+          </div>
+          <div>
+            <dt>Loopback</dt>
+            <dd>127.0.0.1:{status?.port ?? 48731}</dd>
+          </div>
+          <div>
+            <dt>Bundled backend</dt>
+            <dd className="auris-mono">{status?.sidecarPath ?? 'Sidecar not found — run `pnpm sidecar` and rebuild.'}</dd>
+          </div>
+          <div>
+            <dt>Ollama</dt>
+            <dd>
+              {probe?.found
+                ? `${humanState(probe.state)}${probe.version ? ` · ${probe.version}` : ''}`
+                : 'Not installed (AURIS never downloads it)'}
+            </dd>
+          </div>
+          <div>
+            <dt>Model auris-qwen</dt>
+            <dd>{status ? humanState(status.modelStatus) : '…'}</dd>
+          </div>
+          <div>
+            <dt>Phone connection (opted-in LAN)</dt>
+            <dd>
+              {lan?.enabled
+                ? `On — ${lan.host}:${lan.port} (same network only)`
+                : 'Off'}
+            </dd>
+          </div>
           {lan?.fingerprint && (
-            <>
+            <div>
               <dt>Phone pin fingerprint</dt>
-              <dd style={{ wordBreak: 'break-all' }}>{lan.fingerprint}</dd>
-            </>
+              <dd className="auris-mono">{lan.fingerprint}</dd>
+            </div>
           )}
         </dl>
         {probe?.detail && <p>{probe.detail}</p>}
         {error && (
-          <p role="alert" style={{ color: 'var(--danger, #b3261e)' }}>
+          <p role="alert" className="auris-alert">
             {error}
           </p>
         )}
@@ -224,10 +239,12 @@ export function HubPanel() {
 
       <article>
         <h2>Controls</h2>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="actions">
           {!running ? (
             <GlassActionButton
               size="lg"
+              material="tinted"
+              className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
               pendingLabel="Starting…"
               successLabel="Hub running"
               errorLabel="Try again"
@@ -241,6 +258,8 @@ export function HubPanel() {
           ) : (
             <GlassActionButton
               size="lg"
+              material="tinted"
+              className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
               pendingLabel="Stopping…"
               successLabel="Hub stopped"
               errorLabel="Try again"
@@ -253,30 +272,21 @@ export function HubPanel() {
             </GlassActionButton>
           )}
           {probe?.found && !probe.running && (
-            <GlassActionButton
+            <GlassButton
               size="lg"
-              pendingLabel="Starting Ollama…"
-              successLabel="Ollama running"
-              errorLabel="Try again"
-              onAction={async () => {
-                await invoke('hub_start_ollama');
-                await refresh();
-              }}
+              disabled={busy}
+              onClick={() => void act(() => invoke('hub_start_ollama'))}
             >
               Start Ollama
-            </GlassActionButton>
+            </GlassButton>
           )}
-          <GlassActionButton
+          <GlassButton
             size="lg"
-            pendingLabel="Checking…"
-            successLabel="Checked"
-            errorLabel="Retry"
-            onAction={async () => {
-              await refresh();
-            }}
+            disabled={busy}
+            onClick={() => void act(() => refresh())}
           >
             Refresh status
-          </GlassActionButton>
+          </GlassButton>
         </div>
         <p>
           AURIS starts Ollama only if you installed it yourself, and warms up{' '}
@@ -289,20 +299,24 @@ export function HubPanel() {
         <h2>Start at login</h2>
         <p>{loginItem?.detail ?? '…'}</p>
         {loginItem?.enabled ? (
-          <GlassSlideToConfirm
-            pendingLabel="Removing…"
-            successLabel="Removed"
-            onConfirm={async () => {
-              await act(async () => {
-                setLoginItem(await invoke<LoginItem>('hub_set_login_item', { enabled: false }));
-              });
-            }}
-          >
-            Remove start-at-login
-          </GlassSlideToConfirm>
+          <div className="auris-story-slide">
+            <GlassSlideToConfirm
+              size="md"
+              pendingLabel="Removing…"
+              successLabel="Removed"
+              errorLabel="Try again"
+              onConfirm={async () => {
+                await act(async () => {
+                  setLoginItem(await invoke<LoginItem>('hub_set_login_item', { enabled: false }));
+                });
+              }}
+            >
+              Remove start-at-login
+            </GlassSlideToConfirm>
+          </div>
         ) : (
           <>
-            <button className="min-h-11" disabled={busy} onClick={() => setConfirmLogin(true)}>
+            <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmLogin(true)}>
               Start AURIS Hub at login…
             </button>
             <GlassDialog open={confirmLogin} onOpenChange={setConfirmLogin}>
@@ -314,22 +328,20 @@ export function HubPanel() {
                   administrator rights, nothing hidden. You can remove it here
                   any time.
                 </GlassDialogDescription>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="min-h-11"
-                    onClick={async () => {
+                <GlassDialogFooter>
+                  <GlassDialogClose>Not now</GlassDialogClose>
+                  <GlassDialogClose
+                    variant="solid"
+                    onClick={() => {
                       setConfirmLogin(false);
-                      await act(async () => {
+                      void act(async () => {
                         setLoginItem(await invoke<LoginItem>('hub_set_login_item', { enabled: true }));
                       });
                     }}
                   >
-                    Yes, start at login
-                  </button>
-                  <button className="min-h-11" onClick={() => setConfirmLogin(false)}>
-                    Not now
-                  </button>
-                </div>
+                    Start at login
+                  </GlassDialogClose>
+                </GlassDialogFooter>
               </GlassDialogContent>
             </GlassDialog>
           </>
@@ -343,10 +355,11 @@ export function HubPanel() {
           There is no remote/internet access. Ollama itself never leaves this
           Mac.
         </p>
-        <label>
-          This Mac&rsquo;s LAN address{' '}
+        <div className="field">
+          <label htmlFor="auris-lan-addr">This Mac’s LAN address</label>
           <select
-            className="min-h-11"
+            id="auris-lan-addr"
+            className="auris-select"
             value={lanAddr}
             onChange={(e) => setLanAddr(e.target.value)}
             aria-label="LAN address"
@@ -358,32 +371,37 @@ export function HubPanel() {
             ))}
             {!lan?.addresses?.length && <option value="">No private address found</option>}
           </select>
-        </label>{' '}
+        </div>
         {lan?.enabled ? (
-          <GlassSlideToConfirm
-            pendingLabel="Turning off…"
-            successLabel="Off"
-            onConfirm={async () => {
-              await act(async () => {
-                await invoke('hub_set_lan_enabled', { enabled: false });
-              });
-            }}
-          >
-            Remove start-at-login
-          </GlassSlideToConfirm>
+          <div className="auris-story-slide">
+            <GlassSlideToConfirm
+              size="md"
+              pendingLabel="Turning off…"
+              successLabel="Off"
+              errorLabel="Try again"
+              fillClassName="bg-[#b4234a] text-white"
+              onConfirm={async () => {
+                await act(async () => {
+                  await invoke('hub_set_lan_enabled', { enabled: false });
+                });
+              }}
+            >
+              Slide to turn phone off
+            </GlassSlideToConfirm>
+          </div>
         ) : (
-          <GlassActionButton
-            size="lg"
-            pendingLabel="Turning on…"
-            successLabel="Phone connection on"
-            errorLabel="Try again"
-            onAction={async () => {
-              await invoke('hub_set_lan_enabled', { enabled: true, addr: lanAddr || undefined });
-              await refreshLan();
-            }}
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              void act(async () => {
+                await invoke('hub_set_lan_enabled', { enabled: true, addr: lanAddr || undefined });
+              })
+            }
           >
             Turn phone connection on
-          </GlassActionButton>
+          </button>
         )}
 
         {lan?.enabled && (
@@ -395,30 +413,29 @@ export function HubPanel() {
               confirm. Codes expire in {pair?.expiresInSeconds ?? 300} seconds and
               work once.
             </p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <GlassActionButton
-                size="lg"
-                pendingLabel="Preparing…"
-                successLabel="Code ready"
-                errorLabel="Try again"
-                onAction={startPairing}
+            <div className="actions">
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={() => void startPairing()}
               >
                 Prepare pairing code
-              </GlassActionButton>
+              </button>
             </div>
             {pair && (
-              <div aria-live="polite">
+              <div aria-live="polite" className="auris-status-box">
                 <p>
                   <strong>Pairing code:</strong>{' '}
-                  <code style={{ wordBreak: 'break-all' }}>{pair.challenge}</code>
+                  <code className="auris-mono">{pair.challenge}</code>
                 </p>
                 <p>
                   <strong>QR payload:</strong>{' '}
-                  <code style={{ wordBreak: 'break-all' }}>{pair.qrPayload}</code>
+                  <code className="auris-mono">{pair.qrPayload}</code>
                 </p>
                 <p>
                   <strong>Pin fingerprint:</strong>{' '}
-                  <code style={{ wordBreak: 'break-all' }}>{pair.fingerprint}</code>
+                  <code className="auris-mono">{pair.fingerprint}</code>
                 </p>
                 <p>
                   Phone: connect to <code>{pair.host}:{pair.port}</code>, enter the
@@ -440,20 +457,20 @@ export function HubPanel() {
               </p>
             )}
             {pending?.pending?.username && !pending.pending.confirmed && (
-              <GlassActionButton
-                size="lg"
-                pendingLabel="Confirming…"
-                successLabel="Phone paired"
-                errorLabel="Try again"
-                onAction={async () => {
-                  await invoke('hub_lan_pair_confirm');
-                  if (pairPoll.current) window.clearInterval(pairPoll.current);
-                  setPair(null);
-                  await refreshLan();
-                }}
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  void act(async () => {
+                    await invoke('hub_lan_pair_confirm');
+                    if (pairPoll.current) window.clearInterval(pairPoll.current);
+                    setPair(null);
+                  })
+                }
               >
                 Confirm {pending.pending.username}
-              </GlassActionButton>
+              </button>
             )}
           </>
         )}
@@ -462,30 +479,36 @@ export function HubPanel() {
         {devices.length === 0 ? (
           <p>No phones paired yet.</p>
         ) : (
-          <ul>
+          <ul className="auris-history-list">
             {devices.map((d) => (
               <li key={d.id}>
-                {d.username} ({d.kind}) · paired {d.created_at.slice(0, 10)}
-                {d.revoked_at ? ' · revoked' : ''}{' '}
+                <span>
+                  {d.username} ({d.kind}) · paired {d.created_at.slice(0, 10)}
+                  {d.revoked_at ? ' · revoked' : ''}
+                </span>
                 {!d.revoked_at && (
-                  <GlassSlideToConfirm
-                    pendingLabel="Revoking…"
-                    successLabel="Revoked"
-                    onConfirm={async () => {
-                      await act(async () => {
-                        await invoke('hub_lan_revoke_device', { deviceId: d.id });
-                        await refreshLan();
-                      });
-                    }}
-                  >
-                    Revoke phone
-                  </GlassSlideToConfirm>
+                  <div className="auris-story-slide">
+                    <GlassSlideToConfirm
+                      size="md"
+                      pendingLabel="Revoking…"
+                      successLabel="Revoked"
+                      errorLabel="Try again"
+                      fillClassName="bg-[#b4234a] text-white"
+                      onConfirm={async () => {
+                        await act(async () => {
+                          await invoke('hub_lan_revoke_device', { deviceId: d.id });
+                        });
+                      }}
+                    >
+                      Revoke phone
+                    </GlassSlideToConfirm>
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         )}
       </article>
-    </div>
+    </>
   );
 }

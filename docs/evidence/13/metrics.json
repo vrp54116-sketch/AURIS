@@ -1,0 +1,121 @@
+{
+  "generatedAt": "2026-12-13T06:44:04.514Z",
+  "platform": {
+    "os": "darwin",
+    "arch": "arm64",
+    "browser": "Chromium (Playwright SwiftShader WebGL2)",
+    "nativeWebViewTested": false,
+    "note": "WKWebView and Android WebView runtime rendering require native hardware/device verification outside headless Chromium."
+  },
+  "verbatimUiDiffClean": true,
+  "tokenParity": {
+    "lightDiffs": [],
+    "darkDiffs": []
+  },
+  "benchmarks": {
+    "themeSweep": {
+      "toDark": {
+        "wallMs": 3927,
+        "frameCount": 128,
+        "avgFrameMs": 30.84,
+        "p95FrameMs": 66.7,
+        "maxFrameMs": 216.6,
+        "approxFps": 32.4
+      },
+      "toLight": {
+        "wallMs": 3596,
+        "frameCount": 116,
+        "avgFrameMs": 31.16,
+        "p95FrameMs": 66.6,
+        "maxFrameMs": 83.3,
+        "approxFps": 32.1
+      }
+    },
+    "onboardingMs": 1330,
+    "focusRing": {
+      "tag": "A",
+      "outlineWidth": "3px",
+      "outlineStyle": "solid"
+    },
+    "connectionAction": {
+      "ms": 278,
+      "codeRequestsSent": 1
+    },
+    "rewriteMs": 1334,
+    "storyErrorRecovered": true,
+    "storyGenerateMs": 16698
+  },
+  "leaksAndContext": {
+    "activePersistentWebGL2": 4,
+    "webgl2Created": 5,
+    "lostContexts": 1,
+    "resizeObserversCreated": 86,
+    "resizeObserversDisconnected": 84,
+    "bodySweepCanvasesRemaining": 0,
+    "idleRafCalls1s": 0,
+    "idleWebGLDraws1s": 0,
+    "newContextsAcrossSixRouteChanges": 0,
+    "maxExpectedSharedWebGL2": 4,
+    "note": "Upstream shared singletons: GlassLayer engine (1) + controls runtime (1) + gather (1) + wave-renderer (1) = <= 4 max; 0 new contexts created across route transitions."
+  },
+  "routesChecked": 40,
+  "consoleErrors": [],
+  "screenshots": [
+    "welcome-1440-light.png",
+    "welcome-1440-dark.png",
+    "signin-1440-light.png",
+    "today-320-light.png",
+    "today-390-light.png",
+    "today-768-light.png",
+    "today-1440-light.png",
+    "today-1920-light.png",
+    "today-568x320-landscape-light.png",
+    "today-844x390-landscape-light.png",
+    "today-320-dark.png",
+    "today-390-dark.png",
+    "today-768-dark.png",
+    "today-1440-dark.png",
+    "today-1920-dark.png",
+    "today-568x320-landscape-dark.png",
+    "today-844x390-landscape-dark.png",
+    "today-zoom-200.png",
+    "rewrite-1440-light.png",
+    "rewrite-390x420-ime-light.png",
+    "stories-1440-light.png",
+    "stories-320-light.png",
+    "insights-1440-light.png",
+    "insights-320-light.png",
+    "connections-1440-light.png",
+    "chrome-390-light.png",
+    "settings-1440-light.png",
+    "student-family-390-light.png",
+    "diagnostics-1440-light.png",
+    "rewrite-1440-dark.png",
+    "rewrite-390x420-ime-dark.png",
+    "stories-1440-dark.png",
+    "stories-320-dark.png",
+    "insights-1440-dark.png",
+    "insights-320-dark.png",
+    "connections-1440-dark.png",
+    "chrome-390-dark.png",
+    "settings-1440-dark.png",
+    "student-family-390-dark.png",
+    "diagnostics-1440-dark.png",
+    "rewrite-result-1440-light.png",
+    "stories-error-1440-light.png",
+    "stories-reader-1440-light.png",
+    "stories-reader-1440-dark.png",
+    "family-1440-light.png",
+    "family-1440-dark.png",
+    "family-390-light.png",
+    "family-390-dark.png",
+    "settings-390-webgl-fallback-light.png",
+    "settings-390-webgl-fallback-dark.png",
+    "chat-lab-1440-light.png",
+    "chat-lab-1440-dark.png",
+    "bridge-popup-light.png",
+    "bridge-popup-dark.png",
+    "offline-error-390-light.png",
+    "offline-error-390-dark.png"
+  ]
+}

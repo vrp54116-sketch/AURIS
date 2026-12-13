@@ -230,19 +230,22 @@ export function Account({ profile, update }: Update & { profile: Profile }) {
             >
               Cancel
             </button>
-            <GlassSlideToConfirm
-              size="lg"
-              disabled={busy || !password}
-              onConfirm={async () => {
-                await endSession(password);
-              }}
-              onConfirmError={(e) =>
-                setDeleteError(e instanceof Error ? e.message : 'Deletion failed.')
-              }
-              errorLabel="Try again"
-            >
-              Slide to delete
-            </GlassSlideToConfirm>
+            <div className="auris-story-slide">
+              <GlassSlideToConfirm
+                size="md"
+                disabled={busy || !password}
+                fillClassName="bg-[#b4234a] text-white"
+                onConfirm={async () => {
+                  await endSession(password);
+                }}
+                onConfirmError={(e) =>
+                  setDeleteError(e instanceof Error ? e.message : 'Deletion failed.')
+                }
+                errorLabel="Try again"
+              >
+                Slide to delete
+              </GlassSlideToConfirm>
+            </div>
           </div>
           {deleteError && <p role="alert">{deleteError}</p>}
         </>
@@ -440,23 +443,22 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
                       {help
                         .filter((h) => h.link_id === link.id)
                         .map((h) => (
-                          <p key={h.id}>
-                            “{h.text}” · {new Date(h.at).toLocaleString()} · {h.status}
+                          <div key={h.id} className="auris-help-row">
+                            <p>
+                              “{h.text}” · {new Date(h.at).toLocaleString()} · {h.status}
+                            </p>
                             {h.status === 'open' && (
-                              <>
-                                {' '}
-                                <button
-                                  className="secondary"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    modify('family/help/withdraw', 'POST', { link_id: link.id })
-                                  }
-                                >
-                                  Withdraw
-                                </button>
-                              </>
+                              <button
+                                className="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  modify('family/help/withdraw', 'POST', { link_id: link.id })
+                                }
+                              >
+                                Withdraw
+                              </button>
                             )}
-                          </p>
+                          </div>
                         ))}
                     </>
                   ))}

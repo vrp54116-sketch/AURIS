@@ -106,3 +106,4 @@ export {
 } from './theme/theme';
 
 export { AurisMark, AurisWordmark } from './brand/AurisBrand';
+export { AurisSwitch } from './brand/AurisSwitch';

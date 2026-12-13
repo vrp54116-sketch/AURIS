@@ -356,12 +356,21 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
                   <strong>{s.title}</strong> · {THEME_LABEL[s.theme]} ·{' '}
                   {s.completed ? 'Finished' : `Part ${Math.min(3, s.chapter)} of 3`}
                 </span>
-                <span className="actions">
+                <div className="auris-story-actions">
                   <GlassButton size="lg" onClick={() => void openSaved(s.id)}>Read</GlassButton>
-                  <GlassSlideToConfirm size="lg" onConfirm={async () => { await deleteSaved(s.id); }}>
-                    Slide to delete
-                  </GlassSlideToConfirm>
-                </span>
+                  <div className="auris-story-slide">
+                    <GlassSlideToConfirm
+                      size="md"
+                      pendingLabel="Deleting…"
+                      successLabel="Deleted"
+                      errorLabel="Try again"
+                      fillClassName="bg-[#b4234a] text-white"
+                      onConfirm={async () => { await deleteSaved(s.id); }}
+                    >
+                      Slide to delete
+                    </GlassSlideToConfirm>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>

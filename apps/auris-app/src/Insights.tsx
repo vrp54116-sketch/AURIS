@@ -79,19 +79,39 @@ function BucketRow({ bucket, flags }: { bucket: Summary['buckets'][number]; flag
   );
 }
 
+function shortPeriodLabel(b: Summary['buckets'][number]) {
+  const raw = b.week_start ?? b.start;
+  return raw.length >= 10 ? raw.slice(5) : raw;
+}
+
 function Chart({ buckets }: { buckets: Summary['buckets'] }) {
   const visible = buckets.filter((b) => typeof b.total === 'number');
   const max = Math.max(1, ...visible.map((b) => b.total ?? 0));
+  const isWeekly = buckets.some((b) => Boolean(b.week_start));
   return (
-    <div aria-hidden className="auris-chart">
-      {buckets.map((b, i) => (
-        <span
-          key={i}
-          className={b.suppressed ? 'auris-bar auris-bar--suppressed' : 'auris-bar'}
-          style={{ height: b.suppressed ? '20%' : `${Math.max(8, ((b.total ?? 0) / max) * 100)}%` }}
-          title={b.suppressed ? 'Hidden (fewer than five)' : `${b.total} recorded events`}
-        />
-      ))}
+    <div className="auris-chart-card">
+      <div className="auris-chart-head">
+        <h3>Recorded events</h3>
+        <small>{isWeekly ? 'By week' : 'By day'} · counts per period</small>
+      </div>
+      <div className="auris-chart" role="img" aria-label={`Bar chart showing ${buckets.length} ${isWeekly ? 'weekly' : 'daily'} periods`}>
+        {buckets.map((b, i) => (
+          <div key={i} className="auris-bar-col" title={b.suppressed ? 'Hidden (fewer than five)' : `${shortPeriodLabel(b)}: ${b.total} recorded events`}>
+            <span className="auris-bar-val">{b.suppressed ? '<5' : (b.total ?? 0)}</span>
+            <span
+              className={b.suppressed ? 'auris-bar auris-bar--suppressed' : 'auris-bar'}
+              style={{ height: b.suppressed ? '18%' : `${Math.max(10, Math.round(((b.total ?? 0) / max) * 82))}%` }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="auris-chart-labels" aria-hidden>
+        {buckets.map((b, i) => (
+          <span key={i} className="auris-chart-label">
+            {shortPeriodLabel(b)}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -146,7 +166,7 @@ function SummaryView({
       ) : (
         <>
           <Chart buckets={summary.buckets} />
-          <ul>
+          <ul className="auris-history-list">
             {summary.buckets.map((b, i) => (
               <BucketRow key={i} bucket={b} flags={summary.breakdowns_shared} />
             ))}
@@ -211,7 +231,7 @@ function RangeControls({
   change: (r: Range) => void;
 }) {
   return (
-    <div>
+    <div className="auris-range-controls">
       <GlassTabs
         size="lg"
         aria-label="Time grouping"
@@ -222,24 +242,34 @@ function RangeControls({
           { value: 'day', label: 'By day' },
         ]}
       />
-      <GlassDateReel
-        mode="date"
-        aria-label="Start date"
-        value={range.start}
-        max={range.end}
-        min={addDays(range.end, -366)}
-        onValueChange={(v) => v && change({ ...range, start: v })}
-      />
-      <GlassDateReel
-        mode="date"
-        aria-label="End date"
-        value={range.end}
-        min={range.start}
-        max={localToday()}
-        onValueChange={(v) =>
-          v && change({ ...range, granularity: range.granularity, end: v })
-        }
-      />
+      <div className="auris-date-reels">
+        <div className="auris-date-group">
+          <span className="auris-date-label">Start date</span>
+          <GlassDateReel
+            mode="date"
+            intro={false}
+            aria-label="Start date"
+            value={range.start}
+            max={range.end}
+            min={addDays(range.end, -366)}
+            onValueChange={(v) => v && change({ ...range, start: v })}
+          />
+        </div>
+        <div className="auris-date-group">
+          <span className="auris-date-label">End date</span>
+          <GlassDateReel
+            mode="date"
+            intro={false}
+            aria-label="End date"
+            value={range.end}
+            min={range.start}
+            max={localToday()}
+            onValueChange={(v) =>
+              v && change({ ...range, granularity: range.granularity, end: v })
+            }
+          />
+        </div>
+      </div>
       <div className="actions">
         <button
           className="secondary"
@@ -336,24 +366,8 @@ export function GuardianSpace() {
   const qs = selected
     ? `family/${selected}/summary?start=${range.start}&end=${range.end}&granularity=${range.granularity}&timezone=${encodeURIComponent(tz)}`
     : '';
-  const { data, error, offline } = usePolling(
-    () =>
-      qs
-        ? request<Summary>(qs)
-        : Promise.resolve<Summary>({
-            granularity: 'week',
-            timezone: tz,
-            start: range.start,
-            end: range.end,
-            sharing: false,
-            suppressed: true,
-            suppression_threshold: 5,
-            breakdowns_shared: {},
-            denominator: '',
-            retention: '',
-            buckets: [],
-            protection: null,
-          }),
+  const { data, error, offline } = usePolling<Summary | undefined>(
+    () => (qs ? request<Summary>(qs) : Promise.resolve(undefined)),
     [qs],
   );
   const linked = (links ?? []).filter((l) => l.linked);
@@ -387,7 +401,10 @@ export function GuardianSpace() {
       ) : !data ? (
         <p>Loading shared totals…</p>
       ) : (
-        <SummaryView summary={data} />
+        <>
+          {offline && <p role="alert">Connection lost — showing the last loaded totals.</p>}
+          <SummaryView summary={data} />
+        </>
       )}
       <p>
         <small>

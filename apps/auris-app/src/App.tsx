@@ -1,7 +1,7 @@
 import { ChromePanel } from './ChromePanel';
 import { HubPanel } from './HubPanel';
 import { PhonePanel } from './PhonePanel';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Sun01Icon,
@@ -37,7 +37,7 @@ import {
   GlassActionButton,
   GlassToaster,
   toast,
-  Switch,
+  AurisSwitch,
   useTheme,
   warmTheme,
   turnTheme,
@@ -206,7 +206,7 @@ export default function App() {
   const label = role === 'parent' ? 'Parent' : 'Student';
   return (
     <div className="auris">
-      <GlassToaster title="Notifications" side="top" className="auris-notices" />
+      <GlassToaster title="Notifications" side="top" align="center" className="auris-notices" />
       <header>
         <a href={url(role, 'welcome')} aria-label="AURIS welcome">
           <AurisWordmark />
@@ -390,7 +390,7 @@ function Page({
               after the student opts in.
             </p>
           </article>
-          <Switch size="lg" label="I’ve read these choices" checked={consent} onChange={agree} />
+          <AurisSwitch size="lg" label="I’ve read these choices" checked={consent} onChange={agree} />
           <div className="actions">
             {consent ? (
               link('link', 'Review family linking', 'primary')
@@ -645,18 +645,19 @@ function Page({
 }
 function Appearance() {
   const [theme] = useTheme();
+  const wrapRef = useRef<HTMLDivElement>(null);
   return (
-    <Switch
-      size="lg"
-      checked={theme === 'dark'}
-      label="Dark mode"
-      onChange={(checked) =>
-        turnTheme(
-          checked ? 'dark' : 'light',
-          document.querySelector('[role=switch]') as HTMLElement,
-        )
-      }
-    />
+    <div ref={wrapRef}>
+      <AurisSwitch
+        size="lg"
+        checked={theme === 'dark'}
+        label="Dark mode"
+        onChange={(checked) => {
+          const target = wrapRef.current?.querySelector('[role=switch]') ?? wrapRef.current;
+          if (target) turnTheme(checked ? 'dark' : 'light', target);
+        }}
+      />
+    </div>
   );
 }
 function Diagnostics() {

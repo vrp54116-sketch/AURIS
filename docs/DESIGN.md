@@ -163,3 +163,13 @@ Used by the WebGL2 canvas controls (`RangeSlider`, `Switch`, `Checkbox`):
   1. **`controls/` WebGL2 fallback gap:** In `gallery-1440-webgl-fallback.png` (with `webgl2`/`webgl` mocked to `null`), all `GlassLayer`-backed controls (`GlassButton`, `GlassActionButton`, `GlassTabs`, `GlassCard`, `GlassDialog`, `GlassSelect`, `GlassPopover`, `GlassInput`, `GlassSlideToConfirm`, `GlassToaster`) and `turnTheme` fall back cleanly to their documented CSS styles and remain usable; however, upstream canvas-drawn `Switch`, `Checkbox`, and `RangeSlider` (`controls/glass/runtime.ts`) do not draw a DOM fallback track/box when WebGL2 is missing. Because upstream files under `packages/ui/src/components/liquid-glass/` must stay verbatim, Stage 03+ can add an accessible wrapper fallback if targeting non-WebGL2 environments.
   2. **`GlassDateReel` scroll-triggered intro:** With default `intro={true}`, `GlassDateReel` waits for its `IntersectionObserver` before spinning wheels into opacity `1`. Below-the-fold full-page captures must scroll it into view first.
   3. **Headless GPU vs. native hardware:** Playwright verification used Chromium SwiftShader WebGL2 (`theme-sweep.webm` captures the Sweep theme transition); native macOS WKWebView / GPU frame-budget profiling belongs to Stage 13.
+
+---
+
+## 7. Stage 13 Visual QA & Fallback Implementation
+
+- **Full Stage 13 audit report & 56 screenshots:** `docs/evidence/13/stage13.md`, `docs/evidence/13/metrics.json`, `docs/evidence/13/tokens-comparison.json`.
+- **Resolutions applied without altering verbatim `packages/ui/src/components/liquid-glass/`:**
+  1. Declared `--ease-drawer` and `--ease-css` on `:root` in `packages/ui/src/styles/liquid-glass.css` so Vite/Tailwind v4 production builds preserve computed token parity (`lightDiffs: []`, `darkDiffs: []`).
+  2. Added `AurisSwitch` (`packages/ui/src/brand/AurisSwitch.tsx`) wrapping verbatim `Switch` with a one-shot cached `webgl2` probe (`loseContext()`) and an accessible 44px CSS fallback (`data-auris-switch-fallback="css"`) when WebGL2 is absent.
+  3. Scoped decimal list styling to `.auris main ol` in `apps/auris-app/src/shell.css` so `GlassToaster`'s `<ol>` never shows a decimal numeral; switched `Stories.tsx` `Create story` `GlassActionButton` to `material="clear"` so `data-[glass-tone]` preserves legible contrast across idle, pending, success, and `Try again` states; fixed compact/landscape `.dock` IME clearing, `GlassDateReel` `intro={false}` off-fold visibility, `.auris-chart` height + numeric labels, and original AURIS Android/Chrome extension icons.

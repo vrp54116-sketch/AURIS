@@ -36,6 +36,8 @@
 }
 
 :root {
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-css: cubic-bezier(0.25, 0.1, 0.25, 1);
   --background: #fbfbfc;
   --foreground: #0b0b0c;
   --muted: #f3f3f5;

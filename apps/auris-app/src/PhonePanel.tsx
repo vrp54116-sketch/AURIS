@@ -154,49 +154,52 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
         </li>
         <li>Sign in with your student/parent account, then confirm the named account on the Mac.</li>
       </ol>
-      <label>
-        Pairing text from the Mac
+      <div className="field">
+        <label htmlFor="auris-pair-payload">Pairing text from the Mac</label>
         <textarea
-          className="min-h-11"
+          id="auris-pair-payload"
           rows={3}
           value={payload}
           onChange={(e) => { setVerified(false); setPayload(e.target.value); }}
           placeholder="AURIS-PAIR:v1 host=auris.local port=48732 pin=… challenge=…"
           aria-label="Pairing text"
         />
-      </label>
+      </div>
       {parsePairPayload(payload.trim()) && (
-        <label>
+        <label className="agreement">
           <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
-          I compared this fingerprint with my Mac and it matches
-          <code style={{ wordBreak: 'break-all' }}>{parsePairPayload(payload.trim())?.cfg.pin}</code>
+          <span>
+            I compared this fingerprint with my Mac and it matches{' '}
+            <code className="auris-mono">{parsePairPayload(payload.trim())?.cfg.pin}</code>
+          </span>
         </label>
       )}
-      <label>
-        Username
-        <input className="min-h-11" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-      </label>
-      <label>
-        Password
+      <div className="field">
+        <label htmlFor="auris-phone-user">Username</label>
+        <input id="auris-phone-user" className="auris-text-input" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+      </div>
+      <div className="field">
+        <label htmlFor="auris-phone-pass">Password</label>
         <input
-          className="min-h-11"
+          id="auris-phone-pass"
+          className="auris-text-input"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
         />
-      </label>
-      <label>
-        Account type
-        <select className="min-h-11" value={role} onChange={(e) => setRole(e.target.value as 'student' | 'parent')} aria-label="Account type">
+      </div>
+      <div className="field">
+        <label htmlFor="auris-phone-role">Account type</label>
+        <select id="auris-phone-role" className="auris-select" value={role} onChange={(e) => setRole(e.target.value as 'student' | 'parent')} aria-label="Account type">
           <option value="student">Student</option>
           <option value="parent">Parent</option>
         </select>
-      </label>
+      </div>
       {cfg && (
         <p>
           Mac: <code>{cfg.host}:{cfg.port}</code> · Pin{' '}
-          <code style={{ wordBreak: 'break-all' }}>{cfg.pin}</code>
+          <code className="auris-mono">{cfg.pin}</code>
           {challenge && <> · code accepted</>}
         </p>
       )}
@@ -210,13 +213,15 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
         <p aria-live="polite">Paired. You can sign in now. If the Mac goes to sleep or leaves the network, this phone will show offline/stale — your drafts stay on this screen.</p>
       )}
       {error && (
-        <p role="alert">
+        <p role="alert" className="auris-alert">
           {error}
           {stale && ' If the fingerprint changed, re-pair from the Mac; never ignore a mismatch.'}
         </p>
       )}
       <GlassActionButton
         size="lg"
+        material="tinted"
+        className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
         pendingLabel="Pairing…"
         successLabel="Paired"
         errorLabel="Try again"

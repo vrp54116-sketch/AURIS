@@ -38,6 +38,7 @@ span,
 button {
   background: var(--stage);
   color: var(--foreground);
+  min-height: 44px;
   padding: 9px 15px;
   border-radius: 28px;
   font: 600 14px system-ui;

@@ -1,5 +1,12 @@
 # Tasks
 
+## Stage 13 · 13 December 2026 · Visual QA, Responsive, Performance & Accessibility Pass (PENDING TEAM LIGHT/DARK APPROVAL)
+
+- [x] Verify verbatim upstream component parity (`diff -rq -x '._*' references/liquid-glass/src/components/liquid-glass packages/ui/src/components/liquid-glass` = 0 diffs) and production CSS token parity (`--ease-drawer`/`--ease-css` preserved in `:root`; `tokens-comparison.json`: 0 diffs in light & dark).
+- [x] Fix responsive, visual, accessibility & branding defects: `AurisSwitch` accessible CSS fallback without WebGL2 (`packages/ui/src/brand/AurisSwitch.tsx`), `.auris-chart` explicit height + numeric/period labels, `GlassDateReel intro={false}` off-fold fix, `.auris main ol` scope so `GlassToaster` shows no decimal numeral, `Create story` `GlassActionButton` contrast across idle/pending/error states, compact/landscape IME `.dock` unfixing + Android `adjustResize` + safe-area padding, `HubPanel` LAN slider text fix, `FamilyPanel` invalid nested button fix, `backend/app/security.py` `OPTIONS` CORS preflight fix on `/v1/family/*/summary` and `/v1/stories/suggest`, and original AURIS Android mipmap + Chrome MV3 extension icons.
+- [x] Run automated Stage 13 suite (`pnpm test:stage13`: 40 route audits, 56 screenshots in `docs/evidence/13/`, 0 overflows, 0 console/page errors, WebGL2 singleton context check `<= 4`, idle GPU draws `0`, ResizeObserver balance, theme Sweep timing, real local `auris-qwen` Rewrite `1334 ms` + Story generation `16698 ms` + error recovery, offline error state light/dark) and re-run core checks (`pnpm lint`, `pnpm typecheck`, `pnpm test` 13 passed, `pnpm test:backend` 60 passed, `pnpm build`, `pnpm exec playwright test` 10 passed / 1 skipped, `pnpm test:stage09` passed). Documented comparison & platform separation in [stage13.md](evidence/13/stage13.md) and [DESIGN](DESIGN.md).
+- [ ] Obtain explicit team light/dark review/approval of `docs/evidence/13/` evidence and complete native `AURIS.app` (`WKWebView` GPU/resize) and real Android device (`WebView`/IME/safe-area) runtime checks (Stage 11/12 gates remain open).
+
 ## Stage 12 · 13 December 2026 · PARTIAL integration review
 
 - [x] Run local synthetic benchmark, browser and Hub integration checks, repair event recording, device scoping and token persistence, and document results in [EVALUATION](EVALUATION.md) and [SECURITY_REVIEW](SECURITY_REVIEW.md).

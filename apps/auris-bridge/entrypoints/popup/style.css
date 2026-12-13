@@ -28,11 +28,16 @@ hr {
 button,
 input {
   font: inherit;
+  min-height: 44px;
   padding: 8px 14px;
   border-radius: 16px;
   border: 1px solid;
   background: transparent;
   color: inherit;
+}
+:focus-visible {
+  outline: 2px solid light-dark(#2788f5, #3291ff);
+  outline-offset: 2px;
 }
 button:disabled {
   opacity: 0.55;

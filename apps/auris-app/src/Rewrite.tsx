@@ -154,13 +154,20 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
           {result.alternative && direction === 'outgoing' && <>
             <p>{result.alternative}</p>
             <p>Check that this keeps your meaning and boundaries.</p>
-            <button className="secondary" onClick={() => { edit(result.alternative!); recordChoice('suggestion_accepted'); }}>Use in draft</button>
-            <button className="secondary" onClick={() => recordChoice('suggestion_dismissed')}>I will not send this</button>
           </>}
-          {direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain' && (
-            <button className="secondary" onClick={() => recordChoice('confirmed_sent')}>
-              I will send as written
-            </button>
+          {((result.alternative && direction === 'outgoing') ||
+            (direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain')) && (
+            <div className="actions">
+              {result.alternative && direction === 'outgoing' && <>
+                <button className="secondary" onClick={() => { edit(result.alternative!); recordChoice('suggestion_accepted'); }}>Use in draft</button>
+                <button className="secondary" onClick={() => recordChoice('suggestion_dismissed')}>I will not send this</button>
+              </>}
+              {direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain' && (
+                <button className="secondary" onClick={() => recordChoice('confirmed_sent')}>
+                  I will send as written
+                </button>
+              )}
+            </div>
           )}
         </article>}
       </div>
