@@ -1,5 +1,12 @@
 # Tasks
 
+## Stage 12 · 13 December 2026 · PARTIAL integration review
+
+- [x] Run local synthetic benchmark, browser and Hub integration checks, repair event recording, device scoping and token persistence, and document results in [EVALUATION](EVALUATION.md) and [SECURITY_REVIEW](SECURITY_REVIEW.md).
+- [ ] Resolve harmful misses, uncertainty handling, inadequate multilingual coverage and story contradictions using independent development cases. Obtain fluent team ratings on fresh data.
+- [ ] Complete Stage 11 device and packaged runtime checks, OS reboot, traffic and persistent storage review, offline advisory and license review. No release gate passed.
+
+
 > **Statuses (2026-12-12, `docs/DECISIONS.md` D-013):**
 > - `SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** (Stages 01–15
 >   as an independent, non-competition research, learning and software
@@ -9,7 +16,7 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–11 implemented. Stage 11 gate is
+> **Earlier status:** Stages 01–11 implemented. Stage 11 gate is
 > **PARTIAL** (backend/sidecar/APK-build verified; Android runtime and
 > packaged-macOS checks outstanding — see Stage 11 below).
 > Update this file and `docs/HANDOFF.md` after every stage.

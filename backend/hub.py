@@ -8,12 +8,13 @@ LAN traffic. The LAN app shares the same store/inference as loopback.
 """
 
 import argparse
+import asyncio
 import fcntl
 import ipaddress
 import os
 import socket
 import threading
-from contextlib import closing
+from contextlib import closing, nullcontext
 
 import uvicorn
 from app.analysis import Analyzer
@@ -23,8 +24,26 @@ from app.store import HOME, Store
 from app.stories import StoryEngine
 
 
+class SecondaryServer(uvicorn.Server):
+    # The loopback server owns process signals. Both listeners share one
+    # event loop so the model HTTP client and inference tasks stay on it.
+    def capture_signals(self):
+        return nullcontext()
+
+
+async def run_servers(servers):
+    tasks = [asyncio.create_task(server.serve()) for server in servers]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for server in servers:
+            server.should_exit = True
+        await asyncio.gather(*tasks)
+
+
 def _port_free(host: str, port: int) -> bool:
     with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.settimeout(1.0)
         try:
             probe.bind((host, port))
@@ -41,6 +60,15 @@ def serve():
             "stop it before starting a new one."
         )
     lan_addr_pre = os.environ.get("AURIS_LAN_ADDR", "").strip()
+    if lan_addr_pre:
+        try:
+            addr = ipaddress.IPv4Address(lan_addr_pre)
+        except ValueError:
+            raise SystemExit("Expected a private IPv4 address.") from None
+        if not any(addr in ipaddress.ip_network(net) for net in (
+            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"
+        )):
+            raise SystemExit("Expected a private IPv4 address.")
     if lan_addr_pre and not _port_free(lan_addr_pre, 48732):
         raise SystemExit(
             "Port 48732 is already in use on the LAN address. "
@@ -93,7 +121,7 @@ def serve():
                 raise SystemExit("AURIS_LAN_ADDR must be a private LAN address.")
             cert, key, _fps = ensure_certificate(HOME)
             lan_app = create_lan_app(shared_store, inference, story_engine)
-            lan_server = uvicorn.Server(
+            lan_server = SecondaryServer(
                 uvicorn.Config(
                     lan_app,
                     host=str(ip),
@@ -117,15 +145,9 @@ def serve():
 
         threading.Thread(target=stop, daemon=True).start()
         try:
-            if lan_server is not None:
-                lan_thread = threading.Thread(target=lan_server.run, daemon=True)
-                lan_thread.start()
-            server.run()
-            if not server.started:
-                raise SystemExit("Hub startup failed. Check storage and port 48731.")
-            if lan_server is not None:
-                lan_server.should_exit = True
-                lan_thread.join(timeout=5)
+            asyncio.run(run_servers(servers))
+            if not all(srv.started for srv in servers):
+                raise SystemExit("Hub startup failed. Check storage and selected ports.")
         finally:
             os.unlink("control.sock")
 

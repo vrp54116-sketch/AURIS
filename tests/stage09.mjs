@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 
 const origin = 'http://127.0.0.1:48731';
 const extension = resolve('apps/auris-bridge/.output/chrome-mv3');
-const evidenceDir = resolve('docs/evidence/stage09');
+const evidenceDir = resolve('test-results/stage09');
 mkdirSync(evidenceDir, { recursive: true });
 
 const hub = spawn('.venv/bin/python', ['-m', 'tests.bridge_server'], {
@@ -94,6 +94,12 @@ try {
     ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--load-extension=' + extension],
   });
+  const external = new Set();
+  context.on('request', request => {
+    const url = new URL(request.url());
+    if (['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol) &&
+        url.hostname !== '127.0.0.1') external.add(url.origin);
+  });
   const extensionRoot = 'chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp/';
   const popup = await context.newPage();
   popup.setDefaultTimeout(8000);
@@ -151,7 +157,19 @@ try {
   await expect(page.getByText('Use suggestion')).toBeVisible({ timeout: 20000 });
   // 2 student accepts suggestion -> signed suggestion_accepted event.
   await page.getByText('Use suggestion').click();
-  await page.waitForTimeout(1200);
+  const outcomes = async () => (await api(sTok, 'events')).map(e => e.outcome);
+  await expect.poll(outcomes).toContain('suggestion_accepted');
+  const unchanged = 'Give my pencil back, idiot.';
+  await expect(draft).not.toHaveValue(unchanged);
+  await draft.focus();
+  await page.keyboard.press('Meta+z');
+  await expect(draft).toHaveValue(unchanged);
+  await checkBtn.click();
+  await expect.poll(() => checks).toBe(2);
+  await expect(page.locator('auris-check')).toContainText('I will not send this', { timeout: 20000 });
+  await page.getByRole('button', { name: 'I will not send this' }).click();
+  await expect(draft).toHaveValue(unchanged);
+  await expect.poll(outcomes).toContain('suggestion_dismissed');
   // 3 safe check -> unknown outcome event.
   await draft.fill('Thanks for helping me today!');
   await checkBtn.click();
@@ -232,6 +250,9 @@ try {
   // --- Revoke link: guardian summary gone ---
   await api(sTok, `family/${link.id}`, null, 'DELETE');
   expect((await rawApi(pTok, `family/${link.id}/summary?` + weekQs())).status).toBe(404);
+  expect((await api(sTok, 'events/bulk', null, 'DELETE')).deleted).toBeGreaterThan(0);
+  expect(await api(sTok, 'events')).toEqual([]);
+  expect([...external]).toEqual([]);
   console.log('Stage 09 E2E PASSED (labelled synthetic fixture)');
 } finally {
   await context?.close();

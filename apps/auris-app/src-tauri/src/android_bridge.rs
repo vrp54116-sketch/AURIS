@@ -6,7 +6,7 @@
 //!   touches SharedPreferences, files, localStorage, or logs.
 //! - `pinFetch` (Kotlin) verifies the presented certificate's SHA-256
 //!   fingerprint equals the user-verified pin BEFORE any request body
-//!   is sent; a mismatch aborts. Platform chain validation + hostname
+//!   is sent; a mismatch aborts. Pinned certificate validation + hostname
 //!   verification (SAN auris.local) both still run. Certificate
 //!   validation is never disabled; cleartext is refused.
 //! - Shared text arrives only via ACTION_SEND (explicit user choice).
@@ -83,7 +83,7 @@ mod jni_bridge {
         let instance = find_instance(
             env,
             "in/auris/app/AurisBridge",
-            "()Lin/auris/app/AurisBridge;",
+            "Lin/auris/app/AurisBridge;",
         )?;
         let k = env.new_string(key).map_err(|e| e.to_string())?;
         let v = env
@@ -108,7 +108,7 @@ mod jni_bridge {
         let instance = find_instance(
             env,
             "in/auris/app/AurisBridge",
-            "()Lin/auris/app/AurisBridge;",
+            "Lin/auris/app/AurisBridge;",
         )?;
         let k = env.new_string(key).map_err(|e| e.to_string())?;
         let k_obj: JObject<'static> = k.into();
@@ -134,7 +134,7 @@ mod jni_bridge {
         let instance = find_instance(
             env,
             "in/auris/app/AurisSharedText",
-            "()Lin/auris/app/AurisSharedText;",
+            "Lin/auris/app/AurisSharedText;",
         )?;
         let result = env
             .call_method(&instance, "take", "()Ljava/lang/String;", &[])
@@ -162,7 +162,7 @@ mod jni_bridge {
         let instance = find_instance(
             env,
             "in/auris/app/AurisBridge",
-            "()Lin/auris/app/AurisBridge;",
+            "Lin/auris/app/AurisBridge;",
         )?;
         let hs = env.new_string(host_header).map_err(|e| e.to_string())?;
         let u = env.new_string(url).map_err(|e| e.to_string())?;

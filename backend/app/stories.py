@@ -187,8 +187,9 @@ def _validate_scene(raw, index: int) -> StoryScene:
         _check(cons)
         if len(cons) < 8:
             raise ValueError("missing consequence")
-        if len(label) < 3:
-            raise ValueError("choice too short")
+        if (len(label) < 3 or re.fullmatch(r"s[0-9_-]+c[a-z0-9]+", label, re.I)
+                or any(ch.text.casefold() == label.casefold() for ch in choices)):
+            raise ValueError("missing or duplicate choice label")
         choices.append(StoryChoice(id=cid, text=label, consequence=cons))
     return StoryScene(text=text, choices=choices)
 

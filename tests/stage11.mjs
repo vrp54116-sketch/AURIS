@@ -82,6 +82,7 @@ async function loopApi(token, p, body, method) {
 // then speak HTTPS with a pinned agent equivalent (rejectUnauthorized
 // against the cert's CA would fail for self-signed; pinning by
 // fingerprint is the design — verify BEFORE sending credentials).
+let testCA;
 function certFingerprint() {
   return new Promise((resolve, reject) => {
     const sock = tls.connect({ host: LAN_ADDR, port: LAN_PORT, servername: LAN_HOST, rejectUnauthorized: false },
@@ -91,6 +92,7 @@ function certFingerprint() {
         if (!cert || !cert.raw) return reject(new Error('No certificate presented'));
         const fp = crypto.createHash('sha256').update(cert.raw).digest('hex').toUpperCase()
           .match(/.{2}/g).join(':');
+        testCA = new crypto.X509Certificate(cert.raw).toString();
         resolve(fp);
       });
     sock.on('error', reject);
@@ -107,7 +109,14 @@ function lanReq(p, { method = 'GET', body, token, pairing, pin } = {}) {
       path: '/v1/' + p,
       method,
       servername: LAN_HOST,
-      rejectUnauthorized: false,
+      agent: false,
+      ca: testCA,
+      rejectUnauthorized: true,
+      checkServerIdentity(host, cert) {
+        const error = tls.checkServerIdentity(host, cert);
+        if (error) return error;
+        if (cert.fingerprint256 !== (pin || pinnedFp)) return new Error('PIN MISMATCH');
+      },
       headers: {
         Host: LAN_HOST + ':' + LAN_PORT,
         ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
@@ -117,15 +126,7 @@ function lanReq(p, { method = 'GET', body, token, pairing, pin } = {}) {
     }, (res) => {
       let buf = '';
       res.on('data', (d) => { buf += d; });
-      res.on('end', async () => {
-        // Real pin enforcement: presented cert must equal expected pin.
-        try {
-          const presented = await certFingerprint();
-          const want = (pin || pinnedFp || '').toUpperCase();
-          if (want && presented !== want) {
-            return reject(new Error('PIN MISMATCH presented=' + presented + ' expected=' + want));
-          }
-        } catch (e) { return reject(e); }
+      res.on('end', () => {
         resolve({ status: res.statusCode, json: buf ? JSON.parse(buf) : null, text: buf });
       });
     });
@@ -210,6 +211,14 @@ check('no token rejected 401', noTok.status === 401, String(noTok.status));
 const model = await lanReq('model', { token: deviceToken, pin: pinnedFp });
 check('student device can read model status (no Ollama exposure)', model.status === 200, model.text.slice(0, 120));
 
+// Exercise both listeners with the shared live inference client.
+const marker = 'synthetic-lan-' + crypto.randomBytes(10).toString('hex');
+const draft = { text: 'Check notes ' + marker, direction: 'outgoing', consent: true };
+await waitFor(async () => (await loopApi(sTok, 'model')).json.state === 'ready', 'local model');
+const analyzed = await lanReq('analyze', { method: 'POST', token: deviceToken, body: draft });
+check('pinned live inference', analyzed.status === 200 && !analyzed.text.includes(marker));
+check('loopback after phone check', (await loopApi(sTok, 'analyze', draft)).status === 200);
+
 // Role separation: pair parent device, then student-only op denied.
 const start2 = await loopApi(pTok, 'lan/pair/start', {});
 const ch2 = start2.json.challenge;
@@ -252,10 +261,11 @@ check('LAN cannot drive Mac pairing control', bridgeCtl.status === 403 || bridge
 const del = await lanReq('me', { method: 'DELETE', token: deviceToken, pin: pinnedFp, body: { password } });
 check('LAN account deletion denied', del.status === 403 || del.status === 404, String(del.status));
 
-// Wrong pin: refused before credentials count (pin enforced client-side
-// in production; here assert cert presented != wrong pin).
-const wrongPinCheck = presented !== 'AA'.repeat(32).match(/.{2}/g).join(':');
-check('wrong-pin fingerprint != presented cert', wrongPinCheck);
+// A failed handshake must leave the session usable.
+await assert.rejects(lanReq('lan/logout', {
+  method: 'POST', token: deviceToken, body: {}, pin: Array(32).fill('AA').join(':'),
+}), /PIN MISMATCH/);
+check('wrong pin blocks logout before HTTP', (await lanReq('lan/me', { token: deviceToken })).status === 200);
 
 // Revocation takes effect immediately.
 const devices = await loopApi(sTok, 'lan/devices');
@@ -271,8 +281,10 @@ check('revoked token rejected immediately', afterRevoke.status === 401, String(a
 // process kill is the Tauri path; here SIGTERM must exit cleanly).
 child.kill('SIGTERM');
 await Promise.race([once(child, 'exit'), new Promise((r) => setTimeout(r, 8000))]);
-check('sidecar stops on SIGTERM', child.exitCode !== null || child.killed === true, 'exitCode=' + child.exitCode);
+check('sidecar stops on SIGTERM', child.exitCode !== null || child.signalCode !== null, 'exitCode=' + child.exitCode);
 
+check('no marker in sidecar output or database', !childOut.includes(marker) &&
+  !readFileSync(path.join(home, 'Library/Application Support/AURIS/Hub/hub.sqlite3')).includes(marker));
 console.log('\nSTAGE11 PASSED (' + results.length + ' checks)');
 } catch (error) {
   console.error('\nSTAGE11 FAILED:', error.message);

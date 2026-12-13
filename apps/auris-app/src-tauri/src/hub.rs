@@ -345,6 +345,9 @@ fn start_sidecar(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<Hub
         .stdout(Stdio::from(stdout))
         .stderr(Stdio::from(stderr))
         .envs(&envs);
+    if lan_addr.is_none() {
+        cmd.env_remove("AURIS_LAN_ADDR");
+    }
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("Could not start the Hub: {e}"))?;
@@ -674,7 +677,7 @@ fn loopback_json(
     stream.set_write_timeout(Some(Duration::from_secs(5))).ok();
     let body_str = body.unwrap_or("");
     let req = format!(
-        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:48731\r\nAuthorization: Bearer {bearer}\r\n\
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:48731\r\nOrigin: tauri://localhost\r\nAuthorization: Bearer {bearer}\r\n\
          Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body_str}",
         body_str.len()
     );

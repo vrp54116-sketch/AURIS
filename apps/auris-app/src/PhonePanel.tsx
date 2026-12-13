@@ -21,6 +21,7 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'student' | 'parent'>('student');
+  const [verified, setVerified] = useState(false);
   const [cfg, setCfg] = useState<PhoneConfig | null>(null);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [stage, setStage] = useState<'idle' | 'claimed' | 'waiting-mac' | 'done'>('idle');
@@ -59,6 +60,10 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
       );
       return;
     }
+    if (!verified) {
+      setError('Compare the fingerprint with your Mac first.');
+      return;
+    }
     const candidate: PhoneConfig = parsed.cfg;
     // Fingerprint sanity: must look like SHA-256 hex (colon-grouped ok).
     const pinHex = candidate.pin.replace(/[:\s]/g, '');
@@ -81,7 +86,8 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
     setChallenge(parsed.challenge);
     setStage('claimed');
     setStage('waiting-mac');
-    pollForToken(candidate, parsed.challenge);
+    setPassword('');
+    return pollForToken(candidate, parsed.challenge);
   }
 
   async function pollForToken(c: PhoneConfig, ch: string) {
@@ -101,7 +107,7 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
           setPhoneConfig(c);
           setStage('done');
           onPaired?.();
-          return;
+          return true;
         }
         if (st.state === 'expired') {
           setError('Pairing code expired. Start again on the Mac — codes last 5 minutes.');
@@ -154,11 +160,18 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
           className="min-h-11"
           rows={3}
           value={payload}
-          onChange={(e) => setPayload(e.target.value)}
+          onChange={(e) => { setVerified(false); setPayload(e.target.value); }}
           placeholder="AURIS-PAIR:v1 host=auris.local port=48732 pin=… challenge=…"
           aria-label="Pairing text"
         />
       </label>
+      {parsePairPayload(payload.trim()) && (
+        <label>
+          <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+          I compared this fingerprint with my Mac and it matches
+          <code style={{ wordBreak: 'break-all' }}>{parsePairPayload(payload.trim())?.cfg.pin}</code>
+        </label>
+      )}
       <label>
         Username
         <input className="min-h-11" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
@@ -208,8 +221,7 @@ export function PhonePanel({ onPaired }: { onPaired?: () => void }) {
         successLabel="Paired"
         errorLabel="Try again"
         onAction={async () => {
-          await verifyAndClaim();
-          if (stage !== 'done') throw new Error('waiting');
+          if (!(await verifyAndClaim())) throw new Error('waiting');
         }}
       >
         Verify fingerprint &amp; pair

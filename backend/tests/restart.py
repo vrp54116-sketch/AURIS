@@ -16,7 +16,7 @@ from .conftest import credentials
 
 @contextmanager
 def running(home):
-    env = dict(os.environ, HOME=home)
+    env = dict(os.environ, HOME=home, AURIS_LAN_ADDR="")
     command = [sys.executable, str(Path(__file__).parents[1] / "hub.py")]
     with subprocess.Popen(
         [*command, "start"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT

@@ -118,7 +118,6 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
   const controllerRef = useRef<AbortController | null>(null);
-  const generateStartRef = useRef(0);
   // The validated story waits here until GlassActionButton's sweep `change`
   // reveals the reader behind the band (or immediately, where no sweep can
   // play — the button still calls `change` then).
@@ -143,15 +142,12 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
     if (!theme) throw new Error('Choose a topic first.');
     const controller = new AbortController();
     controllerRef.current = controller;
-    generateStartRef.current = Date.now();
     revealRef.current = undefined;
     setPendingError('');
     setCreating(true);
     try {
       const story = await request<Story>('stories/generate', 'POST',
         { consent: true, theme, language }, controller.signal);
-      const ms = Date.now() - generateStartRef.current;
-      console.info(`[auris-story] generated in ${ms}ms theme=${theme} lang=${language}`);
       revealRef.current = story;
       return story;
     } catch (e) {

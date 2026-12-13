@@ -38,6 +38,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 
 from . import contracts as c
 from .analysis import Analyzer
+from fastapi.exceptions import RequestValidationError
+
 from .security import error, install
 from .store import HOME, Store, password_hash, stamp
 from .stories import StoryEngine
@@ -190,6 +192,10 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
     )
     install(app, lan_mode=True)
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return error(422, "Check the required fields and formats.")
+
     def transaction():
         with store.transaction() as db:
             yield db
@@ -236,7 +242,7 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
             raise HTTPException(400, "Pairing code required.")
         digest = store.digest("pairing", challenge)
         row = db.execute(
-            "SELECT * FROM lan_pairings WHERE digest=? AND used_at IS NULL AND expires>?",
+            "SELECT * FROM lan_pairings WHERE digest=? AND used_at IS NULL AND username='' AND expires>?",
             (digest, stamp()),
         ).fetchone()
         if not row:
@@ -244,7 +250,7 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
         user = db.execute(
             "SELECT * FROM users WHERE username=?", (body.username.lower(),)
         ).fetchone()
-        if not _valid_password(user, body.password.get_secret_value()) or user["role"] != body.role:
+        if not _valid_password(user, body.password.get_secret_value()) or user["role"] != body.role or user["id"] != row["owner"]:
             raise HTTPException(401, "Check username, password and account type.")
         # Record who claimed; the Mac must confirm THIS named account.
         db.execute(
@@ -265,19 +271,22 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
         ).fetchone()
         if not row:
             raise HTTPException(400, "Pairing code invalid or expired. Start again on the Mac.")
-        if row["used_at"]:
+        if row["used_at"] or row["expires"] <= stamp():
             return {"state": "expired"}
         if row["confirmed_at"]:
             # One-time pickup inside this transaction: mark used, return
             # the issued credential exactly once.
-            token = row["device_token"]
+            token = secrets.token_urlsafe(32)
+            db.execute(
+                "INSERT INTO lan_devices VALUES(?,?,?,?,?,?,?,?)",
+                (str(uuid4()), row["owner"], row["role"], "Phone", stamp(),
+                 store.digest("device", token), stamp(8 * 3600), None),
+            )
             db.execute(
                 "UPDATE lan_pairings SET used_at=? WHERE challenge_id=?",
                 (stamp(), row["challenge_id"]),
             )
             return {"state": "confirmed", "token": token}
-        if row["expires"] <= stamp():
-            return {"state": "expired"}
         return {"state": "pending" if row["username"] else "waiting"}
 
     @app.get("/v1/lan/me")
@@ -307,7 +316,7 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
             "UPDATE lan_devices SET digest=?, expires=? WHERE id=?",
             (store.digest("device", token), stamp(8 * 3600), device["id"]),
         )
-        return {"token": token, "device_id": device["id"], "profile": profile(user)}
+        return {"token": token, "device_id": device["id"], "profile": profile(device)}
 
     @app.post("/v1/lan/logout", status_code=204)
     def lan_logout(request: Request, db: DB):
@@ -328,16 +337,16 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
         return await inference.status()
 
     @app.post("/v1/analyze")
-    async def analyze(body: c.Check, request: Request, db: DB) -> c.Analysis:
-        owner = student_id(request, db)
-        result = await inference.run(body, owner, request.is_disconnected)
-        with store.transaction() as db2:
-            student = db2.execute(
-                "SELECT * FROM users WHERE id=? AND role='student'", (owner,)
-            ).fetchone()
-            from .main import record_analysis
+    async def analyze(body: c.Check, request: Request) -> c.Analysis:
+        from .main import record_analysis
 
-            record_analysis(db2, student, result, body.direction)
+        with store.transaction() as db:
+            owner = student_id(request, db)
+        result = await inference.run(body, owner, request.is_disconnected)
+        with store.transaction() as db:
+            if student_id(request, db) != owner:
+                raise HTTPException(401, "Phone session changed.")
+            record_analysis(db, {"id": owner}, result, body.direction)
         return result
 
     @app.get("/v1/insights")
@@ -473,15 +482,20 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
         return story_suggest([dict(r) for r in rows], bool(user["recording"]), datetime.now(timezone.utc).date(), "UTC")
 
     @app.post("/v1/stories/generate")
-    async def story_generate(body: c.StoryGenerate, request: Request, db: DB) -> c.Story:
-        owner = student_id(request, db)
-        grade_row = db.execute("SELECT grade FROM users WHERE id=?", (owner,)).fetchone()
+    async def story_generate(body: c.StoryGenerate, request: Request) -> c.Story:
+        with store.transaction() as db:
+            owner = student_id(request, db)
+            grade_row = db.execute("SELECT grade FROM users WHERE id=?", (owner,)).fetchone()
         grade = grade_row["grade"] if grade_row else None
         engine = story_engine
         if hasattr(inference, "state"):
             engine.state = getattr(inference, "state", engine.state)
             engine.version = getattr(inference, "version", "") or engine.version
-        return await engine.generate_story(body, grade, owner, request.is_disconnected)
+        story = await engine.generate_story(body, grade, owner, request.is_disconnected)
+        with store.transaction() as db:
+            if student_id(request, db) != owner:
+                raise HTTPException(401, "Phone session changed.")
+        return story
 
     @app.post("/v1/stories", status_code=201)
     def story_save(body: c.StorySave, request: Request, db: DB):
@@ -584,119 +598,44 @@ def create_lan_app(store: Store, inference: Analyzer, story_engine: StoryEngine)
 # added in main.py; kept here so the LAN module owns its own tables).
 # --------------------------------------------------------------------------
 
-def start_pairing(store: Store) -> tuple[str, str, str]:
-    """Create a pending challenge. Returns (challenge, id, created)."""
+def start_pairing(store, db, owner):
     challenge = secrets.token_urlsafe(32)
-    cid = str(uuid4())
-    with store.transaction() as db:
-        db.execute("DELETE FROM lan_pairings WHERE used_at IS NULL")
-        db.execute(
-            "INSERT INTO lan_pairings VALUES(?,?,?,?,?,?,?,?,?)",
-            (cid, store.digest("pairing", challenge), "", "", stamp(300), None, None, None, stamp()),
-        )
-    return challenge, cid, stamp()
+    db.execute("DELETE FROM lan_pairings WHERE owner=?", (owner,))
+    db.execute(
+        "INSERT INTO lan_pairings(challenge_id,owner,digest,expires,created_at) VALUES(?,?,?,?,?)",
+        (str(uuid4()), owner, store.digest("pairing", challenge), stamp(300), stamp()),
+    )
+    return challenge
 
 
-def _resolve_db(store, db):
-    """Return a (connection, owns_transaction) pair.
-
-    Loopback routes already run inside a request-scoped IMMEDIATE
-    transaction (User/DB dependencies yielded by the `transaction`
-    dependency). Opening a second BEGIN IMMEDIATE on another connection
-    there waits on the SQLite write lock for the busy timeout and then
-    fails (surfaced as a generic 500), so request handlers must pass
-    their scoped connection. Standalone callers (tests, hub control)
-    pass only a store and get a short-lived transaction instead.
-    """
-    from contextlib import nullcontext
-
-    if db is not None:
-        return db, nullcontext()
-    return None, store.transaction()
+def pending_pairing(db, owner):
+    row = db.execute(
+        "SELECT * FROM lan_pairings WHERE owner=? AND used_at IS NULL AND expires>?",
+        (owner, stamp()),
+    ).fetchone()
+    return dict(row) if row else None
 
 
-def pending_pairing(store: Store, db=None):
-    conn, ctx = _resolve_db(store, db)
-    with ctx as tx:
-        db = db if db is not None else tx
-        row = db.execute(
-            "SELECT * FROM lan_pairings WHERE used_at IS NULL AND expires>? ORDER BY created_at DESC LIMIT 1",
-            (stamp(),),
-        ).fetchone()
-        return dict(row) if row else None
+def confirm_pairing(db, owner):
+    # Issue the credential only at pickup. Never queue a plaintext bearer.
+    return db.execute(
+        "UPDATE lan_pairings SET confirmed_at=? WHERE owner=? AND used_at IS NULL "
+        "AND confirmed_at IS NULL AND expires>? AND username<>''",
+        (stamp(), owner, stamp()),
+    ).rowcount == 1
 
 
-def confirm_pairing(store: Store, db=None, label: str = "Phone") -> dict | None:
-    """Mac confirmation: issue a device credential; the phone picks it up
-    once via /v1/lan/pair/status, which marks the challenge used."""
-    conn, ctx = _resolve_db(store, db)
-    with ctx as tx:
-        db = db if db is not None else tx
-        row = db.execute(
-            "SELECT * FROM lan_pairings WHERE used_at IS NULL AND confirmed_at IS NULL "
-            "AND expires>? AND username<>'' ORDER BY created_at DESC LIMIT 1",
-            (stamp(),),
-        ).fetchone()
-        if not row:
-            return None
-        user = db.execute(
-            "SELECT * FROM users WHERE username=? AND role=?",
-            (row["username"], row["role"]),
-        ).fetchone()
-        if not user:
-            return None
-        token = secrets.token_urlsafe(32)
-        did = str(uuid4())
-        db.execute(
-            "INSERT INTO lan_devices VALUES(?,?,?,?,?,?,?,?)",
-            (did, user["id"], user["role"], label, stamp(),
-             store.digest("device", token), stamp(8 * 3600), None),
-        )
-        db.execute(
-            "UPDATE lan_pairings SET confirmed_at=?, device_token=? WHERE challenge_id=?",
-            (stamp(), token, row["challenge_id"]),
-        )
-        return {"device_id": did, "username": user["username"], "role": user["role"],
-                "challenge_id": row["challenge_id"]}
+def list_devices(db, owner):
+    rows = db.execute(
+        "SELECT d.id, d.kind, d.label, d.created_at, d.revoked_at, d.expires, u.username "
+        "FROM lan_devices d JOIN users u ON u.id=d.owner WHERE d.owner=? "
+        "ORDER BY d.created_at DESC", (owner,)
+    )
+    return [dict(r) for r in rows]
 
 
-def list_devices(store: Store, db=None) -> list[dict]:
-    conn, ctx = _resolve_db(store, db)
-    with ctx as tx:
-        db = db if db is not None else tx
-        rows = db.execute(
-            "SELECT lan_devices.id, lan_devices.kind, lan_devices.label, lan_devices.created_at, "
-            "lan_devices.revoked_at, lan_devices.expires, users.username FROM lan_devices "
-            "JOIN users ON users.id=lan_devices.owner ORDER BY lan_devices.created_at DESC"
-        ).fetchall()
-        return [dict(r) for r in rows]
-
-
-def revoke_device(store: Store, device_id: str, db=None) -> bool:
-    conn, ctx = _resolve_db(store, db)
-    with ctx as tx:
-        db = db if db is not None else tx
-        cur = db.execute(
-            "UPDATE lan_devices SET revoked_at=? WHERE id=? AND revoked_at IS NULL",
-            (stamp(), device_id),
-        )
-        return cur.rowcount > 0
-
-
-def pickup_token(store: Store, challenge: str, db=None) -> str | None:
-    """One-time credential pickup by the pairing phone. Inside a request
-    transaction the used-mark commits with the response; standalone it
-    opens its own transaction."""
-    conn, ctx = _resolve_db(store, db)
-    with ctx as tx:
-        db = db if db is not None else tx
-        row = db.execute(
-            "SELECT * FROM lan_pairings WHERE digest=? AND confirmed_at IS NOT NULL AND used_at IS NULL",
-            (store.digest("pairing", challenge),),
-        ).fetchone()
-        if not row:
-            return None
-        db.execute(
-            "UPDATE lan_pairings SET used_at=? WHERE challenge_id=?", (stamp(), row["challenge_id"])
-        )
-        return row["device_token"]
+def revoke_device(db, owner, device_id):
+    return db.execute(
+        "UPDATE lan_devices SET revoked_at=? WHERE id=? AND owner=? AND revoked_at IS NULL",
+        (stamp(), device_id, owner),
+    ).rowcount == 1

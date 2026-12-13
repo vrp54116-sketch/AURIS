@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 const origin = 'http://127.0.0.1:48731';
-const evidenceDir = resolve('docs/evidence/stage10');
+const evidenceDir = resolve('test-results/stage10');
 mkdirSync(evidenceDir, { recursive: true });
 
 const hub = spawn('.venv/bin/python', ['-m', 'tests.bridge_server'], {
@@ -102,16 +102,23 @@ try {
 
   // Choose the NOVEL theme (not the suggestion) to prove live generation.
   const topic = app.getByRole('combobox', { name: 'Story topic' });
-  await topic.click();
-  await app.getByRole('option', { name: /Checking before forwarding/ }).click();
+  if (!process.env.AURIS_TEST_SUGGESTED) {
+    await topic.click();
+    await app.getByRole('option', { name: /Checking before forwarding/ }).click();
+  }
 
   const create = app.getByRole('button', { name: 'Create story', exact: true });
   await expect(create).toBeEnabled({ timeout: 30000 });
 
   const t0 = Date.now();
+  const generated = app.waitForResponse(r => r.url().endsWith('/v1/stories/generate') && r.request().method() === 'POST', { timeout: 150000 });
   await create.click();
   // Promise-driven: pending label while real inference runs.
   await expect(app.getByRole('status').filter({ hasText: 'Creating story' }).first()).toBeVisible({ timeout: 5000 }).catch(() => {});
+  const response = await generated;
+  expect(response.status()).toBe(200);
+  const story = await response.json();
+  expect(story.theme).toBe(process.env.AURIS_TEST_SUGGESTED ? 'respectful disagreement' : 'checking before forwarding');
   // Success lands (button shows success label), and the sweep/change reveals
   // the reader. Headless Chromium may take the no-WebGL/reduced-motion
   // fallback — the reader must appear either way, only after success.
@@ -133,7 +140,9 @@ try {
   await app.getByRole('button', { name: 'Start reading', exact: true }).click();
   await expect(app.getByText('Part 1 of 3')).toBeVisible();
   const firstChoice = app.locator('article button').first();
+  await expect(firstChoice).toHaveText(story.scenes[0].choices[0].text);
   await firstChoice.click();
+  await expect(app.getByText(story.scenes[0].choices[0].consequence)).toBeVisible();
   await expect(app.getByText('You chose:')).toBeVisible();
   // Consequence text is visible and non-trivial.
   const body1 = await app.locator('article').first().innerText();

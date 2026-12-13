@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const origin = 'http://127.0.0.1:48731';
-const evidenceDir = resolve('docs/evidence/stage08');
+const evidenceDir = resolve('test-results/stage08');
 mkdirSync(evidenceDir, { recursive: true });
 const videoDir = join(evidenceDir, 'video');
 rmSync(videoDir, { recursive: true, force: true });

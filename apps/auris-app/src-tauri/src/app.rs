@@ -73,14 +73,12 @@ fn builder() -> tauri::Builder<tauri::Wry> {
     #[cfg(target_os = "macos")]
     let builder = builder.manage(hub::HubState::default());
     #[cfg(target_os = "macos")]
-    let autostart_hub = std::env::args().any(|a| a == "--autostart-hub");
-    #[cfg(target_os = "macos")]
     let builder = builder.setup(move |app| {
         use tauri::Manager;
         let handle = app.handle().clone();
         hub::setup_tray(&handle).ok();
-        if autostart_hub {
-            // Launch-at-Login boot (user-consented LaunchAgent): start
+        {
+            // Normal launch and opted-in Launch-at-Login both start
             // the bundled hub. Ollama detect/start/warm-up happens
             // inside the hub (loopback only, never installed/downloaded).
             let handle2 = handle.clone();

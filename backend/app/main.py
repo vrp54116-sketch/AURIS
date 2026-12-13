@@ -407,9 +407,7 @@ def create_app(
         # Record a consented aggregate event (no text) only when the
         # student has activity recording on. Never inside inference.
         with request.app.state.store.transaction() as db:
-            student = db.execute(
-                "SELECT * FROM users WHERE id=? AND role='student'", (owner,)
-            ).fetchone()
+            student = require("student")(current(request, db))
             record_analysis(db, student, result, body.direction)
         return result
 
@@ -809,6 +807,7 @@ def create_app(
                 engine.state = getattr(infl, "state", engine.state)
             engine.version = getattr(infl, "version", engine.version) or engine.version
         story = await engine.generate_story(body, grade, owner, request.is_disconnected)
+        student_id(request)  # Recheck revocation after long inference.
         request.state.story_ms = int((_t.monotonic() - started) * 1000)
         return story
 
@@ -929,7 +928,7 @@ def create_app(
     # shared store so the Mac UI can drive pairing without a second app.
 
     @app.get("/v1/lan/status")
-    def lan_status(request: Request):
+    def lan_status(request: Request, user: User):
         from .lan import fingerprint, private_addresses
 
         store = request.app.state.store
@@ -945,12 +944,12 @@ def create_app(
         }
 
     @app.post("/v1/lan/pair/start")
-    def lan_pair_start(request: Request):
+    def lan_pair_start(request: Request, user: User, db: DB):
         from .lan import ensure_certificate, start_pairing
 
         store = request.app.state.store
         _cert, _key, fps = ensure_certificate(store.path.parent)
-        challenge, _cid, _created = start_pairing(store)
+        challenge = start_pairing(store, db, user["id"])
         return {
             "challenge": challenge,
             "fingerprint": fps,
@@ -960,10 +959,10 @@ def create_app(
         }
 
     @app.get("/v1/lan/pair/pending")
-    def lan_pair_pending(request: Request, db: DB):
+    def lan_pair_pending(user: User, db: DB):
         from .lan import pending_pairing
 
-        row = pending_pairing(request.app.state.store, db)
+        row = pending_pairing(db, user["id"])
         if not row:
             return {"pending": None}
         return {
@@ -976,10 +975,10 @@ def create_app(
         }
 
     @app.post("/v1/lan/pair/confirm", status_code=204)
-    def lan_pair_confirm(request: Request, db: DB):
+    def lan_pair_confirm(user: User, db: DB):
         from .lan import confirm_pairing
 
-        result = confirm_pairing(request.app.state.store, db)
+        result = confirm_pairing(db, user["id"])
         if not result:
             raise HTTPException(409, "No phone is waiting to pair, or it expired.")
         return None
@@ -988,48 +987,46 @@ def create_app(
     def lan_devices(request: Request, user: User, db: DB):
         from .lan import list_devices
 
-        return list_devices(request.app.state.store, db)
+        return list_devices(db, user["id"])
 
     @app.delete("/v1/lan/devices/{device_id}", status_code=204)
     def lan_device_revoke(device_id: str, request: Request, user: User, db: DB):
         from .lan import revoke_device
 
-        if not revoke_device(request.app.state.store, device_id, db):
+        if not revoke_device(db, user["id"], device_id):
             raise HTTPException(404, "Device unavailable.")
 
-    def record_analysis(db, user, result, direction):
-        """Server-side consented-event recording for a completed check.
-
-        Called only after a successful analysis. Recording is off by
-        default; when off nothing is written. The event carries ONLY the
-        allowlisted platform, direction, outcome and safety category —
-        never the checked text.
-        """
-        user_row = db.execute(
-            "SELECT recording FROM users WHERE id=?", (user["id"],)
-        ).fetchone()
-        if not user_row or not user_row["recording"]:
-            return
-        unsafe = result.category not in ("safe", "uncertain")
-        if direction == "incoming":
-            outcome = "unknown" if unsafe else "unknown"
-        elif unsafe:
-            outcome = "draft_flagged"
-        else:
-            outcome = "unknown"
-        append(
-            db,
-            dict(user, recording=user_row["recording"]),
-            "activity",
-            platform="manual",
-            direction=direction,
-            category=result.category,
-            outcome=outcome,
-        )
-
     return app
 
-    return app
 
+def record_analysis(db, user, result, direction):
+    """Server-side consented-event recording for a completed check.
+
+    Called only after a successful analysis. Recording is off by
+    default; when off nothing is written. The event carries ONLY the
+    allowlisted platform, direction, outcome and safety category —
+    never the checked text.
+    """
+    user_row = db.execute(
+        "SELECT recording FROM users WHERE id=?", (user["id"],)
+    ).fetchone()
+    if not user_row or not user_row["recording"]:
+        return
+    unsafe = result.category not in ("safe", "uncertain")
+    if direction == "incoming":
+        outcome = "unknown" if unsafe else "unknown"
+    elif unsafe:
+        outcome = "draft_flagged"
+    else:
+        outcome = "unknown"
+    append(
+        db,
+        dict(user, recording=user_row["recording"]),
+        "activity",
+        platform="manual",
+        direction=direction,
+        category=result.category,
+        outcome=outcome,
+    )
 
 app = create_app()

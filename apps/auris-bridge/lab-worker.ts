@@ -40,8 +40,10 @@ export function installLab(heartbeat: () => Promise<number | undefined>) {
       return port.disconnect();
     let job: AbortController | undefined;
     let prepared: { n: number; seq: number } | undefined;
+    let choiceSeq: number | undefined;
     let epoch = 0;
     function cancel() {
+      choiceSeq = undefined;
       epoch++;
       prepared = undefined;
       job?.abort();
@@ -81,6 +83,9 @@ export function installLab(heartbeat: () => Promise<number | undefined>) {
         return;
       }
       if (m.type === 'event') {
+        const seq = choiceSeq;
+        choiceSeq = undefined;
+        if (!seq) return;
         // Signed student choice (already-checked draft outcome). No text
         // ever travels with this message; the Hub records it only when
         // the student's recording consent is on.
@@ -111,11 +116,12 @@ export function installLab(heartbeat: () => Promise<number | undefined>) {
           return;
         const proof = await sign(
           key,
-          `event:${m.outcome}:${m.direction}:${m.category}`,
+          `event:${seq}:${m.outcome}:${m.direction}:${m.category}`,
         );
         try {
           await post('event', {
             id,
+            seq,
             outcome: m.outcome,
             direction: m.direction,
             category: m.category,
@@ -158,6 +164,7 @@ export function installLab(heartbeat: () => Promise<number | undefined>) {
       }
       if (controller.signal.aborted) return;
       job = undefined;
+      if (result && m.direction === 'outgoing') choiceSeq = seq;
       port.postMessage({ type: 'result', n: m.n, result });
     }
     port.onMessage.addListener((m) => void handle(m).catch(shutdown));

@@ -37,7 +37,7 @@ export async function exercise(context, popup, api, hub) {
   if (process.env.AURIS_NO_GL) {
     await expect(surface).not.toHaveAttribute('data-glass-ready');
     await expect(surface).toHaveCSS('background-color', 'rgb(11, 11, 12)');
-    await page.screenshot({ path: 'docs/evidence/stage07-fallback.png' });
+    await page.screenshot({ path: 'test-results/stage07-fallback.png' });
   } else await expect(surface).toHaveAttribute('data-glass-ready');
   console.log('Model ready, renderer', process.env.AURIS_NO_GL ? 'CSS fallback' : 'WebGL');
   const wait = { timeout: 20000 };
@@ -48,7 +48,7 @@ export async function exercise(context, popup, api, hub) {
   await expect(use).toBeVisible(wait);
   expect(checks).toBe(1);
   if (!process.env.AURIS_NO_GL)
-    await page.screenshot({ path: 'docs/evidence/stage07-rewrite.png' });
+    await page.screenshot({ path: 'test-results/stage07-rewrite.png' });
   const suggestion = await host.locator('blockquote').innerText();
   await use.click();
   expect((await draft.inputValue()) === suggestion && suggestion !== original).toBe(true);
@@ -80,7 +80,7 @@ export async function exercise(context, popup, api, hub) {
   await host.getByText('Blur example').click(wait);
   await expect(page.locator('[data-incoming]')).toHaveCSS('filter', 'blur(6px)');
   if (!process.env.AURIS_NO_GL)
-    await page.screenshot({ path: 'docs/evidence/stage07-incoming.png' });
+    await page.screenshot({ path: 'test-results/stage07-incoming.png' });
   await host.getByText('Reveal').click();
   await expect(page.locator('[data-incoming]')).toHaveCSS('filter', 'none');
   console.log('Incoming opt-in, blur and reveal passed');

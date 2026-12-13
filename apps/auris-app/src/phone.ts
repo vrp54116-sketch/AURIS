@@ -12,7 +12,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
  * - The pin fingerprint is user-verified on the Mac; a changed pin is a
  *   hard stop requiring fresh Mac pairing.
  * - The device token never reaches localStorage or logs. It is stored
- *   encrypted by the Android Keystore and only decrypted in Rust.
+ *   encrypted by the Android Keystore and decrypted by Kotlin for the app.
  */
 
 export type PhoneConfig = {
@@ -28,9 +28,6 @@ const VAULT_HOST_KEY = 'mac-host-v1';
 function b64(s: string): string {
   return btoa(unescape(encodeURIComponent(s)));
 }
-function unb64(s: string): string {
-  return decodeURIComponent(escape(atob(s)));
-}
 
 export function isPhoneRuntime(): boolean {
   // Tauri on Android: the bridge commands exist. On macOS they exist
@@ -41,10 +38,9 @@ export function isPhoneRuntime(): boolean {
 
 async function vaultGet(key: string): Promise<string | null> {
   try {
-    // Kotlin returns the plaintext string (or null). Values are stored
-    // base64-wrapped by this module so arbitrary JSON round-trips.
+    // Kotlin decodes the transport base64 before Keystore encryption.
     const plain = await invoke<string | null>('phone_vault_decrypt', { key });
-    return plain ? unb64(plain) : null;
+    return plain || null;
   } catch {
     return null;
   }
@@ -100,6 +96,7 @@ export async function phoneFetch<T>(
   body?: object,
   opts?: { token?: string | null; pairing?: string | null; timeoutMs?: number },
 ): Promise<T> {
+  if (cfg.host !== 'auris.local' || cfg.port !== 48732) throw new Error('Invalid Mac address.');
   const url = `https://${cfg.host}:${cfg.port}/v1/${path}`;
   const result = await invoke<PhoneFetchResult>('phone_fetch', {
     hostHeader: `${cfg.host}:${cfg.port}`,
@@ -111,6 +108,9 @@ export async function phoneFetch<T>(
     expectedPin: cfg.pin,
     timeoutMs: opts?.timeoutMs ?? 10000,
   });
+  if (!result.pinOk && result.status === 0) {
+    throw new Error('Mac offline or fingerprint unverified. Check the network and compare the pin on your Mac.');
+  }
   if (!result.pinOk) {
     throw new Error(
       'The Mac fingerprint does not match. Nothing was sent. Re-pair on the Mac if this is your Mac.',
@@ -150,7 +150,9 @@ export function parsePairPayload(text: string): {
   }
   if (!fields.host || !fields.port || !fields.pin || !fields.challenge) return null;
   const port = Number(fields.port);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  if (fields.host !== 'auris.local' || port !== 48732 ||
+      !/^[A-Za-z0-9_-]{43}$/.test(fields.challenge) ||
+      !/^(?:[a-f0-9]{64}|(?:[a-f0-9]{2}:){31}[a-f0-9]{2})$/i.test(fields.pin)) return null;
   return {
     cfg: { host: fields.host, port, pin: fields.pin },
     challenge: fields.challenge,

@@ -232,8 +232,16 @@ def test_migration_upgrade(tmp_path):
     folder = tmp_path / "hub10"
     st = Store(folder)
     with closing(sqlite3.connect(st.path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 9
         cols = [r[1] for r in db.execute("PRAGMA table_info(stories)")]
         assert "scenes" in cols and "completed" in cols
         lcols = [r[1] for r in db.execute("PRAGMA table_info(links)")]
         assert "share_lessons" in lcols
+
+
+@pytest.mark.parametrize("label", ["s2ca", "Say calmly what you think"])
+def test_choice_must_be_distinct_readable_text(label):
+    raw = good_pred().model_dump()
+    raw["scenes"][0]["choices"][1]["text"] = label
+    with pytest.raises(ValueError):
+        _validate_story(c.StoryPrediction(**raw), "respectful disagreement", "en")

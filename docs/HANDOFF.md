@@ -1,5 +1,15 @@
 # Handoff
 
+## 13 December 2026 · Stage 12 review, gate open
+
+Stage 11 remains PARTIAL. This is an independent integration and safety review only. No advancement or release. Competition eligibility remains pending. Read [evaluation](EVALUATION.md) and [security review](SECURITY_REVIEW.md) before resuming. Earlier implementation notes below are historical.
+
+- Real local Qwen, 100 frozen synthetic cases, 76 exact provisional labels and three harmful cases marked safe. Four edits offered. Team confirmed independent review is pending. Preserve the holdout and the original outputs.
+- Migration 009 invalidates old phone sessions and pending codes to retire plaintext pickup records. Re-pair phones. Use the rebuilt extension with signed sequence numbers. Do not use earlier Stage 11 binaries as evidence for these fixes.
+- Mac startup now requests loopback on ordinary launch. Secure LAN remains opt-in. Native runtime, OS reboot, human quality, package and advisory gates remain open. Android debug compilation is separate from phone verification. Keep the tracked Kotlin, manifest and Gradle customizations when regenerating Tauri files.
+- Next work is regression verification and safety remediation. Do not tune on the recorded holdout or mark the stage complete.
+
+
 > **CURRENT STATUS (2026-12-12, D-013 scope clarification):**
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under

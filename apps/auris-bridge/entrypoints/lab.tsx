@@ -231,6 +231,7 @@ export default defineUnlistedScript(() => {
         ? 'Draft edited. Use your usual Undo shortcut to restore it.'
         : 'Could not edit. Please type the change yourself.';
       render();
+      return ok && editor.value === next;
     }
     function action(label: string, fn: () => void, disabled = false) {
       return (
@@ -341,13 +342,14 @@ export default defineUnlistedScript(() => {
                     <>
                       <blockquote dir="auto">{result.alternative}</blockquote>
                       {action('Use suggestion', () => {
-                        replace();
+                        const category = result!.category;
+                        if (!replace()) return;
                         port.postMessage({
                           type: 'event',
                           n: revision,
                           outcome: 'suggestion_accepted',
                           direction: 'outgoing',
-                          category: result!.category,
+                          category,
                         });
                       })}
                     </>

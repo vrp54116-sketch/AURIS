@@ -49,6 +49,7 @@ class Beat(Device):
 
 
 class BridgeEvent(BaseModel):
+    seq: int = Field(gt=0, le=2**53 - 1)
     model_config = ConfigDict(extra="forbid", strict=True)
     id: str = Field(pattern=r"^[0-9a-f]{32}$")
     outcome: str = Field(pattern=r"^(draft_flagged|suggestion_accepted|suggestion_dismissed|confirmed_sent|unknown)$")
@@ -557,6 +558,7 @@ def routes(app, DB, Student, chrome_detector=None):
             """SELECT bridges.*, users.recording AS user_recording
                FROM bridges JOIN users ON bridges.student=users.id
                WHERE bridges.id=? AND bridges.confirmed=1 AND bridges.paused=0
+                 AND bridges.desired_lab=1 AND bridges.granted_lab=1 AND bridges.desired_paused=0
                  AND bridges.version=? AND bridges.seen>?""",
             (body.id, BRIDGE_VERSION, stamp(-30)),
         ).fetchone()
@@ -564,9 +566,12 @@ def routes(app, DB, Student, chrome_detector=None):
             raise HTTPException(403, "Event unavailable.")
         key = token(request, row)
         outcome = body.outcome
-        message = f"event:{outcome}:{body.direction}:{body.category}"
+        message = f"event:{body.seq}:{outcome}:{body.direction}:{body.category}"
         if not secrets.compare_digest(body.proof, sign(key, message)):
             raise HTTPException(403, "Event unavailable.")
+        if not row["event_seq"] < body.seq <= row["checked_seq"]:
+            raise HTTPException(403, "Choice already recorded or unavailable.")
+        db.execute("UPDATE bridges SET event_seq=? WHERE id=?", (body.seq, body.id))
         if not row["user_recording"]:
             return {"recorded": False}
         from .contracts import OUTCOME_RESULT
@@ -593,6 +598,7 @@ def routes(app, DB, Student, chrome_detector=None):
         def active(db):
             return db.execute(
                 """SELECT * FROM bridges WHERE id=? AND confirmed=1 AND paused=0
+                   AND desired_lab=1 AND granted_lab=1 AND desired_paused=0
                    AND version=? AND seen>?""",
                 (body.id, BRIDGE_VERSION, stamp(-30)),
             ).fetchone()

@@ -153,6 +153,9 @@ def test_transient_check(client, register):
     client.post(root + "/confirm", headers=owner, json={"id": device})
     assert send(data) == 403
     client.post(root + "/beat", headers=worker, json=beat(key, device, 1))
+    assert send(data) == 403  # no desired site or browser grant yet
+    with client.app.state.store.transaction() as db:
+        db.execute("UPDATE bridges SET desired_lab=1, granted_lab=1, desired_paused=0")
     assert send(data, owner) == 403
     assert send(dict(data, check=dict(check, consent=False))) == 422
     assert send(dict(data, check=dict(check, direction="outgoing"))) == 403
@@ -322,3 +325,29 @@ def test_environment_sync_incompatible_and_history(client, register, tmp_path):
         assert expected_type in events
     assert hist["guardian_visibility"]["linked_count"] == 0
     assert hist["guardian_visibility"]["recording"] is True
+
+
+def test_choice_replay_and_permission(client, register):
+    owner = register()
+    client.put("/v1/consent", headers=owner, json={"enabled": True})
+    invitation = client.post(root + "/code", headers=owner, json={}).json()
+    device, code = invitation["id"], invitation["code"]
+    auth = claim(code)
+    key = sign(code, f"device:{device}:{auth['nonce']}")
+    client.post(root + "/claim", headers=worker, json=auth)
+    client.post(root + "/confirm", headers=owner, json={"id": device})
+    client.post(root + "/beat", headers=worker, json=beat(key, device, 1))
+    choice = dict(id=device, seq=1, direction="outgoing", category="insult",
+                  outcome="suggestion_dismissed",
+                  proof=sign(key, "event:1:suggestion_dismissed:outgoing:insult"))
+
+    def submit():
+        return client.post(root + "/event", headers=worker, json=choice).status_code
+
+    with client.app.state.store.transaction() as db:
+        db.execute("UPDATE bridges SET checked_seq=1, desired_lab=1, desired_paused=0")
+    assert submit() == 403
+    with client.app.state.store.transaction() as db:
+        db.execute("UPDATE bridges SET granted_lab=1")
+    assert submit() == 200
+    assert submit() == 403

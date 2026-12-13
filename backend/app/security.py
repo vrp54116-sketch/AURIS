@@ -126,7 +126,7 @@ def install(app, *, lan_mode=False):
             request.method != "OPTIONS"
             and (
                 (
-                    path in ("/v1/register", "/v1/login", "/v1/me")
+                    path in ("/v1/register", "/v1/login", "/v1/me", "/v1/lan/login", "/v1/lan/pair/claim")
                     and request.method != "GET"
                     and limited("credentials", 20)
                 )
