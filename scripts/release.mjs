@@ -487,6 +487,7 @@ if (!skipTests) {
       body: JSON.stringify({
         text: 'Nobody wants you around here, loser.',
         direction: 'outgoing',
+        consent: true,
       }),
     });
     if (!analyzeRes.ok) {
