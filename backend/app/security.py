@@ -11,7 +11,7 @@ ORIGINS = ["tauri://localhost"]
 if not getattr(sys, "frozen", False):
     ORIGINS = ["http://127.0.0.1:5173", "http://127.0.0.1:4173", *ORIGINS]
 EXTENSION = "chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp"
-WORKER = {"/v1/bridge/claim", "/v1/bridge/beat", "/v1/bridge/check", "/v1/bridge/event"}
+WORKER = {"/v1/bridge/readiness", "/v1/bridge/claim", "/v1/bridge/beat", "/v1/bridge/check", "/v1/bridge/event"}
 # LAN pairing (Stage 11): bearer-less phone endpoints. The loopback app
 # carries CORS Origin header(s); a native phone client sends none, so
 # guard() accepts origin-less requests only on the loopback listener and

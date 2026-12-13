@@ -351,3 +351,48 @@ def test_choice_replay_and_permission(client, register):
         db.execute("UPDATE bridges SET granted_lab=1")
     assert submit() == 200
     assert submit() == 403
+
+
+def test_web_scope_without_lab(client, register):
+    from unittest.mock import AsyncMock
+    from app.contracts import Analysis
+
+    owner = register()
+    invitation = client.post(root + "/code", headers=owner, json={}).json()
+    device, code = invitation["id"], invitation["code"]
+    auth = claim(code)
+    key = sign(code, f"device:{device}:{auth['nonce']}")
+    client.post(root + "/claim", headers=worker, json=auth)
+    client.post(root + "/confirm", headers=owner, json={"id": device})
+    with client.app.state.store.transaction() as db:
+        db.execute("UPDATE bridges SET desired_paused=0")
+        db.execute("UPDATE users SET recording=1")
+    client.app.state.inference.run = AsyncMock(return_value=Analysis(
+        category="insult", uncertain=False, direction="outgoing", confidence=0.97,
+        explanation="test", alternative="Please return my notes.", action="consider_edit",
+    ))
+    text = "Return my notes, loser!"
+    for seq, site in enumerate(("whatsapp", "discord", "instagram"), 1):
+        heartbeat = beat(key, device, seq)
+        reply = client.post(root + "/beat", headers=worker, json=heartbeat).json()
+        assert reply["web"] == sign(key, "web:" + heartbeat["proof"])
+        data = dict(id=device, seq=seq, site=site,
+                    check=dict(direction="outgoing", consent=True, text=text),
+                    proof=sign(key, f"web:{site}:check:{seq}:outgoing:{text}"))
+
+        def submit(body):
+            return client.post(root + "/check", headers=worker, json=body).status_code
+
+        assert submit(dict(data, site="chat_lab")) == 403
+        assert submit(dict(data, site="gmail")) == 422
+        assert submit(dict(data, check=dict(data["check"], direction="incoming"),
+                           proof=sign(key, f"web:{site}:check:{seq}:incoming:{text}"))) == 403
+        assert submit(data) == 200
+        assert submit(data) == 403
+        choice = dict(id=device, seq=seq, site=site, direction="outgoing", category="insult",
+                      outcome="suggestion_accepted",
+                      proof=sign(key, f"web:{site}:event:{seq}:suggestion_accepted:outgoing:insult"))
+        assert client.post(root + "/event", headers=worker, json=choice).json()["recorded"]
+        with client.app.state.store.transaction() as db:
+            assert text not in "\n".join(db.iterdump())
+            assert db.execute("SELECT COUNT(*) FROM events WHERE platform=?", (site,)).fetchone()[0] == 2

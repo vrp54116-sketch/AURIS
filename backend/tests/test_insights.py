@@ -279,7 +279,7 @@ def test_analyze_records_without_text(client, register):
     model.registered = AsyncMock(return_value=True)
     model.api = AsyncMock(return_value={
         "done": True,
-        "message": {"role": "assistant", "content": Prediction(
+        "message": {"role": "assistant", "content": Prediction(confidence=0.95,
             category="insult", uncertain=False, alternative="Please return my book.").model_dump_json()},
     })
     body = {"text": "Stupid, return my book.", "direction": "outgoing", "consent": True}

@@ -1,5 +1,9 @@
 # Tasks
 
+## Browser trials · partial
+- [x] Add site-specific outgoing adapters, popup, local model validation, consented Insights and synthetic regression coverage.
+- [ ] Verify native Chrome grants, host framework edits, reload and safety with age-eligible consenting test accounts. Review false positives and Gujarati rewrite coverage. See [matrix](BROWSER_PROTECTION.md).
+
 ## AURIS 2.0 · foundation gate partial
 
 - [x] Diagnose installed schema mismatch, rebuild and verify packaged recovery, authentication, async local inference, scoped discovery and Chrome controls. See [results](RECOVERY_2.md).

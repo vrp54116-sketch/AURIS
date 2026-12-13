@@ -189,7 +189,7 @@ try {
     body: '{}',
   });
   expect(expRes.ok).toBe(true);
-  await popup.locator('input').fill(expiredCode);
+  await popup.locator('#code').fill(expiredCode);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(popState).toContainText('Invalid, used or expired code');
   await app.getByRole('button', { name: 'Connect extension' }).click();
@@ -198,7 +198,7 @@ try {
   console.log('5. Unpaired state & pairing expiry rejection passed');
 
   // Pair & Waiting for approval
-  await popup.locator('input').fill(activeCode);
+  await popup.locator('#code').fill(activeCode);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(popState).toContainText('Confirm in AURIS');
   await expect(app.getByText('Waiting for approval', { exact: true })).toBeVisible({ timeout: 10000 });
@@ -311,12 +311,12 @@ try {
   // Reconnect fresh code
   await app.getByRole('button', { name: 'Connect extension' }).click();
   const reconnectCode = await app.getByTestId('pairing-code').innerText();
-  await popup.locator('input').fill(reconnectCode);
+  await popup.locator('#code').fill(reconnectCode);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(app.getByText('Confirm match')).toBeVisible({ timeout: 10000 });
   await app.getByText('Confirm match').click();
   await popup.locator('#refresh').click();
-  await popup.locator('#pause').click();
+  await popup.getByRole('switch',{name:'Pause all protection'}).click();
   await expect(popState).toHaveText('Connected');
   await expect(app.getByText('Active', { exact: true })).toBeVisible({ timeout: 10000 });
   console.log('8. Revocation via SlideToConfirm and reconnect passed');

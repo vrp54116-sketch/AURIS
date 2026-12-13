@@ -1,4 +1,6 @@
+import { ids, type Site } from './platforms';
 export type Command =
+  | { type: 'allow' | 'forget'; site: Site }
   | { type: 'refresh' | 'pause' | 'resume' | 'enable' | 'disable' }
   | { type: 'pair'; code: string };
 export type Pair = {
@@ -8,11 +10,14 @@ export type Pair = {
   paused: boolean;
   lab?: boolean;
   desiredLab?: boolean;
+  sites?: Site[];
   syncRev?: number;
 };
 
 export function valid(msg: unknown): msg is Command {
   if (!msg || typeof msg !== 'object' || !('type' in msg)) return false;
+  if (msg.type === 'allow' || msg.type === 'forget')
+    return Object.keys(msg).length === 2 && 'site' in msg && ids.some((id) => id === msg.site);
   if (msg.type === 'pair')
     return (
       Object.keys(msg).length === 2 &&
@@ -43,7 +48,7 @@ export async function sign(secret: string, data: string) {
 }
 
 export async function post(
-  path: 'claim' | 'beat' | 'check' | 'event',
+  path: 'readiness' | 'claim' | 'beat' | 'check' | 'event',
   data: object,
   signal?: AbortSignal,
 ) {

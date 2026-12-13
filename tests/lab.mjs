@@ -43,7 +43,7 @@ export async function exercise(context, popup, api, hub) {
     await popup.locator('#refresh').click();
     await expect(popup.locator('h1')).toHaveText('Paused');
     await expect(popup.locator('#revoke')).toBeVisible();
-    await popup.locator('#pause').click();
+    await popup.getByRole('switch',{name:'Pause all protection'}).click();
     await expect(popup.locator('h1')).toHaveText('Connected');
     await page.reload();
     await expect(host).toHaveCount(1);

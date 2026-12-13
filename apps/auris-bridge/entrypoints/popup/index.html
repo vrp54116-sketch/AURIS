@@ -6,40 +6,88 @@
   </head>
   <body>
     <header>
-      <strong>AURIS</strong>
-      <span>Mac app → Connections → Chrome protection</span>
+      <img src="/mark.svg" alt="" width="29" /><strong>AURIS</strong
+      ><a href="auris://open" id="open">Open AURIS ↗</a>
     </header>
-    <h1 role="status">Checking connection…</h1>
+    <section class="hero">
+      <svg viewBox="0 0 160 110" aria-hidden="true">
+        <defs>
+          <linearGradient id="beam" x2=".8" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset=".48" stop-color="#3291ff" />
+            <stop offset=".8" stop-color="#3291ff" stop-opacity=".1" />
+            <stop offset="1" stop-color="#fff" />
+          </linearGradient>
+          <radialGradient id="core">
+            <stop stop-color="white" />
+            <stop offset=".25" stop-color="#3291ff" />
+            <stop offset="1" stop-color="#3291ff" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="90" cy="56" r="60" fill="url(#core)" />
+        <g stroke="url(#beam)" fill="none"></g>
+      </svg>
+      <div class="eyebrow">MAC HUB <span id="hub">Checking</span></div>
+      <h1 role="status">Checking connection…</h1>
+      <div id="ai">Local AI · Checking</div>
+      <button id="refresh" aria-label="Refresh connection">↻</button>
+    </section>
     <form hidden>
-      <label for="code">Student pairing code</label>
-      <input
-        id="code"
-        autocomplete="off"
-        spellcheck="false"
-        required
-        pattern="[a-f0-9]{20}"
-        maxlength="20"
-      />
-      <button>Connect</button>
+      <label for="code">Pair in AURIS → Connections → Chrome</label>
+      <div class="row">
+        <input
+          id="code"
+          placeholder="Student pairing code"
+          autocomplete="off"
+          spellcheck="false"
+          required
+          pattern="[a-f0-9]{20}"
+          maxlength="20"
+        /><button>Connect</button>
+      </div>
     </form>
-    <button id="pause" hidden>Pause</button>
-    <button id="refresh">Refresh</button>
-    <hr />
-    <strong>Chat Lab · synthetic tests only</strong>
-    <p>
-      Enable checks only at 127.0.0.1:5174/chat-lab/. Reload it after granting. Each check shares
-      one draft or visible example with your local model. Remove access to stop.
-    </p>
-    <p>Chrome grants loopback access across ports. AURIS runs only on the exact Lab page. Pause keeps permission.</p>
-    <button id="revoke" hidden>Revoke Chrome host access</button>
-    <button id="detect">Identify current website locally</button>
-    <p id="website" role="status">Other sites have no verified adapter. Identification checks the current address only.</p>
-    <button id="site" disabled>Checking access…</button>
+    <div id="pause" hidden></div>
+    <div id="tabs"></div>
+    <main>
+      <section id="overview">
+        <div class="eyebrow">CURRENT WEBSITE</div>
+        <strong id="website">Looking for a composer…</strong>
+        <p id="summary"></p>
+        <button id="manage">Manage permissions</button>
+      </section>
+      <section id="permissions" hidden>
+        <strong>Outgoing tests · Unverified</strong>
+        <p>
+          Only use consenting test chats. Allow one site to check short drafts automatically on this
+          Mac. No incoming Shield or send blocking.
+        </p>
+        <p id="recording"></p>
+        <div id="rows"></div>
+      </section>
+      <aside>
+        <div class="row">
+          <div>
+            <strong>Chat Lab</strong>
+            <p>Synthetic demo</p>
+          </div>
+          <button id="site" disabled>Allow access</button>
+        </div>
+        <p id="loop" hidden>
+          Chrome grants loopback across ports. Checks run only on the Lab page. Reload after
+          granting.
+        </p>
+        <button id="revoke" hidden>Revoke Chrome host access</button>
+      </aside>
+    </main>
     <p id="notice" role="alert"></p>
-    <small id="shared-note"
-      >Shared with Mac Hub: bridge version, pause state, last seen time, and explicit Chat Lab
-      checks only.</small
-    >
-    <script type="module" src="./main.ts"></script>
+    <details>
+      <summary>Privacy & diagnostics</summary>
+      <p>
+        No chat history saved. Pause keeps permissions. Remove a site to revoke. Delete recorded
+        events in AURIS Settings. Checks may miss harm. Review before sending.
+      </p>
+      <p id="diagnostic"></p>
+    </details>
+    <script type="module" src="./main.tsx"></script>
   </body>
 </html>

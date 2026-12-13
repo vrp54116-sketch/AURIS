@@ -2,7 +2,9 @@
 
 ## 2.0 discovery and control
 
-[The recovery report](RECOVERY_2.md) describes the current boundary. Known installed app names stay on-device. Current-site identification requires a popup click and uses activeTab locally. Optional loopback host permission spans ports in Chrome. Dynamic scripting is confined by the adapter to the exact synthetic Lab page. Pause retains the grant. Revoke removes it. No real chat adapter is enabled.
+[Browser protection](BROWSER_PROTECTION.md) supersedes the foundation's Lab-only description. Installed app names stay on-device. Opening the popup uses activeTab for local identification. Chrome may grant loopback across ports for Lab. The other optional origins are web.whatsapp.com, discord.com and www.instagram.com over HTTPS. Each requires a separate user action and matching paired-device setting. Only use a test profile with consenting participants. Enabling a site applies across matching tabs in that profile until paused or revoked.
+
+A focused eligible outgoing draft goes to this Mac's authenticated Hub for transient local processing after a pause in typing. The browser never submits the URL, recipient or conversation. Do not put secrets in messages. Pattern filters cannot guarantee detection of sensitive text. No incoming real-site access. With recording enabled the Hub may retain site, time, category, direction and outcome for up to 30 days. Family visibility follows the existing sharing controls. Settings → Stop recording prevents new activity records. Settings → Delete recorded events also clears help requests. Pause keeps grants. Revoke removes the site permission. Disconnect invalidates the device credential.
 
 Stage 04 implements the [local account and activity rules](../backend/README.md).
 Profile consent is required at registration. Recording and each family share

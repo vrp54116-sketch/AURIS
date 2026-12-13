@@ -94,3 +94,7 @@ No release installers built in this pass.
 ## D-018 · 13 December 2026 · 2.0 foundation recovery
 
 Owner requested Hub recovery and eight candidate discovery integrations. Keep the existing architecture, local weights and design. Separate installation detection, website identification, authorization and active adapter status. Only the synthetic Lab has an authorized adapter. The owner selected a separate review app. [Evidence and remaining tests](RECOVERY_2.md). D-013 remains in force.
+
+## D-019 · 13 December 2026 · Per-site browser trials
+
+The owner's messaging integration request extends D-018 for independent controlled testing. WhatsApp Web, Discord Web and Instagram Direct receive separate optional grants and outgoing adapters. Lab approval never enables a messaging site. No live-account verification or incoming access is implied. Other candidates remain discovery only. D-013 and the competition boundary remain unchanged. See [acceptance matrix](BROWSER_PROTECTION.md).

@@ -12,7 +12,9 @@ const OUTCOME_LABELS: Record<string, string> = {
 };
 const PLATFORM_LABELS: Record<string, string> = {
   chat_lab: 'Chat Lab',
-  discord: 'Discord (unsupported today)',
+  discord: 'Discord Web',
+  whatsapp: 'WhatsApp Web',
+  instagram: 'Instagram Direct',
   manual: 'Manual check in AURIS',
 };
 const SAFETY_LABELS: Record<string, string> = {

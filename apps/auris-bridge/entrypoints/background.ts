@@ -1,4 +1,4 @@
-import { access } from '../platforms';
+import { access, grant, ids, type Site } from '../platforms';
 import { installLab } from '../lab-worker';
 import { browser } from 'wxt/browser';
 import { claim, post, sign, valid, type Command, type Pair } from '../protocol';
@@ -22,11 +22,21 @@ async function run(msg: Command, onDisable?: () => void) {
   }
   if (!pair) return { state: 'Disconnected' };
   if (msg.type === 'pause' || msg.type === 'resume') pair.paused = msg.type === 'pause';
-  if (msg.type === 'disable' || !(await browser.permissions.contains(access))) {
+  if (msg.type === 'forget') pair.sites = pair.sites?.filter((id) => id !== msg.site) ?? [];
+  if (msg.type === 'allow' && !pair.paused && (await browser.permissions.contains(grant(msg.site))))
+    pair.sites = [...new Set([...(pair.sites ?? []), msg.site])];
+  for (const id of pair.sites ?? [])
+    if (!(await browser.permissions.contains(grant(id))))
+      pair.sites = pair.sites?.filter((key) => key !== id) ?? [];
+  if (pair.lab && (msg.type === 'disable' || !(await browser.permissions.contains(access)))) {
     pair.lab = false;
-    onDisable?.();
   }
-  if (msg.type === 'enable' && !pair.paused && pair.desiredLab && await browser.permissions.contains(access)) {
+  if (
+    msg.type === 'enable' &&
+    !pair.paused &&
+    pair.desiredLab &&
+    (await browser.permissions.contains(access))
+  ) {
     pair.lab = true;
   }
   // Reserve before fetch so even a suspended worker cannot reuse a sequence.
@@ -69,7 +79,12 @@ async function run(msg: Command, onDisable?: () => void) {
     await local.remove('pair');
     return { state: 'Expired or revoked · reconnect' };
   }
-  const { state, ack, sync, expected_version: expectedVersion } = reply as {
+  const {
+    state,
+    ack,
+    sync,
+    expected_version: expectedVersion,
+  } = reply as {
     state: string;
     ack: string;
     expected_version?: string;
@@ -95,7 +110,6 @@ async function run(msg: Command, onDisable?: () => void) {
     }
     if (!nextDesiredLab && pair.lab) {
       pair.lab = false;
-      onDisable?.();
       changed = true;
       stateSynced = true;
     }
@@ -167,6 +181,14 @@ async function run(msg: Command, onDisable?: () => void) {
     state: effectivePaused ? 'Paused' : 'Connected',
     paired: true,
     paused: effectivePaused,
+    ...(sync && reply.web === (await sign(key, 'web:' + proof))
+      ? {
+          web: true,
+          sites: pair.sites ?? [],
+          recording: sync.recording,
+          ...(effectivePaused ? {} : { webSequence: pair.seq }),
+        }
+      : {}),
     ...(pair.lab ? { labGranted: true } : {}),
     ...(pair.desiredLab ? { desiredLab: true } : {}),
     ...(pair.lab && !effectivePaused ? { labSequence: seq } : {}),
@@ -175,21 +197,50 @@ async function run(msg: Command, onDisable?: () => void) {
 
 export default defineBackground(() => {
   let queue = Promise.resolve<unknown>(undefined);
-  let onDisable: (() => void) | undefined;
+  let onDisable: ((keep?: Site[], lab?: boolean) => void) | undefined;
   function schedule(msg: Command) {
     queue = queue
       .then(async () => {
         const result = await run(msg, onDisable);
-        const registered = await browser.scripting.getRegisteredContentScripts({ ids: ['auris-lab'] });
-        const enabled = 'labSequence' in result && !!result.labSequence && await browser.permissions.contains(access);
+        const web = 'webSequence' in result && result.webSequence ? result.sites : [];
+        for (const id of ids) {
+          const key = 'auris-' + id;
+          const current = await browser.scripting.getRegisteredContentScripts({ ids: [key] });
+          if (web?.includes(id)) {
+            if (!current.length) {
+              const matches = grant(id).origins;
+              await browser.scripting.registerContentScripts([
+                { id: key, matches, js: ['messaging.js'], persistAcrossSessions: false },
+              ]);
+              for (const tab of await browser.tabs.query({ url: matches }))
+                if (tab.id)
+                  await browser.scripting
+                    .executeScript({ target: { tabId: tab.id }, files: ['/messaging.js'] })
+                    .catch(() => undefined);
+            }
+          } else if (current.length)
+            await browser.scripting.unregisterContentScripts({ ids: [key] });
+        }
+        const registered = await browser.scripting.getRegisteredContentScripts({
+          ids: ['auris-lab'],
+        });
+        const enabled =
+          'labSequence' in result &&
+          !!result.labSequence &&
+          (await browser.permissions.contains(access));
+        onDisable?.(web, enabled);
         if (!enabled) {
-          onDisable?.();
-          if (registered.length) await browser.scripting.unregisterContentScripts({ ids: ['auris-lab'] });
+          if (registered.length)
+            await browser.scripting.unregisterContentScripts({ ids: ['auris-lab'] });
         } else if (!registered.length) {
-          await browser.scripting.registerContentScripts([{
-            id: 'auris-lab', matches: ['http://127.0.0.1/chat-lab/'],
-            js: ['lab.js'], persistAcrossSessions: false,
-          }]);
+          await browser.scripting.registerContentScripts([
+            {
+              id: 'auris-lab',
+              matches: ['http://127.0.0.1/chat-lab/'],
+              js: ['lab.js'],
+              persistAcrossSessions: false,
+            },
+          ]);
         }
         return result;
       })
@@ -199,8 +250,9 @@ export default defineBackground(() => {
       });
     return queue;
   }
-  const disable = installLab(async () => {
+  const disable = installLab(async (site?: Site) => {
     const ack = await schedule({ type: 'refresh' });
+    if (site) return (ack as { webSequence?: number }).webSequence;
     return (ack as { labSequence?: number }).labSequence;
   });
   onDisable = disable;
@@ -214,7 +266,7 @@ export default defineBackground(() => {
       !valid(msg)
     )
       return false;
-    if (msg.type === 'pause' || msg.type === 'disable') disable();
+    if (msg.type === 'pause') disable();
     void schedule(msg).then((result) => {
       if (!(result as { paired?: boolean }).paired) disable();
       respond(result);
@@ -224,9 +276,11 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'presence') refresh();
   });
-  browser.permissions.onRemoved.addListener(() => {
-    disable();
-    void schedule({ type: 'disable' });
+  browser.permissions.onRemoved.addListener((removed) => {
+    for (const site of ids)
+      if (removed.origins?.includes(grant(site).origins[0]!))
+        void schedule({ type: 'forget', site });
+    refresh();
   });
   browser.permissions.onAdded.addListener(refresh);
   browser.runtime.onStartup.addListener(refresh);

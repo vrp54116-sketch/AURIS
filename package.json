@@ -7,6 +7,7 @@
     "bridge:zip": "pnpm --filter @auris/bridge run zip && node scripts/bundle-bridge.mjs",
     "test:permissions": "pnpm build && AURIS_PERMISSION_TEST=1 AURIS_TEST_LAB=1 node tests/bridge.mjs",
     "test:lab": "pnpm build && AURIS_TEST_LAB=1 node tests/bridge.mjs",
+    "test:messaging": "pnpm --filter @auris/bridge build && node tests/messaging.mjs",
     "test:bridge": "pnpm bridge:zip && pnpm --filter @auris/app run build && node tests/bridge.mjs",
     "test:stage08": "pnpm bridge:zip && pnpm --filter @auris/app run build && node tests/stage08.mjs",
     "test:stage09": "pnpm build && node tests/stage09.mjs",

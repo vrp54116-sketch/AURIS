@@ -224,7 +224,7 @@ if (extManifest.manifest_version !== 3 || extManifest.version !== version) {
 }
 const perms = extManifest.permissions || [];
 if (perms.slice().sort().join() !== 'activeTab,alarms,scripting,storage' ||
-    extManifest.optional_host_permissions?.join() !== 'http://127.0.0.1/*' ||
+    extManifest.optional_host_permissions?.join() !== 'http://127.0.0.1/*,https://web.whatsapp.com/*,https://discord.com/*,https://www.instagram.com/*' ||
     extManifest.host_permissions?.length || extManifest.content_scripts?.length) {
   fail(`Unexpected extension permissions: ${JSON.stringify(perms)}`);
 }

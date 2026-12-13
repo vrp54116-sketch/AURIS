@@ -19,6 +19,7 @@ def prediction(**overrides):
     return Prediction(
         **{
             "category": "insult",
+            "confidence": 0.95,
             "uncertain": False,
             "alternative": "Please return my book.",
             **overrides,
@@ -170,5 +171,29 @@ def test_registration(tmp_path, monkeypatch):
         await engine.boot()
         assert engine.state == "error" and launch.call_count == 2
         await engine.close()
+
+    asyncio.run(exercise())
+
+
+def test_confidence_gate():
+    assert validate(CHECK, prediction(confidence=0.74)).uncertain
+    assert validate(CHECK, prediction(confidence=0.84)).alternative is None
+    assert validate(CHECK, prediction(confidence=0.85)).action == "consider_edit"
+
+
+def test_repair_only_releases_approved_clause():
+    async def exercise():
+        engine = Analyzer()
+        engine.registered = AsyncMock(return_value=True)
+        rejected = prediction(alternative="Please send the book!")
+        try:
+            for answer, expected in [("return my book.", "return my book."), ("send my book", None)]:
+                engine.chat = AsyncMock(side_effect=[
+                    {"message": {"role": "assistant", "content": rejected.model_dump_json()}},
+                    {"message": {"role": "assistant", "content": json.dumps({"request": answer})}},
+                ])
+                assert (await engine.analyze(CHECK)).alternative == expected
+        finally:
+            await engine.close()
 
     asyncio.run(exercise())

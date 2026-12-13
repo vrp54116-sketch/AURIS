@@ -1,5 +1,8 @@
 # Handoff
 
+## 13 December 2026 · Browser trials, partial
+Read the [acceptance matrix](BROWSER_PROTECTION.md) and [Bridge guide](../apps/auris-bridge/README.md). Use the current source Hub with the rebuilt extension. Older packaged Hubs do not return the signed web capability. Do not infer coverage from site recognition. No real accounts verified, no incoming real-site access and no release installers. The previous Lab-only scope is historical.
+
 ## 13 December 2026 · AURIS 2.0 foundation, partial
 
 Read [the recovery report](RECOVERY_2.md) first. Installed 0.1.0 has eight migrations against schema nine. Keep the separate 2.0 review build as requested. Never downgrade the database. Packaged recovery, Chrome grant and revocation, and TLS tests passed. Native interactive and device checks remain open. No installer or competition submission.

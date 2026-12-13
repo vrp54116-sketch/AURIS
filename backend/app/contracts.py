@@ -12,7 +12,7 @@ from pydantic import (
 
 Role = Literal["student", "parent"]
 Grade = Literal["6", "7", "8"]
-Platform = Literal["chat_lab", "discord", "manual"]
+Platform = Literal["chat_lab", "whatsapp", "instagram", "discord", "manual"]
 Direction = Literal["incoming", "outgoing"]
 Result = Literal["accepted", "dismissed", "unknown"]
 Change = Literal["connected", "paused", "disconnected", "revoked", "unknown"]
@@ -260,12 +260,14 @@ class Check(Contract):
 
 
 class Prediction(Contract):
+    confidence: float = Field(ge=0, le=1, strict=True)
     category: Category
     uncertain: StrictBool
     alternative: str = Field(max_length=200)
 
 
 class Analysis(Contract):
+    confidence: float = Field(default=0, ge=0, le=1)
     category: Category
     uncertain: bool
     direction: Direction

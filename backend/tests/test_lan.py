@@ -315,7 +315,7 @@ def test_phone_transient_analysis(hub, caplog):
     model.state = "ready"
     model.registered = AsyncMock(return_value=True)
     model.api = AsyncMock(return_value={"done": True, "message": {
-        "role": "assistant", "content": Prediction(
+        "role": "assistant", "content": Prediction(confidence=0.95,
             category="safe", uncertain=False, alternative="").model_dump_json()}})
     marker = "synthetic phone text 84a1"
     check = {"text": marker, "direction": "outgoing", "consent": True}

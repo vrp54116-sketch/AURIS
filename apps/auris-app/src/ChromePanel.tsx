@@ -458,7 +458,7 @@ export function ChromePanel({
           <h2>Choose how you want to use AURIS</h2>
           <p>
             AURIS works completely on its own without Chrome or any browser extension. Connect
-            desktop Google Chrome only if you want optional checks in Chat Lab.
+            desktop Google Chrome for Chat Lab or optional tests in consenting chats.
           </p>
           <div className="actions">
             <GlassButton
@@ -562,12 +562,13 @@ export function ChromePanel({
           <article>
             <h2>What is shared</h2>
             <p>
-              Pairing shares only extension version, active/paused status, heartbeat timestamp, and
-              explicitly requested Chat Lab checks with this Mac Hub.
+              Pairing shares version, pause state, Lab access and last check-in with this Mac.
+              Each enabled test site sends short outgoing drafts to the local Hub automatically.
+              Chat Lab checks are manual.
             </p>
             <p>
-              Never shared or stored: browsing history, tabs, passwords, payment fields, recipient
-              identities, screenshots, or Discord/other site messages.
+              No chat history is saved. With recording on, Insights can include site, time,
+              category and choices. Keep sensitive details out of drafts.
             </p>
           </article>
 
@@ -849,15 +850,11 @@ export function ChromePanel({
 
                     <div className="auris-perm-row">
                       <div>
-                        <strong>Discord Web (discord.com)</strong>
-                        <p>
-                          Desired: Unavailable (unsupported) · Actual browser permission: Not
-                          granted / Not requested
-                        </p>
+                        <strong>WhatsApp Web · Discord Web · Instagram Direct</strong>
+                        <p>Unverified outgoing tests only. Manage each grant in AURIS Bridge.
+                          Master protection pauses all checks.</p>
                       </div>
-                      <span className="auris-pill auris-pill--neutral">Unsupported</span>
                     </div>
-
                     <div className="auris-perm-row">
                       <div>
                         <strong>All other websites</strong>

@@ -32,7 +32,16 @@ class Claim(BaseModel):
     proof: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-class Draft(Device):
+class Scoped(Device):
+    site: str = Field(default="chat_lab", pattern=r"^(chat_lab|whatsapp|discord|instagram)$")
+
+    def scoped(self, message):
+        if self.site == "chat_lab":
+            return message
+        return f"web:{self.site}:{message}"
+
+
+class Draft(Scoped):
     seq: int = Field(gt=0, le=2**53 - 1)
     proof: str = Field(pattern=r"^[0-9a-f]{64}$")
     check: Check
@@ -48,7 +57,7 @@ class Beat(Device):
     lab_granted: StrictBool | None = None
 
 
-class BridgeEvent(BaseModel):
+class BridgeEvent(Scoped):
     seq: int = Field(gt=0, le=2**53 - 1)
     model_config = ConfigDict(extra="forbid", strict=True)
     id: str = Field(pattern=r"^[0-9a-f]{32}$")
@@ -432,6 +441,11 @@ def routes(app, DB, Student, chrome_detector=None):
         )
         return {"revoked": True}
 
+    @app.post("/v1/bridge/readiness")
+    async def readiness(request: Request):
+        status = await request.app.state.inference.status()
+        return {"model": status["state"]}
+
     @app.post("/v1/bridge/beat")
     def beat(body: Beat, request: Request, db: DB):
         row = db.execute(
@@ -547,6 +561,7 @@ def routes(app, DB, Student, chrome_detector=None):
         }
         if sync_payload is not None:
             response["sync"] = sync_payload
+            response["web"] = sign(device_key, f"web:{body.proof}")
         return response
 
     @app.post("/v1/bridge/event")
@@ -558,15 +573,19 @@ def routes(app, DB, Student, chrome_detector=None):
             """SELECT bridges.*, users.recording AS user_recording
                FROM bridges JOIN users ON bridges.student=users.id
                WHERE bridges.id=? AND bridges.confirmed=1 AND bridges.paused=0
-                 AND bridges.desired_lab=1 AND bridges.granted_lab=1 AND bridges.desired_paused=0
+                 AND (? OR (bridges.desired_lab=1 AND bridges.granted_lab=1)) AND bridges.desired_paused=0
                  AND bridges.version=? AND bridges.seen>?""",
-            (body.id, BRIDGE_VERSION, stamp(-30)),
+            (body.id, body.site != "chat_lab", BRIDGE_VERSION, stamp(-30)),
         ).fetchone()
         if row is None:
             raise HTTPException(403, "Event unavailable.")
         key = token(request, row)
         outcome = body.outcome
-        message = f"event:{body.seq}:{outcome}:{body.direction}:{body.category}"
+        if body.site != "chat_lab" and (body.direction != "outgoing" or outcome not in (
+            "suggestion_accepted", "suggestion_dismissed"
+        )):
+            raise HTTPException(403, "Event unavailable.")
+        message = body.scoped(f"event:{body.seq}:{outcome}:{body.direction}:{body.category}")
         if not secrets.compare_digest(body.proof, sign(key, message)):
             raise HTTPException(403, "Event unavailable.")
         if not row["event_seq"] < body.seq <= row["checked_seq"]:
@@ -581,7 +600,7 @@ def routes(app, DB, Student, chrome_detector=None):
             db,
             dict(id=row["student"], recording=int(row["user_recording"])),
             "activity",
-            platform="chat_lab",
+            platform=body.site,
             direction=body.direction,
             result=OUTCOME_RESULT[outcome],
             category=body.category,
@@ -598,13 +617,15 @@ def routes(app, DB, Student, chrome_detector=None):
         def active(db):
             return db.execute(
                 """SELECT * FROM bridges WHERE id=? AND confirmed=1 AND paused=0
-                   AND desired_lab=1 AND granted_lab=1 AND desired_paused=0
+                   AND (? OR (desired_lab=1 AND granted_lab=1)) AND desired_paused=0
                    AND version=? AND seen>?""",
-                (body.id, BRIDGE_VERSION, stamp(-30)),
+                (body.id, body.site != "chat_lab", BRIDGE_VERSION, stamp(-30)),
             ).fetchone()
 
         draft = body.check
-        message = f"check:{body.seq}:{draft.direction}:{draft.text.get_secret_value()}"
+        if body.site != "chat_lab" and draft.direction != "outgoing":
+            raise HTTPException(403, "Check unavailable.")
+        message = body.scoped(f"check:{body.seq}:{draft.direction}:{draft.text.get_secret_value()}")
         with store.transaction() as db:
             row = active(db)
             if not row or not row["checked_seq"] < body.seq <= row["seq"]:
@@ -636,13 +657,13 @@ def routes(app, DB, Student, chrome_detector=None):
                     "SELECT recording FROM users WHERE id=?", (row["student"],)
                 ).fetchone()
                 current = active(db)
-                if current and current["sync_rev"] == row["sync_rev"] and u and u["recording"]:
+                if (body.site == "chat_lab" or result.alternative) and current and current["sync_rev"] == row["sync_rev"] and u and u["recording"]:
                     unsafe = result.category not in ("safe", "uncertain")
                     _append(
                         db,
                         dict(id=row["student"], recording=int(u["recording"])),
                         "activity",
-                        platform="chat_lab",
+                        platform=body.site,
                         direction=draft.direction,
                         category=result.category,
                         outcome=(

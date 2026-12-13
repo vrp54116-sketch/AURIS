@@ -61,6 +61,14 @@ try {
   await popup.goto(extensionRoot + 'popup.html');
   const state = popup.locator('h1');
   await expect(state).toHaveText('Disconnected');
+  await popup.setViewportSize({width:364,height:600});
+  await popup.screenshot({path:'test-results/popup-light.png'});
+  await popup.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+  await popup.locator('#manage').click();
+  await expect(popup.locator('#rows button')).toHaveCount(3);
+  await popup.waitForTimeout(300);
+  await popup.screenshot({path:'test-results/popup-sites.png',fullPage:true});
+  await popup.getByText('Overview',{exact:true}).click();
   const app = await context.newPage();
   app.setDefaultTimeout(10000);
   await app.goto('http://127.0.0.1:4173/#student/sign-in');
@@ -76,7 +84,7 @@ try {
   expect(await zip.failure()).toBeNull();
   await app.getByRole('button', { name: 'Connect extension' }).click();
   const code = await app.getByTestId('pairing-code').innerText();
-  await popup.locator('input').fill(code);
+  await popup.locator('#code').fill(code);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(state).toContainText('Confirm in AURIS');
   const [pending] = await api('bridge');
@@ -93,7 +101,7 @@ try {
   await refresh();
   await expect(state).toHaveText('Paused');
   await expect(popup.locator('#site')).toBeDisabled();
-  await popup.locator('#pause').click();
+  await popup.getByRole('switch',{name:'Pause all protection'}).click();
   await expect(state).toHaveText('Connected');
   await expect(popup.locator('#site')).toBeDisabled(); // Needs explicit per-device app opt-in.
   const [device] = await api('bridge');
@@ -121,8 +129,8 @@ try {
     await expect(state).toHaveText('Connected');
     expect(await workerId()).toBeTruthy();
     expect(await currentWorker().evaluate(() => globalThis.testLifetime)).toBeUndefined();
-    expect((await api('bridge'))[0].seen > device.seen).toBeTruthy();
-    await popup.locator('#pause').click();
+    await expect.poll(async () => (await api('bridge'))[0].seen > device.seen).toBeTruthy();
+    await popup.getByRole('switch',{name:'Pause all protection'}).click();
     await expect(state).toHaveText('Paused');
     expect((await api('bridge'))[0].state).toBe('paused');
     await expect(app.getByText('Paused', { exact: true })).toBeVisible({ timeout: 10000 });
@@ -132,24 +140,24 @@ try {
     await refresh();
     await expect(state).toContainText('revoked');
     console.log('Worker stop/reconnect, pause and revocation passed');
-    await popup.locator('input').fill(code);
+    await popup.locator('#code').fill(code);
     await popup.locator('form button').click();
     await expect(state).toContainText('Invalid');
     const next = await api('bridge/code', {});
-    await popup.locator('input').fill(next.code);
+    await popup.locator('#code').fill(next.code);
     await popup.locator('form button').click();
     await expect(state).toContainText('Confirm in AURIS');
     await api('bridge/confirm', { id: next.id });
     await refresh();
     await expect(state).toHaveText('Paused');
-    await popup.locator('#pause').click();
+    await popup.getByRole('switch',{name:'Pause all protection'}).click();
     await expect(state).toHaveText('Connected');
     hub.kill();
     await once(hub, 'exit');
     await refresh();
     await expect(state).toContainText('unknown');
     await expect(popup.locator('#site')).toBeDisabled();
-    await popup.locator('#pause').click();
+    await popup.getByRole('switch',{name:'Pause all protection'}).click();
     await expect(state).toContainText('paused locally');
     console.log('Code reuse rejected and Hub offline unknown');
   }

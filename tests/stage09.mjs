@@ -117,7 +117,7 @@ try {
   await app.goto('http://127.0.0.1:4173/#student/protection');
   await app.getByRole('button', { name: 'Connect extension' }).click();
   const code = await app.getByTestId('pairing-code').innerText();
-  await popup.locator('input').fill(code);
+  await popup.locator('#code').fill(code);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(state).toContainText('Confirm in AURIS');
   const [pending] = await api(sTok, 'bridge');
@@ -125,7 +125,7 @@ try {
   await expect(app.getByText(/waiting for a current heartbeat/)).toBeVisible();
   await popup.locator('#refresh').click();
   await expect(state).toHaveText('Paused');
-  await popup.locator('#pause').click();
+  await popup.getByRole('switch',{name:'Pause all protection'}).click();
   await expect(state).toHaveText('Connected');
 
   // Desired Chat Lab in app, then popup grant.

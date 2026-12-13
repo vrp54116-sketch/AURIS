@@ -1,9 +1,6 @@
 # AURIS Bridge for desktop Chrome
 
-The only supported adapter is the first-party synthetic Chat Lab in desktop
-Chrome. Discord Web is experimental and unsupported. No Discord permission
-or adapter is shipped. All other sites, native apps and Android Chrome are
-unsupported. A heartbeat alone says nothing about protection.
+[Current capability matrix and test evidence](../../docs/BROWSER_PROTECTION.md). Chat Lab is a synthetic demo. WhatsApp Web, Discord Web and Instagram Direct have opt-in outgoing trials only. Use a disposable Chrome profile and consenting test accounts. No real website is verified. No native chat access.
 
 ## Install and pair locally
 
@@ -24,8 +21,7 @@ unsupported. A heartbeat alone says nothing about protection.
    if Chrome closes it. Compare the eight characters in both windows.
    Only choose **Confirm match** in the signed-in app if they agree.
    Cancel unexpected requests. Replacing a code cancels the pending request.
-5. Refresh the popup. Pairing starts paused. Choose **Resume** to enable
-   presence. Enable Chat Lab on this Chrome device in the app and refresh the popup. **Pause** keeps sending pause status.
+5. Refresh the popup. Pairing starts paused. Turn off **Pause all protection** to resume. For a messaging trial, open **Sites**, review recording and choose **Allow** beside one site. Chrome prompts for that origin. Choose **Revoke** to stop and remove permission. The updated source Hub is required. Older packaged Hubs lack the signed web capability. Enable Chat Lab on this Chrome device in the app and refresh the popup. **Pause** keeps sending pause status.
    App status updates every five seconds while viewing the panel.
 6. Start `pnpm --filter @auris/chat-lab dev` in another terminal. Choose
    **Allow access** in the popup and open or reload
@@ -51,18 +47,9 @@ unsupported. A heartbeat alone says nothing about protection.
   counter and pause setting, plus alarms for one-minute heartbeats. Only
   trusted extension contexts can read storage. No sync, message history,
   external messaging or remote executable code.
-  Popup controls use native HTML and the shared palette in CSS to keep the
-  transient MV3 document small and independent of React and WebGL.
-- The explicit website identification button uses activeTab to match the
-  current origin in memory. No address, path or tab identifier is persisted
-  or sent. No real-site scripts are registered. The scripting API registers
-  the first-party synthetic Lab only after the optional loopback grant,
-  per-device opt-in and signed heartbeat. The script checks the exact URL
-  before opening its port. It receives no editor permission until a
-  signed, confirmed, unpaused heartbeat. The worker accepts only top-frame
-  connections from this URL and build. Permission removal and pause disconnect
-  ports and abort checks. An idle card polls for Hub revocation every three
-  seconds. A new check always requires fresh authorization before reading.
+  The popup uses the existing glass tabs and pause switch. The messaging overlay uses isolated CSS glass to avoid page-wide renderer listeners and WebGL loops.
+- The activeTab lookup stays local. A site requires an explicit per-pair opt-in, its Chrome grant and a signed unpaused Hub heartbeat. Dynamic registration covers new navigations. Already open tabs receive a targeted injection. The worker checks the frame and sender origin and signs the site into check and choice proofs. Unregistering alone does not remove running scripts, so port disconnection also tears down the editor and cancels inference. A shared timer checks revocation every three seconds while ports are open.
+- The Lab keeps its own grant, exact URL and device setting.
 - The isolated shadow root uses an inert extension frame for the original
   tinted GlassCard. The frame receives no text. Its renderer and global
   listeners disappear on unmount. Inline CSS is allowed for the glass
