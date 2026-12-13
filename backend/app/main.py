@@ -16,6 +16,7 @@ from . import contracts as c
 from .analysis import Analyzer
 from .security import error, install
 from .store import HOME, Store, password_hash, stamp
+from .stories import StoryEngine, suggest as story_suggest
 
 
 def transaction(request: Request):
@@ -338,17 +339,27 @@ def create_app(
     *,
     start_model=True,
     chrome_detector=None,
+    story_engine=None,
 ):
     @asynccontextmanager
     async def lifespan(app):
         app.state.store = Store(directory)
         model = app.state.inference = inference or Analyzer()
+        app.state.story_engine = story_engine or StoryEngine()
+        # Share readiness state with the analyzer runtime when possible.
+        if isinstance(app.state.story_engine, StoryEngine) and hasattr(model, "state"):
+            app.state.story_engine.state = model.state  # type: ignore[attr-defined]
+            app.state.story_engine.version = getattr(model, "version", "")  # type: ignore[attr-defined]
         if start_model:
             model.retry()
         try:
             yield
         finally:
             await model.close()
+            try:
+                await app.state.story_engine.close()
+            except Exception:  # noqa: BLE001
+                pass
 
     app = FastAPI(
         lifespan=lifespan,
@@ -535,6 +546,7 @@ def create_app(
                 share_platform=bool(r["share_platform"]),
                 share_direction=bool(r["share_direction"]),
                 share_safety=bool(r["share_safety"]),
+                share_lessons=bool(r["share_lessons"]) if "share_lessons" in r.keys() else False,
             )
             for r in rows
         ]
@@ -566,8 +578,9 @@ def create_app(
             "platform": link["share_platform"],
             "direction": link["share_direction"],
             "safety": link["share_safety"],
+            "lessons": link["share_lessons"],
         }
-        for key in ("outcomes", "platform", "direction", "safety"):
+        for key in ("outcomes", "platform", "direction", "safety", "lessons"):
             value = getattr(body, key)
             if value is not None:
                 flags[key] = int(value)
@@ -582,13 +595,14 @@ def create_app(
             flags = {key: 0 for key in flags}
         db.execute(
             """UPDATE links SET share_after=?, share_outcomes=?, share_platform=?,
-               share_direction=?, share_safety=? WHERE id=?""",
+               share_direction=?, share_safety=?, share_lessons=? WHERE id=?""",
             (
                 cutoff,
                 flags["outcomes"],
                 flags["platform"],
                 flags["direction"],
                 flags["safety"],
+                flags["lessons"],
                 link_id,
             ),
         )
@@ -755,7 +769,157 @@ def create_app(
             "DELETE FROM events WHERE student=?", (user["id"],)
         ).rowcount
         db.execute("DELETE FROM help_requests WHERE student=?", (user["id"],))
+        db.execute("DELETE FROM stories WHERE student=?", (user["id"],))
         return c.EventDeletion(deleted=deleted, retention_days=RETENTION_DAYS)
+
+    # --- Stage 10: Stories (student-only; generation input is theme only) --
+
+    @app.get("/v1/stories/suggest")
+    def story_suggest_get(request: Request, db: DB, user: Student) -> c.StorySuggest:
+        rows = db.execute(
+            """SELECT at,category,outcome,direction FROM events
+               WHERE student=? AND recording AND kind='activity' ORDER BY seq DESC LIMIT 500""",
+            (user["id"],),
+        ).fetchall()
+        tz_name = "UTC"
+        try:
+            from zoneinfo import ZoneInfo as _ZI
+
+            today_local = datetime.now(_ZI(tz_name)).date()
+        except Exception:  # noqa: BLE001
+            today_local = datetime.now(timezone.utc).date()
+        return story_suggest([dict(r) for r in rows], bool(user["recording"]), today_local, tz_name)
+
+    @app.post("/v1/stories/generate")
+    async def story_generate(body: c.StoryGenerate, request: Request, owner: str = Depends(student_id)) -> c.Story:
+        import time as _t
+
+        started = _t.monotonic()
+        with request.app.state.store.transaction() as db:
+            row = db.execute("SELECT grade FROM users WHERE id=?", (owner,)).fetchone()
+            grade = row["grade"] if row else None
+        engine = request.app.state.story_engine
+        # Mirror analyzer readiness (both runtimes talk to the same Ollama):
+        # ready if either runtime reports ready; never downgrade a ready engine.
+        infl = request.app.state.inference
+        if hasattr(infl, "state"):
+            if getattr(infl, "state", "") == "ready" or engine.state == "ready":
+                engine.state = "ready"
+            else:
+                engine.state = getattr(infl, "state", engine.state)
+            engine.version = getattr(infl, "version", engine.version) or engine.version
+        story = await engine.generate_story(body, grade, owner, request.is_disconnected)
+        request.state.story_ms = int((_t.monotonic() - started) * 1000)
+        return story
+
+    def _story_row(db, rid: str, student_id: str):
+        row = db.execute("SELECT * FROM stories WHERE id=? AND student=?", (rid, student_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "Story unavailable.")
+        return row
+
+    def _story_out(row):
+        import json as _j
+
+        scenes = _j.loads(row["scenes"] or "[]")
+        story = c.Story(title=row["title"], introduction=row["introduction"],
+                        scenes=[c.StoryScene(text=s["text"],
+                                               choices=[c.StoryChoice(id=ch["id"], text=ch["text"],
+                                                                     consequence=ch.get("consequence", ""))
+                                                          for ch in s.get("choices", [])])
+                                for s in scenes],
+                        reflection=row["reflection"], next_step=row["next_step"],
+                        theme=row["theme"], language=row["language"])
+        choices = _j.loads(row["choices"] or "[]")
+        return story, choices
+
+    @app.post("/v1/stories", status_code=201)
+    def story_save(body: c.StorySave, db: DB, user: Student) -> c.StoryMeta:
+        import json as _j
+
+        valid_ids = {ch.id for sc in body.story.scenes for ch in sc.choices}
+        for ch in body.choices:
+            if ch.id not in valid_ids:
+                raise HTTPException(422, "Check the story choices.")
+        sid = str(uuid4())
+        now = stamp()
+        scenes_json = _j.dumps([{"text": s.text, "choices": [{"id": ch.id, "text": ch.text, "consequence": ch.consequence} for ch in s.choices]} for s in body.story.scenes], ensure_ascii=False)
+        db.execute(
+            """INSERT INTO stories(id,student,title,theme,language,introduction,scenes,reflection,next_step,chapter,choices,completed,approved_at,updated_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (sid, user["id"], body.story.title, body.story.theme, body.story.language,
+             body.story.introduction, scenes_json, body.story.reflection, body.story.next_step,
+             0, _j.dumps([ch.model_dump() for ch in body.choices]), int(body.completed), now, now),
+        )
+        return c.StoryMeta(id=sid, title=body.story.title, theme=body.story.theme,
+                           language=body.story.language, approved_at=now,
+                           completed=body.completed, chapter=0, choices_made=len(body.choices))
+
+    @app.get("/v1/stories")
+    def story_list(db: DB, user: Student) -> list[c.StoryMeta]:
+        rows = db.execute("SELECT * FROM stories WHERE student=? ORDER BY approved_at DESC LIMIT 50", (user["id"],)).fetchall()
+        import json as _j
+
+        out = []
+        for r in rows:
+            out.append(c.StoryMeta(id=r["id"], title=r["title"], theme=r["theme"],
+                                   language=r["language"], approved_at=r["approved_at"],
+                                   completed=bool(r["completed"]), chapter=r["chapter"],
+                                   choices_made=len(_j.loads(r["choices"] or "[]"))))
+        return out
+
+    @app.get("/v1/stories/{story_id}")
+    def story_get(story_id: str, db: DB, user: Student):
+        row = _story_row(db, story_id, user["id"])
+        story, choices = _story_out(row)
+        return {"story": story.model_dump(mode="json"), "chapter": row["chapter"],
+                "choices": choices, "completed": bool(row["completed"])}
+
+    @app.put("/v1/stories/{story_id}/progress")
+    def story_progress(story_id: str, body: dict, db: DB, user: Student):  # type: ignore[type-arg]
+        row = _story_row(db, story_id, user["id"])
+        story, _ = _story_out(row)
+        valid = {ch.id for sc in story.scenes for ch in sc.choices}
+        chapter = body.get("chapter")
+        choices = body.get("choices") or []
+        completed = bool(body.get("completed", False))
+        if not isinstance(chapter, int) or not (0 <= chapter <= 3):
+            raise HTTPException(422, "Check the story progress.")
+        if not isinstance(choices, list) or len(choices) > 30:
+            raise HTTPException(422, "Check the story choices.")
+        clean = []
+        for item in choices:
+            cid = item.get("id") if isinstance(item, dict) else None
+            if cid not in valid:
+                raise HTTPException(422, "Check the story choices.")
+            clean.append({"id": cid, "consequence_shown": bool(item.get("consequence_shown", False))})
+        import json as _j
+
+        db.execute("UPDATE stories SET chapter=?, choices=?, completed=?, updated_at=? WHERE id=?",
+                   (chapter, _j.dumps(clean), int(completed), stamp(), story_id))
+        return {"ok": True}
+
+    @app.delete("/v1/stories/{story_id}", status_code=204)
+    def story_delete(story_id: str, db: DB, user: Student):
+        row = _story_row(db, story_id, user["id"])
+        db.execute("DELETE FROM stories WHERE id=?", (story_id,))
+
+    @app.get("/v1/family/{link_id}/lessons")
+    def lessons(link_id: str, db: DB, user: Parent) -> c.LessonCompletion:
+        link = membership(db, user, link_id)
+        if link["expires"] or not link["share_lessons"]:
+            raise HTTPException(403, "Lesson sharing is off for this link.")
+        cutoff = stamp(-30 * 86400)
+        row = db.execute(
+            """SELECT count(*) AS approved,
+                      sum(CASE WHEN completed THEN 1 ELSE 0 END) AS done
+               FROM stories WHERE student=? AND approved_at>=?""",
+            (link["student"], cutoff),
+        ).fetchone()
+        grade_row = db.execute("SELECT grade FROM users WHERE id=?", (link["student"],)).fetchone()
+        return c.LessonCompletion(
+            student_grade=grade_row["grade"] if grade_row else None,
+            completed=int(row["done"] or 0), approved=int(row["approved"] or 0))
 
     def record_analysis(db, user, result, direction):
         """Server-side consented-event recording for a completed check.

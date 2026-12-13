@@ -17,6 +17,7 @@ import {
   LockIcon,
 } from '@hugeicons/core-free-icons';
 import { Readiness, Rewrite } from './Rewrite';
+import { StoriesLibrary } from './Stories';
 import { Account, FamilyPanel, Login } from './Account';
 import { GuardianSpace, StudentInsights } from './Insights';
 import { restore, request, type Profile } from './hub';
@@ -24,7 +25,6 @@ import {
   AurisWordmark,
   GlassButton,
   GlassTabs,
-  GlassSelect,
   GlassCard,
   GlassPopover,
   GlassPopoverTrigger,
@@ -40,7 +40,7 @@ import {
   warmTheme,
   turnTheme,
 } from '@auris/ui';
-import { inspectDisplay, services, type Role } from './services';
+import { inspectDisplay, type Role } from './services';
 import './shell.css';
 
 const icons = {
@@ -283,30 +283,6 @@ export default function App() {
   );
 }
 
-function Select({
-  label,
-  choices,
-  value,
-  change,
-}: {
-  label: string;
-  choices: string[];
-  value: string | null;
-  change: (value: string | null) => void;
-}) {
-  return (
-    <div className="field">
-      <GlassSelect
-        label={label}
-        className="w-full"
-        placeholder="Choose one"
-        options={choices.map((v) => ({ label: v, value: v }))}
-        value={value}
-        onValueChange={change}
-      />
-    </div>
-  );
-}
 function Page({
   path,
   role,
@@ -315,7 +291,6 @@ function Page({
   update,
 }: Route & { home: string; profile?: Profile; update: (p: Profile) => void }) {
   const parent = role === 'parent';
-  const [choice, choose] = useState<string | null>(null);
   const [consent, agree] = useState(false);
   const link = (to: string, content: ReactNode, style = 'secondary') => (
     <a className={style} href={url(role, to)}>
@@ -510,46 +485,22 @@ function Page({
         </>
       );
     case 'stories':
-      return (
-        <>
-          {heading(
-            'Story Library',
-            'Choose a situation and see how different choices might play out.',
-          )}
-          {link('generate', 'Plan a story', 'primary')}
-          <article>
-            <h2>Saved stories</h2>
-            <p>The story library is unavailable.</p>
-          </article>
-        </>
-      );
     case 'generate':
       return (
         <>
           {heading(
-            'Plan a story',
-            'Choose a theme for a fictional story. Your grade will guide the reading level.',
+            'Stories',
+            'Fictional stories to try different choices — educational support, not judgement. Nothing about you is inferred, and nothing is saved until you choose to save it.',
           )}
-          <Select
-            label="Theme"
-            choices={['Joining a group', 'Making amends', 'Speaking up']}
-            value={choice}
-            change={choose}
-          />
-          <GlassActionButton
-            size="lg"
-            disabled={!services || !choice}
-            onAction={() => {
-              if (!services || !choice) throw new Error('Unavailable');
-              return services.generate(choice);
-            }}
-            pendingLabel="Writing…"
-            errorLabel="Try again"
-            sweep
-          >
-            Generate story
-          </GlassActionButton>
-          <p>Generation needs a signed-in account and the local model.</p>
+          {profile?.role === 'student' ? (
+            <StoriesLibrary signedIn={!!profile} grade={profile.grade} />
+          ) : (
+            <article>
+              <h2>Sign in as a student</h2>
+              <p>Stories are private to the student account on this Mac. Sign in to create and read them.</p>
+              {!profile && signIn}
+            </article>
+          )}
         </>
       );
     case 'insights':

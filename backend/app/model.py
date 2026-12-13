@@ -92,9 +92,9 @@ class Runtime:
         self.startup = self.server = self.job = None
         self.owner = None
 
-    async def api(self, path, payload=None):
+    async def api(self, path, payload=None, timeout=None):
         method = "GET" if payload is None else "POST"
-        response = await self.client.request(method, "/api/" + path, json=payload)
+        response = await self.client.request(method, "/api/" + path, json=payload, timeout=timeout)
         response.raise_for_status()
         return response.json()
 
@@ -143,18 +143,21 @@ class Runtime:
             raise Unavailable("Model did not load.")
         self.state = "ready"
 
-    async def chat(self, messages, schema=None):
+    async def chat(self, messages, schema=None, options=None, timeout=None):
+        opts = dict(OPTIONS)
+        if options:
+            opts.update(options)
         data = {
             "model": MODEL,
             "stream": False,
             "think": False,
             "keep_alive": "10m",
-            "options": OPTIONS,
+            "options": opts,
             "messages": messages,
         }
         if schema:
             data["format"] = schema
-        reply = await self.api("chat", data)
+        reply = await self.api("chat", data, timeout=timeout)
         if reply.get("done") is not True or reply.get("done_reason") == "length":
             raise Unavailable("Incomplete model response.")
         return reply

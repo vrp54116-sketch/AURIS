@@ -112,6 +112,7 @@ class Family(Contract):
     share_platform: bool = False
     share_direction: bool = False
     share_safety: bool = False
+    share_lessons: bool = False
 
 
 class Sharing(Contract):
@@ -120,6 +121,7 @@ class Sharing(Contract):
     platform: StrictBool | None = None
     direction: StrictBool | None = None
     safety: StrictBool | None = None
+    lessons: StrictBool | None = None
 
 
 class Activity(Contract):
@@ -270,3 +272,152 @@ class Analysis(Contract):
     explanation: str
     alternative: str | None
     action: Literal["review", "pause", "seek_support", "consider_edit"]
+
+
+# --- Stage 10: Stories (educational support, never judgement) --------------
+# The suggestion is derived server-side ONLY from the student's own
+# consented aggregate event counts. No names, transcripts, exact wording,
+# recipients or identifying details ever enter story generation.
+
+THEMES = (
+    "respectful disagreement",
+    "empathy",
+    "healthy boundaries",
+    "handling teasing",
+    "asking for help",
+    "checking before forwarding",
+    "joining a group",
+    "speaking up kindly",
+    "making amends",
+    "including others",
+)
+StoryTheme = Literal[
+    "respectful disagreement",
+    "empathy",
+    "healthy boundaries",
+    "handling teasing",
+    "asking for help",
+    "checking before forwarding",
+    "joining a group",
+    "speaking up kindly",
+    "making amends",
+    "including others",
+]
+StoryLanguage = Literal["en", "hi"]
+
+
+class StorySuggest(Contract):
+    """Student-only. Derived from consented aggregate counts in the
+    current Monday-start week (student-local dates). Threshold below:
+    at least 5 matching events in an active week before any topic is
+    suggested; otherwise `suggested` is None and no fabrication occurs."""
+
+    recording: bool
+    suggested: StoryTheme | None = None
+    explanation: str = ""
+    counts: dict[str, int] = Field(default_factory=dict)
+    week_start: str = ""
+    threshold: int = 5
+
+
+class StoryGenerate(Contract):
+    consent: StrictBool
+    theme: StoryTheme
+    language: StoryLanguage = "en"
+    confirmed: StrictBool | None = None
+
+    @model_validator(mode="after")
+    def consented(self):
+        if self.consent is not True:
+            raise ValueError("Explicit consent is required")
+        return self
+
+
+class StoryChoice(Contract):
+    id: str = Field(pattern=r"^s[1-3]c[a-c]$", max_length=8)
+    text: str = Field(min_length=1, max_length=140)
+    consequence: str = Field(default="", max_length=300)
+
+
+class StoryScene(Contract):
+    text: str = Field(min_length=20, max_length=420)
+    choices: list[StoryChoice] = Field(min_length=2, max_length=3)
+
+
+class Story(Contract):
+    """Validated generated story returned to the student."""
+
+    title: str = Field(min_length=1, max_length=80)
+    introduction: str = Field(min_length=1, max_length=300)
+    scenes: list[StoryScene] = Field(min_length=3, max_length=3)
+    reflection: str = Field(min_length=1, max_length=300)
+    next_step: str = Field(min_length=1, max_length=200)
+    theme: StoryTheme
+    language: StoryLanguage
+
+
+class _PredictionChoice(Contract):
+    id: str = Field(default="", max_length=8)
+    text: str = Field(min_length=1, max_length=140)
+    consequence: str = Field(min_length=1, max_length=300)
+
+
+class _PredictionScene(Contract):
+    text: str = Field(min_length=1, max_length=420)
+    choices: list[_PredictionChoice] = Field(min_length=2, max_length=3)
+
+
+class StoryPrediction(Contract):
+    """Raw model output shape (Ollama structured outputs). The fixed
+    3-tuple makes the generated JSON schema require exactly three scenes
+    (a bare list with max_length only let the model stop after one)."""
+
+    title: str = Field(max_length=80)
+    introduction: str = Field(max_length=300)
+    scenes: tuple[_PredictionScene, _PredictionScene, _PredictionScene]
+    reflection: str = Field(max_length=300)
+    next_step: str = Field(max_length=200)
+
+
+class StorySaveChoice(Contract):
+    id: str = Field(pattern=r"^s[1-3]c[a-c]$", max_length=8)
+    consequence_shown: bool = False
+
+
+class StorySave(Contract):
+    story: Story
+    choices: list[StorySaveChoice] = Field(default_factory=list, max_length=3)
+    completed: StrictBool = False
+    share_lessons: StrictBool | None = None
+
+    @model_validator(mode="after")
+    def sane(self):
+        ids = [c.id for c in self.choices]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate choice")
+        return self
+
+
+class StoryMeta(Contract):
+    id: str
+    title: str
+    theme: StoryTheme
+    language: StoryLanguage
+    approved_at: datetime
+    completed: bool
+    chapter: int = 0
+    choices_made: int = 0
+
+
+class LessonCompletion(Contract):
+    """Coarse completion only (no content, choices or title)."""
+
+    student_grade: Grade | None = None
+    completed: int = 0
+    approved: int = 0
+    period: str = "last 30 days"
+    note: str = (
+        "Only lesson completion counts appear here, and only when the "
+        "student opted in to share them on this link. Story content and "
+        "the choices a student made are never shared."
+    )

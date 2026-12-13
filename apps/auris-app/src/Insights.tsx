@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GlassDateReel, GlassTabs } from '@auris/ui';
 import { request, type Family, type Summary } from './hub';
+import { GuardianLessons } from './Stories';
 
 const OUTCOME_LABELS: Record<string, string> = {
   draft_flagged: 'Draft flagged',
@@ -395,6 +396,7 @@ export function GuardianSpace() {
           visited or screenshots, and it does not monitor everything.
         </small>
       </p>
+      {selected && <GuardianLessons linkId={selected} />}
     </>
   );
 }

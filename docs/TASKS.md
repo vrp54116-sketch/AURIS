@@ -9,8 +9,18 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–09 technical gates met. Stage 10 is next.
+> **Current stage:** Stages 01–10 technical gates met. Stage 11 is next.
 > Update this file and `docs/HANDOFF.md` after every stage.
+
+## Stage 10 · AURIS Stories (educational support, not judgement)
+
+- [x] Neutral server-side suggestion from the student's own consented aggregate counts only (≥5 pattern events in the current Monday-start week; separate from guardian suppression); below threshold / recording-off / mixed → no suggestion, explained plainly; student may pick another topic or decline. No names, transcripts, exact wording, recipients or identifying details in generation input (`{theme, language, grade}` only).
+- [x] Live `auris-qwen` structured generation (exactly 3 scenes × 2 choices with distinct consequences, reflection, practical next step; grade 6–8; fictional names/settings; rumour-vs-fact separation; forced apologies / tolerate-abuse rejected; HTML/link injection rejected), token budgets 900 EN / 1600 HI with 110 s story timeout, disconnect cancellation (409), previous story kept on failure.
+- [x] Student-approved local storage only (migration 007): save on explicit approval, per-story progress/choices, slide-to-delete, bulk purge removes stories; student-only access (parent/stranger 403/404).
+- [x] Guardian opt-in coarse lessons (`share_lessons`, default off): counts + grade only, never titles/choices/content.
+- [x] Frontend Stories library + interactive reader with original `GlassActionButton` (real promise, pending/success/error labels) and `sweep` reveal only after validated success (documented fallback preserved); guardian lessons in Family Space. Evidence in [stage10.md](evidence/stage10.md).
+- [x] Tests: `pnpm test:backend` 44 passed (8 Stage 10), `pnpm test:stage10` passed (UI generation 15.4 s, branching, approved save, guardian counts, delete, mobile), live API EN/HI generation measured, lint/typecheck/unit/build passed 2026-12-13.
+- [ ] Visual sweep animation video not captured headless (fallback path verified); native Tauri WebGL sweep is a Stage 11/14 check. Small-model story quality varies; failures surface honestly.
 
 ## Stage 09 · student Insights & guardian Family Space
 

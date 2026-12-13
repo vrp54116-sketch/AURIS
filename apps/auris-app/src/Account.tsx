@@ -257,6 +257,7 @@ const BREAKDOWNS = [
   { key: 'platform', label: 'Platform category (Chat Lab, manual check)' },
   { key: 'direction', label: 'Direction (your drafts / messages you received)' },
   { key: 'safety', label: 'Safety wording (insult, exclusion, harassment, threat)' },
+  { key: 'lessons', label: 'Story lessons (counts only: saved and finished — never story text or choices)' },
 ] as const;
 
 export function FamilyPanel({ profile }: { profile: Profile }) {

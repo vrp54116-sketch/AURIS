@@ -76,4 +76,7 @@ class Store:
             cutoff = stamp(-30 * 86400)
             db.execute("DELETE FROM events WHERE at<?", (cutoff,))
             db.execute("DELETE FROM help_requests WHERE created_at<?", (cutoff,))
+            # Student-approved stories are kept until the student deletes them
+            # or deletes the account/events; only the 30-day window above
+            # applies to aggregate events and help requests.
             yield db

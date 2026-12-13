@@ -151,10 +151,10 @@ test.describe('touch and reduced motion', () => {
   test('mobile tabs, story theme, privacy and display retry', async ({ page }) => {
     await page.goto('/#student/today');
     await page.getByRole('radio', { name: 'Stories' }).tap();
-    await page.getByText('Plan a story').tap();
-    await page.getByRole('combobox').tap();
-    await page.getByRole('option', { name: 'Speaking up' }).tap();
-    await expect(page.getByRole('button', { name: 'Generate story' })).toBeDisabled();
+    // Signed-out student sees the truthful sign-in gate; creation stays off
+    // until the local model reports ready and a topic is chosen.
+    await expect(page.locator('h1')).toContainText('Stories');
+    await expect(page.getByText('Sign in as a student').first()).toBeVisible();
     await page.getByRole('radio', { name: 'Settings' }).tap();
     await page.getByRole('switch').tap();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

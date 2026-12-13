@@ -94,3 +94,59 @@ export type BridgeArchiveManifest = {
   dirty: boolean;
   manifestRoot: boolean;
 };
+
+// Stage 10 Stories: student-approved, locally generated educational stories.
+export type StoryTheme =
+  | 'respectful disagreement'
+  | 'empathy'
+  | 'healthy boundaries'
+  | 'handling teasing'
+  | 'asking for help'
+  | 'checking before forwarding'
+  | 'joining a group'
+  | 'speaking up kindly'
+  | 'making amends'
+  | 'including others';
+export type StoryLanguage = 'en' | 'hi';
+export type StoryChoice = { id: string; text: string; consequence: string };
+export type StoryScene = { text: string; choices: StoryChoice[] };
+export type Story = {
+  title: string;
+  introduction: string;
+  scenes: StoryScene[];
+  reflection: string;
+  next_step: string;
+  theme: StoryTheme;
+  language: StoryLanguage;
+};
+export type StorySuggest = {
+  recording: boolean;
+  suggested: StoryTheme | null;
+  explanation: string;
+  counts: Record<string, number>;
+  week_start: string;
+  threshold: number;
+};
+export type StoryMeta = {
+  id: string;
+  title: string;
+  theme: StoryTheme;
+  language: StoryLanguage;
+  approved_at: string;
+  completed: boolean;
+  chapter: number;
+  choices_made: number;
+};
+export type StoryDetail = {
+  story: Story;
+  chapter: number;
+  choices: { id: string; consequence_shown: boolean }[];
+  completed: boolean;
+};
+export type LessonCompletion = {
+  student_grade: '6' | '7' | '8' | null;
+  completed: number;
+  approved: number;
+  period: string;
+  note: string;
+};

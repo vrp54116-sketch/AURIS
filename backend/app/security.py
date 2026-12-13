@@ -72,6 +72,9 @@ def install(app):
             path.startswith("/v1/family/")
             and path.endswith("/summary")
             and request.method == "GET"
+        ) and not (
+            path == "/v1/stories/suggest"
+            and request.method == "GET"
         ):
             return reject(400, "Invalid request.")
         if len(request.query_params.getlist("start")) > 1 or len(
@@ -106,11 +109,13 @@ def install(app):
         ):
             return reject(415, "JSON required.")
         length = headers.get("content-length", "0")
-        if not length.isdigit() or len(length) > 6 or int(length) > LIMIT:
+        story_limit = path.startswith("/v1/stories") and request.method == "POST"
+        cap = 49152 if story_limit else LIMIT
+        if not length.isdigit() or len(length) > 6 or int(length) > cap:
             return reject(413, "Request too large.")
         data = bytearray()
         async for chunk in request.stream():
-            if len(data) + len(chunk) > LIMIT:
+            if len(data) + len(chunk) > cap:
                 return reject(413, "Request too large.")
             data.extend(chunk)
         request._body = bytes(data)

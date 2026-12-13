@@ -208,8 +208,13 @@ def test_timezone_and_weekly_boundary(client, register):
     monday = t - timedelta(days=t.weekday())
     r = client.get("/v1/insights?" + qs(granularity="week", tz="Asia/Kolkata",
                                          start=t, end=nxt), headers=s)
-    (bucket,) = [b for b in r.json()["buckets"] if b["total"]]
-    assert bucket["week_start"] == monday.isoformat() and bucket["total"] == 2
+    week_buckets = [b for b in r.json()["buckets"] if b["total"]]
+    if t.weekday() < 6:
+        (bucket,) = week_buckets
+        assert bucket["week_start"] == monday.isoformat() and bucket["total"] == 2
+    else:
+        # Sunday boundary: the two instants fall in different Monday weeks.
+        assert sum(b["total"] for b in week_buckets) == 2 and len(week_buckets) == 2
 
 
 def _student_id(client, headers):

@@ -20,6 +20,7 @@ export type Family = {
   share_platform: boolean;
   share_direction: boolean;
   share_safety: boolean;
+  share_lessons?: boolean;
 };
 export type Week = { start: string; total: number };
 export type Bucket = {
@@ -62,6 +63,7 @@ export type HelpRequest = {
   at: string;
   status: 'open' | 'withdrawn';
 };
+export type { Story, StoryTheme, StorySuggest, StoryMeta, StoryDetail, LessonCompletion } from '@auris/contracts';
 type Session = { profile: Profile; token: string; expires: string };
 let token: string | null = null;
 const root = 'http://127.0.0.1:48731/v1/';
@@ -80,6 +82,7 @@ async function save(value: string | null) {
 export async function request<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T> {
   const session = token;
   let response: Response;
+  const storyLong = path.startsWith('stories/generate');
   try {
     response = await fetch(root + path, {
       method,
@@ -92,7 +95,7 @@ export async function request<T>(path: string, method = 'GET', body?: object, si
       redirect: 'error',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
-      signal: signal ?? AbortSignal.timeout(10000),
+      signal: signal ?? AbortSignal.timeout(storyLong ? 130000 : 10000),
     });
   } catch {
     if (signal?.aborted) throw new Error('Check cancelled.');

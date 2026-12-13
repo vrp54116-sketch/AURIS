@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, Stage 08 onboarding/Connections, and Stage 09 Insights/Family Space gates passed (Playwright matrix result recorded in the Stage 09 section below). See limitations below.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, Stage 08 onboarding/Connections, Stage 09 Insights/Family Space, and Stage 10 Stories gates passed (evidence recorded in the Stage 10 section below). See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,17 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 10 · 2026-12-13
+
+AI-assisted implementation of AURIS Stories: educational support, never judgement or psychological profiling. See [evidence](evidence/stage10.md).
+
+- **Suggestion without fabrication:** `GET /v1/stories/suggest` (student only) derives a neutral topic suggestion server-side from the student's own consented aggregate counts in the current Monday-start week, only when a single pattern reaches 5 events (separate from the guardian suppression threshold). Recording off, below threshold, or mixed patterns → `suggested: null` with a plain explanation; the student may choose any topic or decline. No names, transcripts, exact wording, recipients or identifying details ever enter generation — model input is exactly `{theme, language, grade}`.
+- **Live generation + validation:** `POST /v1/stories/generate` (student + explicit consent) uses only local `auris-qwen` via loopback Ollama with structured outputs requiring exactly 3 scenes. Output validation: schema shape, per-choice consequences present and distinct, positional choice-id normalisation, sanitisation (HTML/link injection rejected), banned-content/forced-apology/tolerate-abuse rejection, rumour-vs-fact separation in the prompt. Token budgets 900 (en) / 1600 (hi) with a 110 s story-call timeout; disconnect cancellation → 409; failed creation keeps the previous story; no simulated responses or fake progress. Bugs found by live testing and fixed: 1-scene grammar cap (fixed with a typed 3-tuple schema), Hindi 900-token truncation, model choice-id misspellings (`s2-1cb`).
+- **Student-approved storage + guardian privacy:** migration `007.sql` (`stories` table, `links.share_lessons`). Stories persist only on explicit approval; progress/choices saved per story; slide-to-delete; bulk event purge also removes stories; student-only access. Guardians see only opt-in coarse lesson counts (saved/finished, last 30 days) on a per-link `share_lessons` toggle (default off) — never titles, choices, or content.
+- **Frontend:** `Stories.tsx` (suggestion card, topic/language selects EN/हिन्दी, genuine readiness gating, interactive branching reader with consequences/reflection/next step, save/discard/delete, saved list) using the original upstream `GlassActionButton` with `onAction` returning the real generation promise (`pendingLabel="Creating story…"`, `successLabel="Story ready"`, `errorLabel="Try again"`) and `sweep={{ from: 'top', change }}` revealing the reader only after validated success, with the documented reduced-motion/no-WebGL fallback still calling `change`. Guardian lesson counts surface in Family Space; a per-link "Story lessons" sharing toggle sits with the other breakdown toggles.
+- **Verification (observed):** `pnpm test:backend` **44 passed** (8 new Stage 10 tests); `pnpm test:stage10` **PASSED** (seeded consented aggregates → suggestion, novel-theme UI generation in 15.4 s, branching, approved save, guardian counts without content, slide-delete, mobile 320 px no overflow; labelled synthetic screenshots in `docs/evidence/stage10/`); live API generation measured EN 28.4 s / 19.6 s and HI validated after the budget fix; `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` passed 2026-12-13. The visual sweep animation itself was not captured as video headless (fallback path verified); native Tauri WebGL sweep remains a Stage 11/14 check.
+- **Remaining:** small-model story quality varies per generation — every output is schema/safety-validated and failures surface honestly for retry. Next technical stage is 11. Competition status unchanged (`PENDING ORGANISER CLARIFICATION`).
 
 ## Stage 09 · 2026-12-13
 
