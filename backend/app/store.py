@@ -55,7 +55,9 @@ class Store:
             else:
                 mig_dir = Path(__file__).with_name("migrations")
             scripts = sorted(mig_dir.glob("[0-9]*.sql"))
-            if not scripts or version > len(scripts):
+            if not scripts or [int(s.stem) for s in scripts] != list(range(1, len(scripts) + 1)):
+                raise RuntimeError("Missing migration")
+            if version > len(scripts):
                 raise RuntimeError("Hub schema newer than application")
             for index, script in enumerate(scripts, 1):
                 if index > version:

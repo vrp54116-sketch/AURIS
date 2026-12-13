@@ -18,4 +18,10 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from hub import serve
 
-    serve()
+    os.umask(0o077)
+    try:
+        serve()
+    except RuntimeError as exc:
+        if str(exc) == "Hub schema newer than application":
+            sys.exit(78)
+        raise

@@ -69,7 +69,7 @@ async function loopApi(token, p, body, method) {
     method: method || (body ? 'POST' : 'GET'),
     headers: {
       'Content-Type': 'application/json',
-      Origin: 'http://127.0.0.1:5173',
+      Origin: 'tauri://localhost',
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,

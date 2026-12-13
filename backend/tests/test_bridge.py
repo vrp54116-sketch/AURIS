@@ -27,8 +27,8 @@ def beat(key, device, seq, offset=0):
         seq=seq,
         paused=False,
         discord=False,
-        version="0.1.0",
-        proof=sign(key, f"beat:{sent}:{seq}:0.1.0:0:0"),
+        version="2.0.0",
+        proof=sign(key, f"beat:{sent}:{seq}:2.0.0:0:0"),
     )
 
 
@@ -187,7 +187,7 @@ def test_environment_sync_incompatible_and_history(client, register, tmp_path):
     env = client.get(root + "/environment", headers=owner)
     assert env.status_code == 200
     payload = env.json()
-    assert payload["bridge_version"] == "0.1.0"
+    assert payload["bridge_version"] == "2.0.0"
     assert payload["mobile_chrome"]["status"] == "unavailable"
     assert payload["other_browsers"][0]["status"] == "untested"
     assert payload["chrome"]["status"] in ("detected", "not_found", "error", "unsupported_os")
@@ -232,7 +232,7 @@ def test_environment_sync_incompatible_and_history(client, register, tmp_path):
     client.post(root + "/claim", headers=worker, json=auth)
     client.post(root + "/confirm", headers=owner, json={"id": device})
 
-    def signed_beat(seq, paused=False, version="0.1.0", lab_granted=False):
+    def signed_beat(seq, paused=False, version="2.0.0", lab_granted=False):
         sent = int(time.time())
         proof = sign(key, f"beat:{sent}:{seq}:{version}:{int(paused)}:0:{int(lab_granted)}")
         return {
@@ -294,7 +294,7 @@ def test_environment_sync_incompatible_and_history(client, register, tmp_path):
     b3 = client.post(root + "/beat", headers=worker, json=signed_beat(3, paused=False, version="0.2.0", lab_granted=True))
     assert b3.status_code == 200
     assert b3.json()["state"] == "incompatible"
-    assert b3.json()["expected_version"] == "0.1.0"
+    assert b3.json()["expected_version"] == "2.0.0"
     dev_incompat = client.get(root, headers=owner).json()[0]
     assert dev_incompat["state"] == "incompatible"
     assert dev_incompat["granted_lab"] is False

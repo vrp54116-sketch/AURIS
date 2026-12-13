@@ -1,5 +1,6 @@
 import { ChromePanel } from './ChromePanel';
-import { HubPanel } from './HubPanel';
+import { Platforms } from './Platforms';
+import { HubPanel, LoginHub } from './HubPanel';
 import { PhonePanel } from './PhonePanel';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -477,7 +478,8 @@ function Page({
       const title = create ? 'Create local account' : 'Sign in';
       return (
         <>
-          {heading(title, 'Your account stays on this Mac. The Hub must be running.')}
+          {heading(title, 'Your account stays on the Mac. You can sign in while the model loads.')}
+          <LoginHub />
           <Login role={role} create={create} update={update} />
           <div className="actions">
             {create ? link('consent', 'Review consent') : link('create', 'Create local account')}
@@ -696,6 +698,7 @@ function Page({
             'Diagnostics',
             'Check this display and review Hub availability.',
           )}
+          <Platforms />
           <PhonePanel />
         </>
       );

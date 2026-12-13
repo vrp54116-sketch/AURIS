@@ -1,5 +1,9 @@
 # Handoff
 
+## 13 December 2026 · AURIS 2.0 foundation, partial
+
+Read [the recovery report](RECOVERY_2.md) first. Installed 0.1.0 has eight migrations against schema nine. Keep the separate 2.0 review build as requested. Never downgrade the database. Packaged recovery, Chrome grant and revocation, and TLS tests passed. Native interactive and device checks remain open. No installer or competition submission.
+
 ## 13 December 2026 · Stage 14 Reproducible Release Packaging & Verification (PARTIAL — Android Device Runtime Unverified; Stage 11/12/13 Sign-offs Open)
 
 Stage 14 produced a clean, pinned release build (`pnpm release`, `scripts/release.mjs`) from clean commit `0e2cb0dcec926838c7d5ee590f09e7befa0fd2ff` (`dirty: false`, `version: 0.1.0`) under `SOFTWARE_DEVELOPMENT: AUTHORISED BY PROJECT OWNER` (D-013). `COMPETITION_ELIGIBILITY` remains `PENDING ORGANISER CLARIFICATION`. Stage 11 Android runtime, Stage 12 safety/evaluation/advisory remediation, and Stage 13 team light/dark sign-off remain open.

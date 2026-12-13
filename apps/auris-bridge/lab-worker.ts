@@ -1,6 +1,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { post, sign, type Pair } from './protocol';
 import { eligible } from './eligibility';
+import { access, lab as labURL } from './platforms';
 
 type Message = {
   type: string;
@@ -10,7 +11,7 @@ type Message = {
   outcome?: string;
   category?: string;
 };
-const labURL = 'http://127.0.0.1:5174/chat-lab/';
+
 
 export function installLab(heartbeat: () => Promise<number | undefined>) {
   const ports = new Map<Browser.runtime.Port, () => void>();
@@ -25,7 +26,7 @@ export function installLab(heartbeat: () => Promise<number | undefined>) {
   browser.permissions.onRemoved.addListener(shutdown);
   async function enabled() {
     const pair = (await browser.storage.local.get('pair')).pair as Pair | undefined;
-    return pair?.lab && !pair.paused ? pair : undefined;
+    return pair?.lab && !pair.paused && await browser.permissions.contains(access) ? pair : undefined;
   }
 
   browser.runtime.onConnect.addListener((port) => {

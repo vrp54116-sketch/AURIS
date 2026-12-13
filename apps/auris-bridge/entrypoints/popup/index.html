@@ -6,10 +6,8 @@
   </head>
   <body>
     <header>
-      <strong>AURIS</strong
-      ><a href="http://127.0.0.1:5173/#student/protection" target="_blank" rel="noreferrer"
-        >Open local app ↗</a
-      >
+      <strong>AURIS</strong>
+      <span>Mac app → Connections → Chrome protection</span>
     </header>
     <h1 role="status">Checking connection…</h1>
     <form hidden>
@@ -32,7 +30,10 @@
       Enable checks only at 127.0.0.1:5174/chat-lab/. Reload it after granting. Each check shares
       one draft or visible example with your local model. Remove access to stop.
     </p>
-    <p>Discord Web and all other sites are unsupported.</p>
+    <p>Chrome grants loopback access across ports. AURIS runs only on the exact Lab page. Pause keeps permission.</p>
+    <button id="revoke" hidden>Revoke Chrome host access</button>
+    <button id="detect">Identify current website locally</button>
+    <p id="website" role="status">Other sites have no verified adapter. Identification checks the current address only.</p>
     <button id="site" disabled>Checking access…</button>
     <p id="notice" role="alert"></p>
     <small id="shared-note"

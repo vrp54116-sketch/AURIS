@@ -7,10 +7,10 @@ unsupported. A heartbeat alone says nothing about protection.
 
 ## Install and pair locally
 
-1. Follow [Hub setup](../../backend/README.md). Run `pnpm hub:start` and
-   `pnpm dev` from the workspace root. Open http://127.0.0.1:5173 and sign
-   in as a student. The popup's Open local app link uses this development
-   address. It cannot launch a stopped server or a packaged Mac app.
+1. Open AURIS 2.0 on the Mac and sign in as a student. The packaged
+   Hub starts automatically. For web development only, quit the packaged
+   app and use `pnpm hub:start` with `pnpm dev`. The packaged Hub rejects
+   development origins.
 2. Choose **Connections → Chrome protection → Add browser extension**.
    Extract AURIS-Bridge.zip to a permanent folder. For development,
    `pnpm bridge:zip` produces both `apps/auris-app/public/AURIS-Bridge.zip`
@@ -25,7 +25,7 @@ unsupported. A heartbeat alone says nothing about protection.
    Only choose **Confirm match** in the signed-in app if they agree.
    Cancel unexpected requests. Replacing a code cancels the pending request.
 5. Refresh the popup. Pairing starts paused. Choose **Resume** to enable
-   presence with active status. **Pause** keeps sending pause status.
+   presence. Enable Chat Lab on this Chrome device in the app and refresh the popup. **Pause** keeps sending pause status.
    App status updates every five seconds while viewing the panel.
 6. Start `pnpm --filter @auris/chat-lab dev` in another terminal. Choose
    **Allow access** in the popup and open or reload
@@ -36,7 +36,9 @@ unsupported. A heartbeat alone says nothing about protection.
    **Allow incoming checks** enables a separate button for the currently
    visible example. Blur is manual and reversible. Uncheck to clear it.
    **Remove access** tears down the card and stops checks across open tabs.
-   Access belongs to this pairing and survives pause. Resume and reload to
+   Pause keeps the grant. **Revoke Chrome host access** removes Chrome's
+   optional loopback permission. Chrome grants all ports on 127.0.0.1.
+   The extension accepts only the exact Lab URL for checks. Resume and reload to
    reattach after a pause or interruption.
 7. **Disconnect** in the app revokes that installation immediately. The
    worker forgets its credential on the next rejected heartbeat. Remove
@@ -48,13 +50,15 @@ unsupported. A heartbeat alone says nothing about protection.
 - The extension has storage for per-install pairing state, a monotonic
   counter and pause setting, plus alarms for one-minute heartbeats. Only
   trusted extension contexts can read storage. No sync, message history,
-  scripting permission, external messaging or remote executable code.
+  external messaging or remote executable code.
   Popup controls use native HTML and the shared palette in CSS to keep the
   transient MV3 document small and independent of React and WebGL.
-- Chrome loads a declarative bootstrap at the exact lab URL via a path
-  match and include_globs. This may display a loopback site warning during
-  installation. The separate AURIS site switch starts off. The script gets
-  no editor or message access until the worker verifies that switch and a
+- The explicit website identification button uses activeTab to match the
+  current origin in memory. No address, path or tab identifier is persisted
+  or sent. No real-site scripts are registered. The scripting API registers
+  the first-party synthetic Lab only after the optional loopback grant,
+  per-device opt-in and signed heartbeat. The script checks the exact URL
+  before opening its port. It receives no editor permission until a
   signed, confirmed, unpaused heartbeat. The worker accepts only top-frame
   connections from this URL and build. Permission removal and pause disconnect
   ports and abort checks. An idle card polls for Hub revocation every three
@@ -65,7 +69,7 @@ unsupported. A heartbeat alone says nothing about protection.
   stylesheet. Scripts are restricted to bundled files.
 - Only the bundled popup URL and matching sender ID may issue exact worker
   commands. The CSP restricts connections to http://127.0.0.1:48731.
-  No loopback host permission is needed. The Hub checks Host and separates
+  Pairing needs no host permission. The Hub checks Host and separates
   the exact extension Origin from the app origins. Other web origins are
   refused. The manifest key is public and fixes the ID. Neither the ID
   nor CORS authenticates a device. Local programs can forge HTTP headers.
@@ -109,7 +113,9 @@ toolbar presentation require the manual check above.
 ## Reproduce the Chat Lab gate
 
 Use free ports 4173, 5174 and 48731 with the local auris-qwen registration.
-Run `pnpm test:lab` on Mac. Repeat with `AURIS_NO_GL=1 pnpm test:lab` for
+Use `pnpm test:permissions` for the visible grant and revocation test.
+Approve loopback in the disposable window to exercise the positive path.
+Run `pnpm test:lab` on Mac with a visible browser and approve the same prompt. Repeat with `AURIS_NO_GL=1 pnpm test:lab` for
 the CSS fallback and Hub device revocation. The normal run stops the test
 Hub to check offline behaviour. Both use a disposable student, real
 production analysis and a test-only request counter. Screenshots under
@@ -121,6 +127,6 @@ the direction, text and sequence with the device key and consumes a sequence
 once. A signed response binds the result to that request. The Hub releases
 SQLite before awaiting the same Analyzer.run used by /v1/analyze and checks
 for disconnection, pause and revocation during inference and before returning.
-No event, message, proof or result is written. This relies on the trusted local
+Only consented categorical events may be recorded. No message or draft proof is stored. This relies on the trusted local
 host and Chrome profile. The eligibility filter rejects common links, codes and
 credential patterns but cannot identify all sensitive content in free text.

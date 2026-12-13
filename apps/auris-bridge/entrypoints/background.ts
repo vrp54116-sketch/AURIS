@@ -1,3 +1,4 @@
+import { access } from '../platforms';
 import { installLab } from '../lab-worker';
 import { browser } from 'wxt/browser';
 import { claim, post, sign, valid, type Command, type Pair } from '../protocol';
@@ -21,8 +22,13 @@ async function run(msg: Command, onDisable?: () => void) {
   }
   if (!pair) return { state: 'Disconnected' };
   if (msg.type === 'pause' || msg.type === 'resume') pair.paused = msg.type === 'pause';
-  if (msg.type === 'disable') pair.lab = false;
-  if (msg.type === 'enable' && !pair.paused) pair.lab = true;
+  if (msg.type === 'disable' || !(await browser.permissions.contains(access))) {
+    pair.lab = false;
+    onDisable?.();
+  }
+  if (msg.type === 'enable' && !pair.paused && pair.desiredLab && await browser.permissions.contains(access)) {
+    pair.lab = true;
+  }
   // Reserve before fetch so even a suspended worker cannot reuse a sequence.
   pair.seq++;
   await local.set({ pair });
@@ -48,6 +54,7 @@ async function run(msg: Command, onDisable?: () => void) {
       proof,
     });
   } catch {
+    onDisable?.();
     // Pause persists locally even if the Hub cannot acknowledge it yet.
     return {
       state: paused ? 'Connection unknown · paused locally' : 'Connection unknown · check Mac Hub',
@@ -171,8 +178,25 @@ export default defineBackground(() => {
   let onDisable: (() => void) | undefined;
   function schedule(msg: Command) {
     queue = queue
-      .then(() => run(msg, onDisable))
-      .catch(() => ({ state: 'Connection unknown · check Mac Hub' }));
+      .then(async () => {
+        const result = await run(msg, onDisable);
+        const registered = await browser.scripting.getRegisteredContentScripts({ ids: ['auris-lab'] });
+        const enabled = 'labSequence' in result && !!result.labSequence && await browser.permissions.contains(access);
+        if (!enabled) {
+          onDisable?.();
+          if (registered.length) await browser.scripting.unregisterContentScripts({ ids: ['auris-lab'] });
+        } else if (!registered.length) {
+          await browser.scripting.registerContentScripts([{
+            id: 'auris-lab', matches: ['http://127.0.0.1/chat-lab/'],
+            js: ['lab.js'], persistAcrossSessions: false,
+          }]);
+        }
+        return result;
+      })
+      .catch(() => {
+        onDisable?.();
+        return { state: 'Connection unknown · check Mac Hub' };
+      });
     return queue;
   }
   const disable = installLab(async () => {
@@ -200,7 +224,10 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === 'presence') refresh();
   });
-  browser.permissions.onRemoved.addListener(refresh);
+  browser.permissions.onRemoved.addListener(() => {
+    disable();
+    void schedule({ type: 'disable' });
+  });
   browser.permissions.onAdded.addListener(refresh);
   browser.runtime.onStartup.addListener(refresh);
   void browser.alarms.get('presence').then((alarm) => {

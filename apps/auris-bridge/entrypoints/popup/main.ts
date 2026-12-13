@@ -1,3 +1,4 @@
+import { access as hostAccess, detect } from '../../platforms';
 import { browser } from 'wxt/browser';
 import { type Pair, type Command } from '../../protocol';
 import './style.css';
@@ -15,7 +16,9 @@ let revision = 0;
 async function access(desiredLab?: boolean, incompatible?: boolean) {
   granted = !!((await browser.storage.local.get('pair')).pair as Pair | undefined)?.lab;
   permission.textContent = granted ? 'Remove access' : 'Allow access';
-  permission.disabled = incompatible ? true : !granted && !active;
+  const allowed = await browser.permissions.contains(hostAccess);
+  revoke.hidden = !allowed;
+  permission.disabled = !!incompatible || (!granted && (!active || !desiredLab));
   if (incompatible) {
     notice.textContent = 'Save the latest AURIS-Bridge.zip in the AURIS app and reload this extension.';
   } else if (desiredLab && !granted) {
@@ -61,10 +64,32 @@ pause.onclick = () => {
   void send({ type: pause.textContent === 'Pause' ? 'pause' : 'resume' });
 };
 document.querySelector('#refresh')!.addEventListener('click', () => void send());
+const revoke = document.querySelector<HTMLButtonElement>('#revoke')!;
+revoke.onclick = async () => {
+  await browser.permissions.remove(hostAccess);
+  await send({ type: 'disable' });
+  notice.textContent = await browser.permissions.contains(hostAccess)
+    ? 'Access remains. Review site access in Chrome.' : 'Chrome host permission removed.';
+};
+document.querySelector<HTMLButtonElement>('#detect')!.onclick = async () => {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  document.querySelector('#website')!.textContent = detect(tab?.url);
+};
 permission.onclick = async () => {
+  let allowed;
+  try {
+    allowed = granted || await browser.permissions.request(hostAccess);
+  } catch {
+    notice.textContent = 'Chrome could not request access. Check extension site settings.';
+    return;
+  }
+  if (!allowed) {
+    notice.textContent = 'Chrome permission declined. Checks remain off.';
+    return;
+  }
   permission.disabled = true;
   await send({ type: granted ? 'disable' : 'enable' });
-  notice.textContent = granted ? 'Reload Chat Lab to start checking.' : 'Chat Lab checks off.';
+  notice.textContent = granted ? 'Reload Chat Lab to start checking.' : 'Checks off. Use Revoke to remove Chrome host permission.';
 };
 void send();
 // A popup can stay open while the Hub goes away. Never keep a stale badge.

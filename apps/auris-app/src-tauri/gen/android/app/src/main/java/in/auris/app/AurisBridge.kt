@@ -57,6 +57,24 @@ object AurisBridge {
         appContext = context.applicationContext
     }
 
+    fun installedPlatforms(): String = mapOf(
+        "com.whatsapp" to "WhatsApp",
+        "com.discord" to "Discord",
+        "com.instagram.android" to "Instagram",
+        "org.telegram.messenger" to "Telegram",
+        "com.facebook.orca" to "Messenger",
+        "com.reddit.frontpage" to "Reddit",
+        "com.google.android.gm" to "Gmail",
+        "com.google.android.apps.dynamite" to "Google Chat",
+    ).filterKeys { pkg ->
+        try {
+            ctx().packageManager.getApplicationInfo(pkg, 0)
+            true
+        } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+            false
+        }
+    }.values.joinToString(",")
+
     private fun ctx(): Context = appContext ?: throw IllegalStateException("Bridge not initialised")
 
     private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

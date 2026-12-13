@@ -180,7 +180,11 @@ def protection_status(db, student_id):
         state = "never_seen" if not rows else "unknown"
     elif any(r["version"] and r["version"] != BRIDGE_VERSION for r in fresh):
         state = "incompatible"
-    elif any(not r["paused"] for r in fresh):
+    elif any(
+        not r["paused"] and not r["desired_paused"] and r["desired_lab"]
+        and r["granted_lab"] and r["version"] == BRIDGE_VERSION
+        for r in fresh
+    ):
         state = "active"
     elif fresh:
         state = "paused"
@@ -381,6 +385,22 @@ def create_app(
     @app.get("/v1/health")
     def health() -> c.Health:
         return c.Health()
+
+    @app.get("/v1/runtime")
+    def runtime(request: Request):
+        from contextlib import closing
+        import sqlite3
+
+        store = request.app.state.store
+        try:
+            with closing(sqlite3.connect(store.path.as_uri() + "?mode=ro", uri=True, timeout=0.5)) as db:
+                db.execute("SELECT 1 FROM users LIMIT 1").fetchone()
+                schema = db.execute("PRAGMA user_version").fetchone()[0]
+        except sqlite3.Error:
+            return error(503, "Hub database unavailable.")
+        model = request.app.state.inference
+        return {"service": "auris-backend", "database": "ready", "schema": schema,
+                "model": getattr(model, "state", "unknown")}
 
     def student_id(request: Request):
         # Release SQLite's write lock before waiting for local inference.

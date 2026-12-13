@@ -54,7 +54,7 @@ function layout() {
 }
 
 export default defineUnlistedScript(() => {
-  if (location.origin !== 'http://127.0.0.1:5174' || window !== top) return;
+  if (location.href !== 'http://127.0.0.1:5174/chat-lab/' || window !== top) return;
   const port = browser.runtime.connect({ name: 'chat-lab' });
   const lifetime = new AbortController();
   const options = { signal: lifetime.signal };

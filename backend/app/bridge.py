@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from .contracts import Check
 from .store import stamp
 
-BRIDGE_VERSION = "0.1.0"
+BRIDGE_VERSION = "2.0.0"
 EXTENSION_ID = "njoigpbnempdikkbjkghnpmoegpffkcp"
 
 
@@ -620,7 +620,8 @@ def routes(app, DB, Student, chrome_detector=None):
             if await request.is_disconnected():
                 return True
             with store.transaction() as db:
-                return not active(db)
+                current = active(db)
+                return not current or current["sync_rev"] != row["sync_rev"]
 
         result = await request.app.state.inference.run(draft, body.id, cancelled)
         if await cancelled():
@@ -634,7 +635,8 @@ def routes(app, DB, Student, chrome_detector=None):
                 u = db.execute(
                     "SELECT recording FROM users WHERE id=?", (row["student"],)
                 ).fetchone()
-                if u and u["recording"]:
+                current = active(db)
+                if current and current["sync_rev"] == row["sync_rev"] and u and u["recording"]:
                     unsafe = result.category not in ("safe", "uncertain")
                     _append(
                         db,

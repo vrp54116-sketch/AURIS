@@ -130,7 +130,7 @@ try {
 
   // Extract downloaded ZIP into clean folder & verify root manifest vs wrong parent folder
   const extractParent = join(workTmp, 'extracted');
-  const extractedDir = join(extractParent, 'AURIS-Bridge-0.1.0');
+  const extractedDir = join(extractParent, 'AURIS-Bridge-2.0.0');
   mkdirSync(extractedDir, { recursive: true });
   execFileSync('python3', [
     '-c',
@@ -154,7 +154,7 @@ try {
   // 3. Load the ACTUAL extracted ZIP into Chrome for Testing with video recording
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    headless: true,
+    headless: false,
     chromiumSandbox: true,
     ignoreDefaultArgs: ['--disable-extensions'],
     recordVideo: { dir: videoDir, size: { width: 1280, height: 840 } },
@@ -218,14 +218,15 @@ try {
   });
 
   // Resume protection in app -> popup adopts Active & prompts user gesture for Chat Lab
-  await app.getByRole('button', { name: 'Resume protection in app' }).click();
+  await app.getByRole('switch', { name: 'Master protection' }).click();
   await popup.locator('#refresh').click();
   await expect(popState).toHaveText('Connected');
   await expect(popup.locator('#notice')).toContainText('click Allow access');
 
   // User gesture in Chrome popup approves Chat Lab
+  await popup.bringToFront();
   await popup.locator('#site').click();
-  await expect(popup.locator('#site')).toHaveText('Remove access');
+  await expect(popup.locator('#site')).toHaveText('Remove access', { timeout: 120000 });
   await app.getByRole('button', { name: 'Open chrome://extensions' }).click();
   await expect(app.getByText('Active', { exact: true })).toBeVisible({ timeout: 10000 });
   await expect(app.getByText('Granted in Chrome', { exact: true })).toBeVisible({ timeout: 10000 });

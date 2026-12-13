@@ -91,6 +91,17 @@ run(py, [
 const bundled = path.join(dist, 'auris-hub');
 const target = path.join(outDir, `auris-hub-${triple}`);
 if (!existsSync(bundled)) throw new Error(`PyInstaller output missing: ${bundled}`);
+// Reject stale or incomplete freezes before replacing the native build input.
+run(py, ['-c', `
+from PyInstaller.archive.readers import CArchiveReader
+from pathlib import Path
+import sys
+archive = CArchiveReader(sys.argv[1])
+files = sorted(Path(sys.argv[2]).glob("[0-9]*.sql"))
+if not files or any(p.stem != f"{i:03}" or archive.extract("app/migrations/" + p.name) != p.read_bytes()
+                    for i, p in enumerate(files, 1)):
+    raise SystemExit("Frozen Hub migrations differ from source")
+`, bundled, migrations]);
 // `cp` via the shell handles the SSD volume reliably (node copyFileSync
 // hits ENOTSUP on this filesystem).
 run('cp', [bundled, target]);

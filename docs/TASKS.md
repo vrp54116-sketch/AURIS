@@ -1,5 +1,10 @@
 # Tasks
 
+## AURIS 2.0 · foundation gate partial
+
+- [x] Diagnose installed schema mismatch, rebuild and verify packaged recovery, authentication, async local inference, scoped discovery and Chrome controls. See [results](RECOVERY_2.md).
+- [ ] Exercise native WKWebView, menu, close, login-item and crash/duplicate scenarios, full Lab checks and authorized Android runtime. Real-site adapters remain unsupported.
+
 ## Stage 14 · 13 December 2026 · Reproducible Release Packaging & Verification (PARTIAL — Android Device Runtime Unverified)
 
 - [x] Pin `backend/requirements-sidecar.txt`, eliminate hardcoded temp paths and FAT32 `._*` migration artifacts in `scripts/build-sidecar.mjs`, fix `hub.rs` LaunchAgent target (`Contents/MacOS/auris-app`), and add JNI `-keep` rules in `apps/auris-app/src-tauri/gen/android/app/proguard-rules.pro`.

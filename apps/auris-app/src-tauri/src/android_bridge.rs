@@ -128,6 +128,13 @@ mod jni_bridge {
         jstring_to_string(env, &obj)
     }
 
+    pub fn platforms() -> Result<String, String> {
+        let mut guard = env()?;
+        let env: &mut JNIEnv<'static> = &mut guard;
+        let instance = find_instance(env, "in/auris/app/AurisBridge", "Lin/auris/app/AurisBridge;")?;
+        call_string(env, &instance, "installedPlatforms", "()Ljava/lang/String;", &[])
+    }
+
     pub fn shared_text() -> Result<Option<String>, String> {
         let mut guard = env()?;
         let env: &mut JNIEnv<'static> = &mut guard;
@@ -321,4 +328,13 @@ pub fn phone_fetch(
         &expected_pin,
         timeout_ms.unwrap_or(10_000),
     )
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+pub fn installed_platforms() -> Result<Vec<String>, String> {
+    #[cfg(target_os = "android")]
+    return Ok(jni_bridge::platforms()?.split(',').filter(|s| !s.is_empty()).map(String::from).collect());
+    #[cfg(not(target_os = "android"))]
+    Err("Discovery unavailable".into())
 }

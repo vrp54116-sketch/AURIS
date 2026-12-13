@@ -785,3 +785,59 @@ mod tests {
         assert_eq!(info.browser_name, "Google Chrome");
     }
 }
+
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub async fn installed_platforms() -> Vec<String> {
+    use core_foundation::array::CFArray;
+    use core_foundation::base::{CFRelease, TCFType};
+    use core_foundation::string::CFString;
+    use core_foundation::url::CFURL;
+    use core_foundation_sys::array::CFArrayRef;
+    use core_foundation_sys::base::CFTypeRef;
+    use core_foundation_sys::string::CFStringRef;
+    use std::ptr;
+
+    #[link(name = "CoreServices", kind = "framework")]
+    extern "C" {
+        fn LSCopyApplicationURLsForBundleIdentifier(
+            in_bundle_identifier: CFStringRef,
+            out_error: *mut CFTypeRef,
+        ) -> CFArrayRef;
+    }
+
+
+    let candidates = [
+        ("WhatsApp", "net.whatsapp.WhatsApp"),
+        ("Discord", "com.hnc.Discord"),
+        ("Telegram", "ru.keepcoder.Telegram"),
+        ("Telegram", "org.telegram.desktop"),
+        ("Messenger", "com.facebook.archon"),
+        ("Instagram", "com.burbn.instagram"),
+        ("Reddit", "com.reddit.Reddit"),
+        ("Gmail", "com.google.Gmail"),
+        ("Google Chat", "com.google.chat"),
+    ];
+    let mut found = Vec::new();
+    for (name, id) in candidates {
+        let key = CFString::new(id);
+        let mut err = ptr::null();
+        let raw = unsafe { LSCopyApplicationURLsForBundleIdentifier(key.as_concrete_TypeRef(), &mut err) };
+        if !err.is_null() { unsafe { CFRelease(err) }; }
+        if raw.is_null() { continue; }
+        let urls: CFArray<CFURL> = unsafe { CFArray::wrap_under_create_rule(raw) };
+        if urls.iter().any(|url| url.to_path().is_some_and(|p| p.is_dir())) && !found.contains(&name.to_string()) {
+            found.push(name.to_string());
+        }
+    }
+    found
+}
+
+#[cfg(all(test, target_os = "macos"))]
+#[test]
+fn platform_discovery_returns_only_unique_known_names() {
+    let names = tauri::async_runtime::block_on(installed_platforms());
+    let allowed = ["WhatsApp", "Discord", "Instagram", "Telegram", "Messenger", "Reddit", "Gmail", "Google Chat"];
+    assert!(names.iter().all(|name| allowed.contains(&name.as_str())));
+    assert_eq!(names.iter().collect::<std::collections::HashSet<_>>().len(), names.len());
+}

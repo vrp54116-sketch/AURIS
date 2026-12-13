@@ -89,3 +89,8 @@ outcomes; no fake progress or delays. Story reveal passes brand
 only, no new rAF loops or WebGL surfaces, pause off-screen/hidden.
 Evidence + harness: `tests/motion.mjs`, `docs/evidence/motion/`.
 No release installers built in this pass.
+
+
+## D-018 · 13 December 2026 · 2.0 foundation recovery
+
+Owner requested Hub recovery and eight candidate discovery integrations. Keep the existing architecture, local weights and design. Separate installation detection, website identification, authorization and active adapter status. Only the synthetic Lab has an authorized adapter. The owner selected a separate review app. [Evidence and remaining tests](RECOVERY_2.md). D-013 remains in force.

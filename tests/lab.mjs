@@ -23,13 +23,39 @@ export async function exercise(context, popup, api, hub) {
   }
   await popup.locator('#refresh').click();
   await popup.waitForTimeout(800);
+  if (process.env.AURIS_PERMISSION_TEST) {
+    console.log('Requesting Chrome host permission');
+    popup.on('console', m => { if (m.type() === 'error') console.error(m.text().slice(0, 160)); });
+  }
   await popup.locator('#site').click();
-  await expect(popup.locator('#site')).toHaveText('Remove access');
+  await expect(popup.locator('#site')).toHaveText('Remove access', { timeout: 120000 });
   await page.bringToFront();
   await page.reload();
   const draft = page.locator('textarea');
   const check = page.getByText('Check draft', { exact: true });
   await expect(check).toBeVisible();
+  if (process.env.AURIS_PERMISSION_TEST) {
+    const [device] = await api('bridge');
+    expect(device.granted_lab).toBe(true);
+    await api(`bridge/${device.id}/settings`, { desired_paused: true }, 'PUT');
+    await expect(host).toHaveCount(0, { timeout: 9500 });
+    await popup.bringToFront();
+    await popup.locator('#refresh').click();
+    await expect(popup.locator('h1')).toHaveText('Paused');
+    await expect(popup.locator('#revoke')).toBeVisible();
+    await popup.locator('#pause').click();
+    await expect(popup.locator('h1')).toHaveText('Connected');
+    await page.reload();
+    await expect(host).toHaveCount(1);
+    await popup.locator('#revoke').click();
+    await expect(popup.locator('#revoke')).toBeHidden();
+    await expect(host).toHaveCount(0);
+    await expect.poll(async () => (await api('bridge'))[0].granted_lab).toBe(false);
+    await page.reload();
+    await expect(host).toHaveCount(0);
+    console.log('PASS Chrome grant, master pause, resume, host removal and UI cleanup');
+    return;
+  }
   await expect.poll(async () => (await api('model')).state, { timeout: 60000 }).toBe('ready');
   await page.waitForTimeout(750);
   const surface = page.frameLocator('auris-check iframe').locator('[data-glass-host]');

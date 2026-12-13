@@ -5,9 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -18,6 +18,9 @@ pub const LAN_PORT: u16 = 48732;
 
 #[derive(Default)]
 pub struct HubState {
+    lifecycle: Mutex<()>,
+    wanted: Mutex<bool>,
+    error: Mutex<Option<String>>,
     pub child: Mutex<Option<Child>>,
     pub started_at: Mutex<Option<Instant>>,
     pub lan_addr: Mutex<Option<String>>,
@@ -26,6 +29,7 @@ pub struct HubState {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HubStatus {
+    pub keep_running: bool,
     pub running: bool,
     pub pid: Option<u32>,
     pub port: u16,
@@ -87,6 +91,7 @@ fn http_get_loopback(path: &str, timeout: Duration) -> Result<String, String> {
     stream
         .read_to_string(&mut buf)
         .map_err(|e| format!("Hub response read failed: {e}"))?;
+    if !buf.starts_with("HTTP/1.1 200 ") { return Err("Hub unavailable".into()); }
     let body = buf
         .split("\r\n\r\n")
         .nth(1)
@@ -128,6 +133,7 @@ fn sidecar_candidates(app: &tauri::AppHandle) -> Vec<PathBuf> {
         }
     }
     // Dev fallback: the PyInstaller output in the workspace.
+    if !cfg!(debug_assertions) { return out; }
     if let Some(proj) = std::env::var_os("AURIS_REPO") {
         out.push(PathBuf::from(proj).join("backend/dist-sidecar/auris-hub/auris-hub"));
     }
@@ -177,15 +183,10 @@ fn probe_ollama() -> OllamaProbe {
             detail: "Ollama is not installed. Install Ollama from ollama.com yourself; AURIS never downloads it.".into(),
         };
     };
-    let version = Command::new(&binary)
-        .arg("--version")
-        .output()
-        .ok()
-        .and_then(|o| {
-            let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
-            if s.is_empty() { None } else { Some(s) }
-        });
-    let running = tcp_reachable("127.0.0.1", 11434, Duration::from_millis(400));
+    let version = http_get_ollama("/api/version", Duration::from_millis(500)).ok()
+        .and_then(|body| serde_json::from_str::<serde_json::Value>(&body).ok())
+        .and_then(|v| v["version"].as_str().map(String::from));
+    let running = version.is_some();
     OllamaProbe {
         found: true,
         binary_path: Some(binary.to_string_lossy().into_owned()),
@@ -230,39 +231,24 @@ pub fn hub_status(app: tauri::AppHandle) -> HubStatus {
         None => false,
     };
     let pid = child_guard.as_ref().map(|c| c.id());
+    drop(child_guard);
     let sidecar = find_sidecar(&app);
-    let health = if running && tcp_reachable("127.0.0.1", HUB_PORT, Duration::from_millis(300)) {
-        http_get_loopback("/health", Duration::from_secs(2)).ok()
-    } else {
-        None
-    };
+    let health = running.then(runtime).flatten();
     let probe = probe_ollama();
-    // Model state via the hub's own /v1/model is student-authenticated;
-    // from the shell we report the Ollama-side registration instead
-    // (loopback, no credentials needed): /api/tags.
-    let model_status = if probe.running {
-        match http_get_ollama("/api/tags", Duration::from_secs(2)) {
-            Ok(body) => {
-                if body.contains("auris-qwen") {
-                    "registered".to_string()
-                } else {
-                    "not_registered".to_string()
-                }
-            }
-            Err(_) => "unknown".to_string(),
-        }
-    } else if probe.found {
-        "not_running".to_string()
-    } else {
-        "not_found".to_string()
-    };
+    let mut model_status = health.as_ref().and_then(|v| v["model"].as_str())
+        .unwrap_or("unknown").to_owned();
+    if !probe.running && model_status == "ready" {
+        model_status = "offline".into();
+    }
     let started = *state.started_at.lock().unwrap();
     let lan_addr = state.lan_addr.lock().unwrap().clone();
+    let last_error = state.error.lock().unwrap().clone();
     HubStatus {
+        keep_running: keep_running(),
         running: running && health.is_some(),
         pid,
         port: HUB_PORT,
-        health,
+        health: health.map(|_| "ready".into()),
         sidecar_path: sidecar.map(|p| p.to_string_lossy().into_owned()),
         lan_enabled: lan_addr.is_some(),
         lan_addr,
@@ -277,18 +263,85 @@ pub fn hub_status(app: tauri::AppHandle) -> HubStatus {
                 .as_millis();
             now_ms.saturating_sub(elapsed.as_millis())
         }),
-        last_error: None,
+        last_error,
     }
 }
 
-fn start_sidecar(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<HubStatus, String> {
+fn runtime() -> Option<serde_json::Value> {
+    let raw = http_get_loopback("/v1/runtime", Duration::from_secs(2)).ok()?;
+    let data: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    (data["service"] == "auris-backend" && data["database"] == "ready"
+        && data["schema"] == 9).then_some(data)
+}
+
+pub fn keep_running() -> bool {
+    hub_data_dir().join("keep-running").is_file()
+}
+
+#[tauri::command]
+pub fn hub_keep_running(enabled: bool) -> Result<(), String> {
+    let path = hub_data_dir().join("keep-running");
+    if enabled {
+        std::fs::write(path, []).map_err(|_| "Could not save background preference.")?;
+    } else if path.exists() {
+        std::fs::remove_file(path).map_err(|_| "Could not clear background preference.")?;
+    }
+    Ok(())
+}
+
+fn start_sidecar(app: &tauri::AppHandle, addr: Option<String>) -> Result<HubStatus, String> {
+    let state = app.state::<HubState>();
+    let _lock = state.lifecycle.lock().unwrap();
+    launch(app, addr)
+}
+
+fn launch(app: &tauri::AppHandle, addr: Option<String>) -> Result<HubStatus, String> {
+    let state = app.state::<HubState>();
+    *state.error.lock().unwrap() = None;
+    let result = spawn_hub(app, addr);
+    if result.is_ok() {
+        *state.wanted.lock().unwrap() = true;
+    } else {
+        *state.error.lock().unwrap() = result.as_ref().err().cloned();
+    }
+    result
+}
+
+pub fn supervise(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        let state = app.state::<HubState>();
+        let mut failures = 0;
+        loop {
+            std::thread::sleep(Duration::from_secs(3));
+            let _lock = state.lifecycle.lock().unwrap();
+            if !*state.wanted.lock().unwrap() { failures = 0; continue; }
+            if state.child.lock().unwrap().as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None))) {
+                if state.started_at.lock().unwrap().is_some_and(|t| t.elapsed().as_secs() > 60) {
+                    failures = 0;
+                }
+                continue;
+            }
+            if failures >= 3 {
+                *state.wanted.lock().unwrap() = false;
+                *state.error.lock().unwrap() = Some("Hub stopped after repeated failures. Check diagnostics and retry.".into());
+                continue;
+            }
+            failures += 1;
+            let addr = state.lan_addr.lock().unwrap().clone();
+            let _ = launch(&app, addr);
+        }
+    });
+}
+
+fn spawn_hub(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<HubStatus, String> {
     let state = app.state::<HubState>();
     {
         let mut guard = state.child.lock().unwrap();
         if let Some(c) = guard.as_mut() {
             match c.try_wait() {
                 Ok(None) => {
-                    return Err("Hub is already running.".to_string())
+                    drop(guard);
+                    return Ok(hub_status(app.clone()));
                 }
                 _ => {
                     *guard = None;
@@ -315,7 +368,12 @@ fn start_sidecar(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<Hub
     let data_dir = hub_data_dir();
     std::fs::create_dir_all(&data_dir)
         .map_err(|e| format!("Could not create Hub data directory: {e}"))?;
-    let _ = std::fs::File::create(data_dir.join("hub.log"));
+    use std::os::unix::fs::PermissionsExt;
+    if data_dir.is_symlink() || sidecar.metadata().map_err(|_| "Cannot inspect Hub")?.permissions().mode() & 0o111 == 0 {
+        return Err("Check the Hub data directory and bundled executable permissions.".into());
+    }
+    std::fs::set_permissions(&data_dir, std::fs::Permissions::from_mode(0o700))
+        .map_err(|_| "Cannot secure Hub directory")?;
 
     let mut envs: HashMap<String, String> = std::env::vars().collect();
     envs.insert("AURIS_HUB_HOME".into(), data_dir.to_string_lossy().into_owned());
@@ -358,6 +416,9 @@ fn start_sidecar(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<Hub
     while Instant::now() < deadline {
         match child.try_wait() {
             Ok(Some(status)) => {
+                if status.code() == Some(78) {
+                    return Err("Database requires a newer Hub. Update AURIS without deleting your data.".into());
+                }
                 return Err(format!(
                     "Hub exited during startup (code {}). See the Hub log in ~/Library/Application Support/AURIS/Hub/hub.log.",
                     status.code().map(|c| c.to_string()).unwrap_or_else(|| "signal".into())
@@ -367,7 +428,7 @@ fn start_sidecar(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<Hub
             Err(e) => return Err(format!("Hub process check failed: {e}")),
         }
         if tcp_reachable("127.0.0.1", HUB_PORT, Duration::from_millis(200)) {
-            if http_get_loopback("/health", Duration::from_secs(2)).is_ok() {
+            if runtime().is_some() {
                 healthy = true;
                 break;
             }
@@ -387,10 +448,26 @@ fn start_sidecar(app: &tauri::AppHandle, lan_addr: Option<String>) -> Result<Hub
 
 fn stop_sidecar(app: &tauri::AppHandle) -> Result<HubStatus, String> {
     let state = app.state::<HubState>();
+    let _lock = state.lifecycle.lock().unwrap();
+    shutdown(app)
+}
+
+#[tauri::command]
+pub async fn hub_restart(app: tauri::AppHandle) -> Result<HubStatus, String> {
+    let state = app.state::<HubState>();
+    let _lock = state.lifecycle.lock().unwrap();
+    let addr = state.lan_addr.lock().unwrap().clone();
+    shutdown(&app)?;
+    launch(&app, addr)
+}
+
+fn shutdown(app: &tauri::AppHandle) -> Result<HubStatus, String> {
+    *app.state::<HubState>().wanted.lock().unwrap() = false;
+    let state = app.state::<HubState>();
     let mut guard = state.child.lock().unwrap();
     if let Some(mut child) = guard.take() {
         // Ask the hub's owner-only control port to exit cleanly first.
-        let _ = stop_via_socket();
+        if matches!(child.try_wait(), Ok(None)) { let _ = stop_via_socket(); }
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             match child.try_wait() {
@@ -416,9 +493,10 @@ fn stop_sidecar(app: &tauri::AppHandle) -> Result<HubStatus, String> {
 fn stop_via_socket() -> Result<(), String> {
     use std::os::unix::net::UnixStream;
     let sock = hub_data_dir().join("control.sock");
-    let mut stream = UnixStream::connect(&sock)
+    let stream = UnixStream::connect(&sock)
         .map_err(|e| format!("Could not reach Hub control socket: {e}"))?;
-    stream.write_all(b"stop\n").map_err(|e| e.to_string())?;
+    // The owner-only control socket stops on accept.
+    drop(stream);
     Ok(())
 }
 
@@ -492,14 +570,8 @@ fn set_login_item(app: &tauri::AppHandle, enable: bool) -> Result<LoginItemStatu
             std::fs::create_dir_all(parent).map_err(|e| format!("Could not create LaunchAgents folder: {e}"))?;
         }
         std::fs::write(&plist, body).map_err(|e| format!("Could not write LaunchAgent: {e}"))?;
-        // Load it now so the setting takes effect without a reboot.
-        let _ = Command::new("/bin/launchctl")
-            .args(["load", &plist.to_string_lossy()])
-            .status();
+        // RunAtLoad is for the next login. Loading now launches a duplicate.
     } else {
-        let _ = Command::new("/bin/launchctl")
-            .args(["unload", &plist.to_string_lossy()])
-            .status();
         if plist.exists() {
             std::fs::remove_file(&plist).map_err(|e| format!("Could not remove LaunchAgent: {e}"))?;
         }
@@ -515,17 +587,17 @@ fn xml_escape(s: &str) -> String {
 }
 
 #[tauri::command]
-pub fn hub_get_status(app: tauri::AppHandle) -> Result<HubStatus, String> {
+pub async fn hub_get_status(app: tauri::AppHandle) -> Result<HubStatus, String> {
     Ok(hub_status(app))
 }
 
 #[tauri::command]
-pub fn hub_start(app: tauri::AppHandle, lan_addr: Option<String>) -> Result<HubStatus, String> {
-    start_sidecar(&app, lan_addr)
+pub async fn hub_start(app: tauri::AppHandle) -> Result<HubStatus, String> {
+    start_sidecar(&app, None)
 }
 
 #[tauri::command]
-pub fn hub_stop(app: tauri::AppHandle) -> Result<HubStatus, String> {
+pub async fn hub_stop(app: tauri::AppHandle) -> Result<HubStatus, String> {
     stop_sidecar(&app)
 }
 
@@ -535,12 +607,12 @@ pub fn start_sidecar_pub(app: &tauri::AppHandle, lan_addr: Option<String>) -> Re
 }
 
 #[tauri::command]
-pub fn hub_probe_ollama() -> Result<OllamaProbe, String> {
+pub async fn hub_probe_ollama() -> Result<OllamaProbe, String> {
     Ok(probe_ollama())
 }
 
 #[tauri::command]
-pub fn hub_start_ollama() -> Result<OllamaProbe, String> {
+pub async fn hub_start_ollama() -> Result<OllamaProbe, String> {
     let probe = probe_ollama();
     if !probe.found {
         return Err("Ollama is not installed. Install it yourself from ollama.com; AURIS never downloads it.".to_string());
@@ -649,11 +721,7 @@ fn lan_bearer() -> Result<String, String> {
     #[cfg(target_os = "macos")]
     {
         use security_framework::passwords::get_generic_password;
-        let service = if cfg!(debug_assertions) {
-            "in.auris.app.dev"
-        } else {
-            "in.auris.app"
-        };
+        let service = crate::app::vault::SERVICE;
         match get_generic_password(service, "hub-session-v1") {
             Ok(bytes) => String::from_utf8(bytes).map_err(|_| "Stored session unreadable.".to_string()),
             Err(_) => Err("Sign in on this Mac first, then manage phone pairing.".to_string()),
@@ -782,19 +850,21 @@ pub fn hub_lan_revoke_device(app: tauri::AppHandle, device_id: String) -> Result
 /// private address; disabling restarts loopback-only. The sidecar is
 /// stopped/started cleanly (control socket), never killed mid-write.
 #[tauri::command]
-pub fn hub_set_lan_enabled(
+pub async fn hub_set_lan_enabled(
     app: tauri::AppHandle,
     enabled: bool,
     addr: Option<String>,
 ) -> Result<HubStatus, String> {
+    let state = app.state::<HubState>();
+    let _lock = state.lifecycle.lock().unwrap();
     if enabled {
         let addr = addr.ok_or_else(|| "Choose a LAN address first.".to_string())?;
         let validated = hub_validate_lan_addr(addr)?;
-        stop_sidecar(&app)?;
-        start_sidecar(&app, Some(validated))
+        shutdown(&app)?;
+        launch(&app, Some(validated))
     } else {
-        stop_sidecar(&app)?;
-        start_sidecar(&app, None)
+        shutdown(&app)?;
+        launch(&app, None)
     }
 }
 
@@ -814,6 +884,7 @@ pub fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())?;
 
     let tray = TrayIconBuilder::with_id("auris-hub")
+        .title("AURIS")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -847,22 +918,23 @@ pub fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
         })
         .build(app)
         .map_err(|e| e.to_string())?;
-    let _ = tray;
+    drop(tray);
     // Poll status into the tray label every few seconds.
     let handle = app.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(4));
-        refresh_tray(&handle);
+        let running = refresh_tray(&handle);
+        let _ = toggle_item.set_text(if running { "Stop Hub" } else { "Start Hub" });
+        let _ = status_item.set_text(if running { "Hub running" } else { "Hub unavailable" });
     });
     Ok(())
 }
 
-fn refresh_tray(app: &tauri::AppHandle) {
-    use tauri::Manager;
+fn refresh_tray(app: &tauri::AppHandle) -> bool {
     let st = hub_status(app.clone());
     let label = if st.running {
         let model = match st.model_status.as_str() {
-            "registered" => "model ready",
+            "ready" => "model ready",
             "unknown" => "model…",
             other => other,
         };
@@ -879,6 +951,7 @@ fn refresh_tray(app: &tauri::AppHandle) {
     if let Some(tray) = app.tray_by_id("auris-hub") {
         let _ = tray.set_title(Some(&label));
     }
+    st.running
 }
 
 #[cfg(test)]
@@ -894,4 +967,8 @@ mod tests {
         assert!(!is_private_ipv4("not-an-ip"));
         assert!(!is_private_ipv4("192.168.1"));
     }
+}
+
+pub fn stop_on_exit(app: &tauri::AppHandle) {
+    let _ = stop_sidecar(app);
 }

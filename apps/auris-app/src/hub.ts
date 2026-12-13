@@ -132,6 +132,19 @@ export async function request<T>(path: string, method = 'GET', body?: object, si
     }
   }
 
+  // Only send credentials to a healthy Hub owned by this native shell.
+  if (isTauri()) {
+    const until = Date.now() + 22000;
+    for (;;) {
+      const hub = await invoke<{ running: boolean; lastError: string | null }>('hub_get_status');
+      if (hub.running) break;
+      if (hub.lastError || Date.now() >= until || !['register', 'login', 'me'].includes(path)) {
+        throw new Error(hub.lastError || 'Hub unavailable. Start it in Mac Hub controls.');
+      }
+      await new Promise(resolve => setTimeout(resolve, 350));
+    }
+    if (session !== token || signal?.aborted) throw new Error('Request cancelled.');
+  }
   let response: Response;
   try {
     response = await fetch(root + path, {

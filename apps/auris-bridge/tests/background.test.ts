@@ -1,3 +1,4 @@
+import { detect, access, lab } from '../platforms';
 import { expect, it, vi } from 'vitest';
 import { eligible } from '../eligibility';
 import { valid, sign } from '../protocol';
@@ -12,16 +13,19 @@ it('pins the same public extension ID and minimal capability set', () => {
     .slice(0, 32)
     .replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
   expect(id).toBe('njoigpbnempdikkbjkghnpmoegpffkcp');
-  expect(manifest.permissions).toEqual(['storage', 'alarms']);
-  expect(manifest.content_scripts).toEqual([
-    {
-      matches: ['http://127.0.0.1/chat-lab/*'],
-      include_globs: ['http://127.0.0.1:5174/chat-lab/'],
-      js: ['lab.js'],
-    },
-  ]);
-  for (const field of ['optional_host_permissions', 'externally_connectable', 'host_permissions'])
+  expect(manifest.permissions).toEqual(['storage', 'alarms', 'activeTab', 'scripting']);
+  expect(manifest.optional_host_permissions).toEqual(['http://127.0.0.1/*']);
+  for (const field of ['content_scripts', 'externally_connectable', 'host_permissions'])
     expect(manifest).not.toHaveProperty(field);
+});
+
+it('identifies exact origins without implying protection or disclosing paths', () => {
+  expect(detect(lab)).toContain('adapter available');
+  expect(detect(lab + '?secret')).toBe('Unsupported website');
+  expect(detect('https://discord.com/channels/private')).toBe('Discord detected · No verified adapter');
+  expect(detect('https://discord.com.example.com')).toBe('Unsupported website');
+  expect(detect('http://mail.google.com')).toBe('Unsupported website');
+  expect(detect('https://mail.google.com')).toContain('Gmail');
 });
 
 it('rejects malformed commands and extra data', () => {
@@ -42,7 +46,7 @@ const mocks = vi.hoisted(() => {
   const runtime = {
     id: 'test',
     getURL: () => 'chrome-extension://test/popup.html',
-    getManifest: () => ({ version: '0.1.0' }),
+    getManifest: () => ({ version: '2.0.0' }),
     onStartup: listen(),
     onInstalled: listen(),
     onConnect: listen(),
@@ -51,7 +55,7 @@ const mocks = vi.hoisted(() => {
   const permissions = { onRemoved: listen(), onAdded: listen(), contains: vi.fn() };
   const local = { get: vi.fn(), set: vi.fn(), setAccessLevel: vi.fn() };
   const alarms = { onAlarm: listen(), get: vi.fn().mockResolvedValue(true) };
-  return { browser: { runtime, permissions, storage: { local }, alarms } };
+  return { browser: { scripting: { getRegisteredContentScripts: vi.fn().mockResolvedValue([]) }, runtime, permissions, storage: { local }, alarms } };
 });
 vi.mock('wxt/browser', () => mocks);
 
@@ -87,7 +91,7 @@ it('rejects untrusted senders and keeps Discord disabled on permission changes a
   await vi.waitFor(() => expect(beats).toHaveLength(3));
   expect(beats.map((b) => b.discord)).toEqual([false, false, false]);
   expect(beats.every((b) => b.paused)).toBe(true);
-  expect(permissions.contains).not.toHaveBeenCalled();
+  expect(permissions.contains).toHaveBeenCalledWith(access);
   vi.stubGlobal('fetch', async () => Response.json({ state: 'paused', ack: 'fake' }));
   const forged = await new Promise((resolve) => send({ type: 'refresh' }, sender, resolve));
   expect(forged).toMatchObject({ state: expect.stringContaining('unknown') });

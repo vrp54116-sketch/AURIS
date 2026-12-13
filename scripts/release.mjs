@@ -223,7 +223,9 @@ if (extManifest.manifest_version !== 3 || extManifest.version !== version) {
   fail(`Invalid extension manifest version: ${JSON.stringify(extManifest)}`);
 }
 const perms = extManifest.permissions || [];
-if (perms.length !== 2 || !perms.includes('storage') || !perms.includes('alarms')) {
+if (perms.slice().sort().join() !== 'activeTab,alarms,scripting,storage' ||
+    extManifest.optional_host_permissions?.join() !== 'http://127.0.0.1/*' ||
+    extManifest.host_permissions?.length || extManifest.content_scripts?.length) {
   fail(`Unexpected extension permissions: ${JSON.stringify(perms)}`);
 }
 const csp = extManifest.content_security_policy?.extension_pages || '';
@@ -768,7 +770,7 @@ const artifacts = [
     platform: 'Android',
     arch: 'arm64-v8a',
     packageId: 'in.auris.app',
-    versionCode: 1000,
+    versionCode: Number(badging.match(/versionCode='(\d+)'/)?.[1]),
     versionName: version,
     minSdk: 24,
     targetSdk: 36,

@@ -1,3 +1,4 @@
+import { isPhoneRuntime } from './phone';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@auris/ui';
 
 type HubStatus = {
+  keepRunning: boolean;
   running: boolean;
   pid: number | null;
   port: number;
@@ -98,7 +100,7 @@ export function HubPanel() {
   const pairPoll = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!isTauri()) return;
+    if (!isTauri() || isPhoneRuntime()) return;
     try {
       const [s, p, l] = await Promise.all([
         invoke<HubStatus>('hub_get_status'),
@@ -115,7 +117,7 @@ export function HubPanel() {
   }, []);
 
   const refreshLan = useCallback(async () => {
-    if (!isTauri()) return;
+    if (!isTauri() || isPhoneRuntime()) return;
     try {
       const [st, dev, pen] = await Promise.all([
         invoke<LanStatus>('hub_lan_status'),
@@ -170,6 +172,7 @@ export function HubPanel() {
     });
   }
 
+  if (isPhoneRuntime()) return null;
   if (!isTauri()) {
     return (
       <article>
@@ -192,7 +195,11 @@ export function HubPanel() {
         <dl className="auris-support-list">
           <div>
             <dt>Status</dt>
-            <dd>{running ? 'Running' : 'Stopped'}{status?.pid ? ` (process ${status.pid})` : ''}</dd>
+            <dd>{running ? 'Running' : status?.pid ? 'Not ready' : 'Unavailable'}{status?.pid ? ` (process ${status.pid})` : ''}</dd>
+          </div>
+          <div>
+            <dt>Database</dt>
+            <dd>{status?.health === 'ready' ? 'Ready' : 'Not verified'}</dd>
           </div>
           <div>
             <dt>Loopback</dt>
@@ -200,7 +207,7 @@ export function HubPanel() {
           </div>
           <div>
             <dt>Bundled backend</dt>
-            <dd className="auris-mono">{status?.sidecarPath ?? 'Sidecar not found — run `pnpm sidecar` and rebuild.'}</dd>
+            <dd className="auris-mono">{status?.sidecarPath ? 'Found' : 'Not detected — check the app installation.'}</dd>
           </div>
           <div>
             <dt>Ollama</dt>
@@ -229,6 +236,7 @@ export function HubPanel() {
             </div>
           )}
         </dl>
+        {status?.lastError && <p role="alert">{status.lastError}</p>}
         {probe?.detail && <p>{probe.detail}</p>}
         {error && (
           <p role="alert" className="auris-alert">
@@ -240,7 +248,17 @@ export function HubPanel() {
       <article>
         <h2>Controls</h2>
         <div className="actions">
-          {!running ? (
+          <label>
+            <input type="checkbox" checked={status?.keepRunning ?? false} disabled={busy || !status}
+              onChange={event => {
+                const enabled = event.currentTarget.checked;
+                void act(() => invoke('hub_keep_running', { enabled }));
+              }} />
+            Keep Hub and authorized connections running after closing the window. Quit from the menu bar to stop.
+          </label>
+          {status?.pid && <button type="button" disabled={busy}
+            onClick={() => void act(() => invoke('hub_restart'))}>Restart Hub</button>}
+          {!status?.pid ? (
             <GlassActionButton
               size="lg"
               material="tinted"
@@ -249,7 +267,7 @@ export function HubPanel() {
               successLabel="Hub running"
               errorLabel="Try again"
               onAction={async () => {
-                await invoke('hub_start', { lanAddr: undefined });
+                await invoke('hub_start');
                 await refresh();
               }}
             >
@@ -511,4 +529,25 @@ export function HubPanel() {
       </article>
     </>
   );
+}
+
+export function LoginHub() {
+  const [state, setState] = useState<HubStatus>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!isTauri() || isPhoneRuntime()) return;
+    const refresh = () => void invoke<HubStatus>('hub_get_status').then(setState).catch(() => setError('Cannot check native Hub.'));
+    refresh();
+    const timer = window.setInterval(refresh, 2500);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (!isTauri() || isPhoneRuntime()) return null;
+  return <aside aria-live="polite">
+    {state?.running ? `Hub online · Database ready · Ollama ${humanState(state.ollamaState)} · Model ${humanState(state.modelStatus)}`
+      : error || state?.lastError || 'Checking Mac Hub…'}
+    {state && !state.running && <button type="button" onClick={() => {
+      setError('');
+      void invoke<HubStatus>('hub_restart').then(setState).catch(e => setError(String(e)));
+    }}>Restart Hub</button>}
+  </aside>;
 }

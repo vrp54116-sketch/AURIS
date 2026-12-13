@@ -1,5 +1,9 @@
 # AURIS Mac Hub · Stages 04–09
 
+## 2.0 packaged operation
+
+Open the Mac app to start its bundled Hub. The development commands below are for source runs only. Frozen builds reject Vite browser origins. GET /v1/runtime reports service, database, schema and model state. See [recovery](../docs/RECOVERY_2.md).
+
 From the workspace root use Python 3.10+ with SQLite and OpenSSL scrypt.
 For first setup run `python3 -m venv backend/.venv` and
 `backend/.venv/bin/python -m pip install -r backend/requirements.txt`.

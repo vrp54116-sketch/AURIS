@@ -1,5 +1,9 @@
 # Privacy
 
+## 2.0 discovery and control
+
+[The recovery report](RECOVERY_2.md) describes the current boundary. Known installed app names stay on-device. Current-site identification requires a popup click and uses activeTab locally. Optional loopback host permission spans ports in Chrome. Dynamic scripting is confined by the adapter to the exact synthetic Lab page. Pause retains the grant. Revoke removes it. No real chat adapter is enabled.
+
 Stage 04 implements the [local account and activity rules](../backend/README.md).
 Profile consent is required at registration. Recording and each family share
 are separate opt-ins. Each change to recording creates a consent record.

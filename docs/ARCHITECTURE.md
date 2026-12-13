@@ -1,5 +1,9 @@
 # Architecture
 
+## 2.0 implementation
+
+[Recovery and transport details](RECOVERY_2.md) supersede the historical stage plans below. The macOS shell supervises the owned frozen Hub. Database readiness gates authentication independently of model warm-up. Chrome protection requires a signed paired device, per-device master and site settings, and a separate optional browser grant.
+
 ## Stage 04 implementation and native transport
 
 The [Mac Hub guide](../backend/README.md) supersedes the original planning

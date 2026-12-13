@@ -103,11 +103,11 @@ function describeDevice(d: BridgeDevice): DeviceStatusInfo {
     };
   }
   return {
-    label: 'Active',
+    label: d.granted_lab && d.desired_lab && !d.desired_paused ? 'Active' : 'Connected',
     tone: 'active',
     detail: d.seen
-      ? `Connected & active · Last seen ${new Date(d.seen).toLocaleString()}.`
-      : 'Connected & active.',
+      ? `Chrome connected · Last seen ${new Date(d.seen).toLocaleString()}.`
+      : 'Chrome connected.',
   };
 }
 
@@ -773,16 +773,14 @@ export function ChromePanel({
                     </button>
                   )}
                   {d.paired && d.state !== 'incompatible' && (
-                    <button
-                      type="button"
-                      className="secondary"
+                    <AurisSwitch
+                      size="lg"
+                      label="Master protection"
+                      description="Pausing keeps Chrome permissions for this device."
+                      checked={!d.desired_paused}
                       disabled={busy}
-                      onClick={() =>
-                        void updateSettings(d.id, { desired_paused: !d.desired_paused })
-                      }
-                    >
-                      {d.desired_paused ? 'Resume protection in app' : 'Pause protection in app'}
-                    </button>
+                      onChange={(checked) => void updateSettings(d.id, { desired_paused: !checked })}
+                    />
                   )}
                   {!d.paired && (
                     <button
@@ -826,8 +824,7 @@ export function ChromePanel({
                       <div>
                         <strong>Chat Lab (127.0.0.1:5174/chat-lab/)</strong>
                         <p>
-                          Desired in app: {d.desired_lab ? 'Enabled' : 'Off'} · Actual browser
-                          permission:{' '}
+                          Desired in app: {d.desired_lab ? 'Enabled' : 'Off'} · Last reported browser approval:{' '}
                           <strong>
                             {d.granted_lab ? 'Granted in Chrome' : 'Not granted in browser'}
                           </strong>

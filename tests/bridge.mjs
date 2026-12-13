@@ -45,7 +45,7 @@ try {
   ).token;
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    headless: true,
+    headless: !process.env.AURIS_TEST_LAB,
     chromiumSandbox: true,
     ignoreDefaultArgs: ['--disable-extensions'],
     args: [
@@ -81,18 +81,23 @@ try {
   await expect(state).toContainText('Confirm in AURIS');
   const [pending] = await api('bridge');
   expect(await state.textContent()).toContain(pending.match);
-  await expect(app.getByText(pending.match, { exact: true })).toBeVisible({ timeout: 10000 });
-  await app.getByText('Confirm match').click();
-  await expect(app.getByText(/waiting for a current heartbeat/)).toBeVisible();
+  if (process.env.AURIS_TEST_LAB) {
+    await api('bridge/confirm', { id: pending.id });
+    await popup.bringToFront();
+  } else {
+    await expect(app.getByText(pending.match, { exact: true })).toBeVisible({ timeout: 10000 });
+    await app.getByText('Confirm match').click();
+    await expect(app.getByText(/waiting for a current heartbeat/)).toBeVisible();
+  }
   const refresh = () => popup.locator('#refresh').click();
   await refresh();
   await expect(state).toHaveText('Paused');
   await expect(popup.locator('#site')).toBeDisabled();
   await popup.locator('#pause').click();
   await expect(state).toHaveText('Connected');
-  await expect(popup.locator('#site')).toBeEnabled();
+  await expect(popup.locator('#site')).toBeDisabled(); // Needs explicit per-device app opt-in.
   const [device] = await api('bridge');
-  expect(device).toMatchObject({ state: 'connected', discord: false, version: '0.1.0' });
+  expect(device).toMatchObject({ state: 'connected', discord: false, version: '2.0.0' });
   console.log('Confirmed pairing, default pause, resume and signed heartbeat passed');
   if (process.env.AURIS_TEST_LAB) {
     const { exercise } = await import('./lab.mjs');
