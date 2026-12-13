@@ -470,7 +470,10 @@ fn set_login_item(app: &tauri::AppHandle, enable: bool) -> Result<LoginItemStatu
             // resource_dir is .../Contents/Resources; bundle is two levels up.
             if let Some(contents) = res.parent() {
                 if let Some(bundle) = contents.parent() {
-                    program = bundle.join("Contents/MacOS/AURIS");
+                    let cand = bundle.join("Contents/MacOS/auris-app");
+                    if cand.is_file() {
+                        program = cand;
+                    }
                 }
             }
         }

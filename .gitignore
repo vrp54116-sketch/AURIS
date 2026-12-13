@@ -33,6 +33,9 @@ releases/*.dmg
 releases/*.apk
 releases/*.zip
 releases/*.tar.gz
+releases/AURIS-Bridge/
+releases/SHA256SUMS
+releases/release-manifest.json
 /apps/auris-app/public/AURIS-Bridge.zip
 /apps/auris-app/public/AURIS-Bridge.manifest.json
 /apps/auris-app/src-tauri/resources/

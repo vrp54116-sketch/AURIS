@@ -11,9 +11,9 @@
 // Path(__file__).with_name("migrations") - in a frozen app that resolves
 // under sys._MEIPASS/app; PyInstaller preserves the package layout).
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, chmodSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +21,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const backend = path.join(root, 'backend');
 const venv = path.join(backend, '.venv-sidecar');
 const py = path.join(venv, 'bin', 'python');
-const triple = 'aarch64-apple-darwin';
+const triple =
+  process.platform === 'darwin'
+    ? process.arch === 'arm64'
+      ? 'aarch64-apple-darwin'
+      : process.arch === 'x64'
+        ? 'x86_64-apple-darwin'
+        : (() => {
+            throw new Error(`Unsupported macOS architecture: ${process.arch}`);
+          })()
+    : (() => {
+        throw new Error(`Unsupported host platform for macOS sidecar: ${process.platform}`);
+      })();
 const outDir = path.join(root, 'apps', 'auris-app', 'src-tauri', 'binaries');
 mkdirSync(outDir, { recursive: true });
 
@@ -38,13 +49,27 @@ run('uv', ['pip', 'install', '--quiet', '--python', py, 'pyinstaller==6.16.0']);
 
 // Build+work+dist in the system temp dir: PyInstaller's rmtree step
 // races AppleDouble `._*` files on the external SSD volume.
-const tmpBase = process.env.AURIS_BUILD_TMP || '/private/var/folders/n9/hdpzshms5ss3p8y3204cmw3r0000gn/T/opencode';
-const dist = path.join(tmpBase, 'auris-sidecar-dist');
-const work = path.join(tmpBase, 'auris-sidecar-build');
-const specDir = path.join(tmpBase, 'auris-sidecar-spec');
+const tmpBase = process.env.AURIS_BUILD_TMP || path.join(os.tmpdir(), 'auris-sidecar-build');
+const dist = path.join(tmpBase, 'dist');
+const work = path.join(tmpBase, 'work');
+const specDir = path.join(tmpBase, 'spec');
+rmSync(dist, { recursive: true, force: true });
+rmSync(work, { recursive: true, force: true });
+rmSync(specDir, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 mkdirSync(work, { recursive: true });
 mkdirSync(specDir, { recursive: true });
+const migrations = path.join(backend, 'app', 'migrations');
+const cleanMigrations = path.join(tmpBase, 'clean-migrations');
+rmSync(cleanMigrations, { recursive: true, force: true });
+mkdirSync(cleanMigrations, { recursive: true });
+const migrationsInBundle = readdirSync(migrations)
+  .filter(f => /^[0-9].*\.sql$/.test(f))
+  .sort();
+for (const file of migrationsInBundle) {
+  execFileSync('cp', [path.join(migrations, file), path.join(cleanMigrations, file)]);
+}
+
 run(py, [
   '-m', 'PyInstaller',
   '--noconfirm', '--onefile',
@@ -54,7 +79,7 @@ run(py, [
   '--specpath', specDir,
   '--paths', backend,
   '--collect-data', 'app',
-  '--add-data', `${path.join(backend, 'app', 'migrations')}:app/migrations`,
+  '--add-data', `${cleanMigrations}:app/migrations`,
   '--hidden-import', 'uvicorn.logging',
   '--hidden-import', 'uvicorn.loops.auto',
   '--hidden-import', 'uvicorn.protocols.http.auto',
@@ -63,14 +88,13 @@ run(py, [
   path.join(backend, 'hub_sidecar.py'),
 ]);
 
-const migrations = path.join(backend, 'app', 'migrations');
 const bundled = path.join(dist, 'auris-hub');
 const target = path.join(outDir, `auris-hub-${triple}`);
 if (!existsSync(bundled)) throw new Error(`PyInstaller output missing: ${bundled}`);
 // `cp` via the shell handles the SSD volume reliably (node copyFileSync
 // hits ENOTSUP on this filesystem).
 run('cp', [bundled, target]);
-await import('node:fs').then(fs => fs.chmodSync(target, 0o755));
+chmodSync(target, 0o755);
 // macOS invalidates PyInstaller's ad-hoc signature when the binary is
 // copied onto this external SSD volume (launch exits 137 with
 // "Code Signature Invalid"); re-sign ad-hoc in place after the copy.
@@ -78,12 +102,22 @@ await import('node:fs').then(fs => fs.chmodSync(target, 0o755));
 // claim (see docs/evidence/stage11.md).
 run('codesign', ['--force', '--sign', '-', '--timestamp=none', target]);
 
-// Verify the frozen bundle actually opens and migrates a fresh store.
-const probeDir = path.join(backend, '.sidecar-probe');
-mkdirSync(probeDir, { recursive: true });
-const probeDb = path.join(probeDir, 'probe.sqlite3');
-try { const { unlinkSync } = await import('node:fs'); unlinkSync(probeDb); } catch {}
-const migrationsInBundle = readdirSync(migrations).filter(f => f.endsWith('.sql')).sort();
+// Verify Mach-O architecture, ad-hoc signature, bundled migrations, and CLI execution.
+const fileOut = execFileSync('file', [target], { encoding: 'utf8' }).trim();
+console.log('sidecar file:', fileOut);
+const expectedArch = process.arch === 'arm64' ? 'arm64' : 'x86_64';
+if (!fileOut.includes(expectedArch)) {
+  throw new Error(`Sidecar architecture mismatch (expected ${expectedArch}): ${fileOut}`);
+}
+execFileSync('codesign', ['--verify', '--strict', target], { stdio: 'inherit' });
+const otoolOut = execFileSync('otool', ['-L', target], { encoding: 'utf8' });
+const linkedLibs = otoolOut.split('\n').slice(1).join('\n');
+if (linkedLibs.includes('/Volumes/') || linkedLibs.includes('/Users/')) {
+  throw new Error(`Unexpected absolute developer path in sidecar dynamic libraries:\n${otoolOut}`);
+}
+if (migrationsInBundle.length === 0) {
+  throw new Error('No SQL migrations found to bundle in sidecar.');
+}
 console.log('sidecar migrations:', migrationsInBundle.join(' '));
 const sha = createHash('sha256').update(readFileSync(target)).digest('hex');
 console.log('sidecar:', target);
