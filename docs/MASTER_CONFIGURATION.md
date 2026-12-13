@@ -94,6 +94,9 @@ upstream Sweep (`sweepFrom`/`sweepPage`, TURN settings); Generate
 Story uses the genuine promise-driven `GlassActionButton` wired to real
 generation with loading/success/error states; completed story revealed
 via upstream Sweep. No generic CSS-blur imitations, invented palettes,
+> **Signature addendum (2026-12-13, D-016):** an additive `--sig-*` brand layer
+> derived from the existing logo anchors sits over the verbatim upstream core;
+> upstream tokens, Sweep palette and glass files remain byte-identical.
 gradients (except upstream effects), emoji icons, fake metrics, or
 decorative clutter. Legible reading surfaces/charts; verified WebGL
 with documented fallback; real screenshots, no unsupported visual

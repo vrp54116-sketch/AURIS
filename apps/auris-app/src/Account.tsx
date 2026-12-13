@@ -53,21 +53,47 @@ function Input({
   change: (v: string) => void;
   password?: boolean;
 }) {
+  const [shown, setShown] = useState(false);
   return (
     <Field className="field">
       <FieldLabel>{label}</FieldLabel>
-      <GlassInput
-        size="lg"
-        className="w-full bg-muted"
-        material="tinted"
-        value={value}
-        onValueChange={change}
-        clearable={false}
-        required
-        type={password ? 'password' : 'text'}
-        autoComplete="off"
-        spellCheck={false}
-      />
+      {password ? (
+        <div className="pw-row">
+          <GlassInput
+            size="lg"
+            className="w-full bg-muted"
+            material="tinted"
+            value={value}
+            onValueChange={change}
+            clearable={false}
+            required
+            type={shown ? 'text' : 'password'}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button
+            type="button"
+            className="pw-toggle"
+            aria-pressed={shown}
+            onClick={() => setShown((s) => !s)}
+          >
+            {shown ? 'Hide' : 'Show'}
+          </button>
+        </div>
+      ) : (
+        <GlassInput
+          size="lg"
+          className="w-full bg-muted"
+          material="tinted"
+          value={value}
+          onValueChange={change}
+          clearable={false}
+          required
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      )}
     </Field>
   );
 }

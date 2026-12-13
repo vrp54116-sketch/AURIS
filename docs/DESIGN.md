@@ -173,3 +173,25 @@ Used by the WebGL2 canvas controls (`RangeSlider`, `Switch`, `Checkbox`):
   1. Declared `--ease-drawer` and `--ease-css` on `:root` in `packages/ui/src/styles/liquid-glass.css` so Vite/Tailwind v4 production builds preserve computed token parity (`lightDiffs: []`, `darkDiffs: []`).
   2. Added `AurisSwitch` (`packages/ui/src/brand/AurisSwitch.tsx`) wrapping verbatim `Switch` with a one-shot cached `webgl2` probe (`loseContext()`) and an accessible 44px CSS fallback (`data-auris-switch-fallback="css"`) when WebGL2 is absent.
   3. Scoped decimal list styling to `.auris main ol` in `apps/auris-app/src/shell.css` so `GlassToaster`'s `<ol>` never shows a decimal numeral; switched `Stories.tsx` `Create story` `GlassActionButton` to `material="clear"` so `data-[glass-tone]` preserves legible contrast across idle, pending, success, and `Try again` states; fixed compact/landscape `.dock` IME clearing, `GlassDateReel` `intro={false}` off-fold visibility, `.auris-chart` height + numeric labels, and original AURIS Android/Chrome extension icons.
+
+## AURIS Signature refinement (2026-12-13)
+
+Signature is an application brand layer over the verbatim upstream glass
+system, not a replacement. Core tokens and Sweep palette remain byte-exact;
+`--sig-*` tokens (see `packages/ui/src/styles/liquid-glass.css`) carry canvas,
+elevated surfaces, hairlines, focus, selected state, chart ramp
+(Glacier->Electric), disabled states and glass edge highlights in both themes.
+
+- Dark: Deep Midnight -> Carbon canvas with a restrained fixed blue light
+  field; Graphite/Titanium elevated surfaces; porcelain type.
+- Light: Porcelain canvas -> `--background` with pearl elevated surfaces and
+  cobalt accents; no pure-white glare invert.
+- Display tracking eased from `-0.025em` to `-0.017em` (welcome `-0.02em`,
+  `1.04` leading) per upstream measured `-0.01em` at 40px; Cal Sans/Geist,
+  logo and wordmark unchanged.
+- Paper plane: identical geometry; Glacier highlight, Electric main facet,
+  Deep keel, CSS halo + soft brand shadow.
+- `AurisArt` (brand) supplies small cohesive empty-state motifs; content
+  surfaces/charts stay unglassed and legible.
+- Measured contrast (2026-12-13): light fg 17.9:1, muted 5.2-5.7:1; dark fg
+  18.1:1, muted 5.6-6.2:1 on canvas/graphite.

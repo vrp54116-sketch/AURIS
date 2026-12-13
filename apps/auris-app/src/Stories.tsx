@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GlassActionButton, GlassButton, GlassSelect, GlassSlideToConfirm, toast } from '@auris/ui';
+import { AurisArt, GlassActionButton, GlassButton, GlassSelect, GlassSlideToConfirm, toast } from '@auris/ui';
 import { Readiness } from './Rewrite';
 import { request, type LessonCompletion, type Story, type StoryDetail, type StoryMeta, type StorySuggest, type StoryTheme } from './hub';
 
@@ -246,7 +246,8 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
 
   if (!signedIn) {
     return (
-      <article>
+      <article className="auris-empty">
+        <AurisArt kind="stories" />
         <h2>Sign in as a student</h2>
         <p>Stories are private to your student account on this Mac. Sign in to see saved stories and create a new one.</p>
       </article>
@@ -347,7 +348,10 @@ export function StoriesLibrary({ signedIn, grade }: { signedIn: boolean; grade: 
         <h2>Your saved stories</h2>
         {loadError && <p role="alert">{loadError}</p>}
         {saved.length === 0 ? (
-          <p>No saved stories yet. Create one above — it appears here only after you save it.</p>
+          <>
+            <AurisArt kind="empty" />
+            <p>No saved stories yet. Create one above — it appears here only after you save it.</p>
+          </>
         ) : (
           <ul className="auris-history-list">
             {saved.map((s) => (

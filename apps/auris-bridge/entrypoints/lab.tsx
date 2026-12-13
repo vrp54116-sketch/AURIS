@@ -5,8 +5,8 @@ import { browser } from 'wxt/browser';
 import { eligible } from '../eligibility';
 
 const style = `
-:host{all:initial;display:block;font:15px/1.5 system-ui;color:#fbfbfc}
-.panel{position:relative;isolation:isolate;border-radius:28px;padding:24px;background:#0b0b0c;overflow-wrap:anywhere}
+:host{all:initial;display:block;font:15px/1.5 system-ui;color:#f4f4f5}
+.panel{position:relative;isolation:isolate;border-radius:28px;padding:24px;background:linear-gradient(160deg,#15171c,#0c121a);border:1px solid rgba(220,230,255,.12);overflow-wrap:anywhere}
 iframe{border:0;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit}
 h2{margin:0;font-size:21px;letter-spacing:-.03em}
 label{display:block;margin:16px 0 6px}

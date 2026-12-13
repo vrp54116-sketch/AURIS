@@ -55,3 +55,21 @@ Kit goal, verbatim:
 ## D-015 · 13 December 2026 · Integration review
 
 Stage 11 and Stage 12 remain partial. Invalidate legacy phone credentials on schema 9 upgrade because their pickup tokens could persist in plaintext. Require a fresh pairing. Bind new device operations to the Mac account. Bind browser choices to signed check sequences and current site consent. Retain original synthetic results without post-hoc prompt tuning. Team review pending. D-013 remains in force.
+
+## D-016 · 2026-12-13 · AURIS Signature visual refinement (additive brand layer)
+
+Owner-directed premium refinement preserving the logo, wordmark, Cal Sans/Geist
+type, paper-plane artwork, layout and genuine upstream Liquid Glass engine
+(40 files byte-identical; `diff -rq` clean). Upstream core colour tokens
+(`--background`, `--foreground`, `--brand #3291ff`, Sweep `TURN`/`PALETTE`,
+`BAR`) stay verbatim so glass optics and the Stage 13 token-parity gate are
+untouched; Signature is an additive `--sig-*` semantic layer in
+`packages/ui/src/styles/liquid-glass.css` derived from the existing logo
+anchors (Carbon `#08090b`, Graphite `#15171c`, Titanium `#262c36`, Silver
+`#a8b0bd`, Porcelain `#f4f4f5`, Signature Blue `#4e8ff7`, Electric `#3291ff`
+= upstream `--brand`, Glacier `#aecfff`, Deep Midnight `#0c121a`) with OKLCH
+equivalents documented inline. Paper-plane geometry unchanged; facet tones
+only (Glacier/Electric/Deep). New decorative `AurisArt` motifs (rewrite,
+stories, insights, family, connections, privacy, model, empty) are original
+SVG, `aria-hidden`, no external assets. No auth/DB/AI/backend/security changes.
+Evidence: `docs/evidence/signature/{before,after}/` (light+dark, 320-1920px).

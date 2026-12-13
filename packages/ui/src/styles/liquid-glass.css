@@ -74,6 +74,37 @@
   --input: var(--border-strong);
 
   interpolate-size: allow-keywords;
+
+  /* AURIS Signature brand layer (additive; upstream core tokens above stay
+   * verbatim so the WebGL glass engine, Sweep PALETTE and Stage 13 parity
+   * gate are untouched). Derived from the existing logo anchors:
+   * Carbon ≈ upstream --background dark #08090a, Porcelain ≈ light
+   * --background family, Electric Blue = upstream --brand #3291FF exactly.
+   * OKLCH equivalents noted for perceptual documentation. */
+  --sig-carbon: #08090b; /* oklch(0.14 0.008 260) */
+  --sig-graphite: #15171c; /* oklch(0.20 0.012 258) */
+  --sig-titanium: #262c36; /* oklch(0.27 0.018 256) */
+  --sig-silver: #a8b0bd; /* oklch(0.73 0.02 252) */
+  --sig-porcelain: #f4f4f5; /* oklch(0.96 0.003 250) */
+  --sig-blue: #4e8ff7; /* oklch(0.65 0.15 255) */
+  --sig-electric: #3291ff; /* oklch(0.62 0.19 256) = upstream --brand */
+  --sig-glacier: #aecfff; /* oklch(0.84 0.07 252) */
+  --sig-midnight: #0c121a; /* oklch(0.16 0.02 250) */
+  --sig-deep: #145fd0; /* keel/shadow blue derived from Electric */
+  --sig-canvas: #f4f4f5;
+  --sig-elevated: #ffffff;
+  --sig-elevated-2: #ececf0;
+  --sig-hairline: rgba(10, 18, 38, 0.09);
+  --sig-hairline-strong: rgba(10, 18, 38, 0.16);
+  --sig-focus: #2788f5;
+  --sig-selected: #e3edfd;
+  --sig-chart-1: #3291ff;
+  --sig-chart-2: #aecfff;
+  --sig-chart-3: #262c36;
+  --sig-disabled-fg: #6e6e75;
+  --sig-disabled-bg: #ececee;
+  --sig-glass-edge: rgba(255, 255, 255, 0.65);
+  --sig-atmosphere: rgba(78, 143, 247, 0.10);
 }
 
 [data-theme='dark'] {
@@ -97,6 +128,22 @@
   --kind-improved: #7cb0ff;
   --kind-fixed: #f2c27b;
   --kind-removed: #f58aa6;
+
+  /* Signature dark semantics (additive only). */
+  --sig-canvas: #08090b;
+  --sig-elevated: #15171c;
+  --sig-elevated-2: #1b1e26;
+  --sig-hairline: rgba(220, 230, 255, 0.09);
+  --sig-hairline-strong: rgba(220, 230, 255, 0.18);
+  --sig-focus: #3291ff;
+  --sig-selected: #16283f;
+  --sig-chart-1: #4e8ff7;
+  --sig-chart-2: #aecfff;
+  --sig-chart-3: #a8b0bd;
+  --sig-disabled-fg: #7c7d85;
+  --sig-disabled-bg: #15171c;
+  --sig-glass-edge: rgba(220, 230, 255, 0.22);
+  --sig-atmosphere: rgba(50, 145, 255, 0.12);
 }
 
 @theme inline {

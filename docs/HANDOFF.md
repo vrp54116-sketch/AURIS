@@ -548,3 +548,16 @@ Stage 01 authorised gate (working baseline shell + reproducible install):
 **NOT MET — BLOCKED_PENDING_APPROVAL.** Unresolved prerequisites: organiser
 approval, six-feature confirmation, Ollama + `qwen3:4b` (human approval),
 Android env/JDK compatibility verification, system-volume disk caution.
+
+## Signature refinement addendum (2026-12-13)
+
+Visual-only pass (D-016). Pre-change checkpoint: clean tree at `5c153d3`.
+Changed: `liquid-glass.css` (additive `--sig-*`), `shell.css`,
+`App.tsx` Flight facets + empty-state art hooks, `Stories.tsx`,
+`Insights.tsx`, `Account.tsx` password visibility, `AurisArt.tsx` (new),
+extension popup/lab colours, `index.ts` export. Upstream core tokens,
+`TURN`/`PALETTE`/`BAR`, logo/wordmark/type and all backend/AI/auth behaviour
+unchanged; `auris-qwen` untouched. Verified: lint/typecheck/unit/backend/e2e
+green, Stage 13 PASSED (40 routes, token parity `[]`), contrast >=5.1:1 for
+secondary text in both themes. Evidence: `docs/evidence/signature/`.
+Next: owner review of before/after captures; no packaging until directed.

@@ -24,6 +24,7 @@ import { Account, FamilyPanel, Login } from './Account';
 import { GuardianSpace, StudentInsights } from './Insights';
 import { restore, request, type Profile } from './hub';
 import {
+  AurisArt,
   AurisWordmark,
   GlassButton,
   GlassTabs,
@@ -86,24 +87,26 @@ const glyph = (icon: typeof Sun01Icon, size = 21) => (
   <HugeiconsIcon icon={icon} size={size} aria-hidden />
 );
 function Flight() {
+  // Same recognisable plane geometry; Signature facet tones only
+  // (Glacier highlight / Electric main / Deep keel). Halo comes from CSS.
   return (
     <svg aria-hidden className="flight" viewBox="0 0 450 320" fill="none">
-      <circle cx="237" cy="155" r="145" fill="var(--brand)" opacity=".065" />
-      <circle cx="237" cy="155" r="114" stroke="var(--brand)" opacity=".22" />
+      <circle cx="237" cy="155" r="145" fill="var(--sig-electric, #3291ff)" opacity=".07" />
+      <circle cx="237" cy="155" r="114" stroke="var(--sig-electric, #3291ff)" opacity=".22" />
       <path
         d="M8 246C110 328 213 169 128 182C44 195 112 332 253 158"
-        stroke="var(--brand)"
+        stroke="var(--sig-electric, #3291ff)"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeDasharray="4 9"
       />
-      <path fill="var(--brand)" d="M132 117 378 50 282 226 226 175 184 203 185 146Z" />
-      <path fill="white" opacity=".58" d="M132 117 378 50 185 146Z" />
-      <path fill="black" opacity=".21" d="M185 146 378 50 207 158 184 203Z" />
-      <path fill="black" opacity=".38" d="M207 158 226 175 184 203Z" />
-      <path stroke="white" opacity=".7" strokeWidth="2" d="M282 226 207 158 378 50" />
+      <path fill="var(--sig-electric, #3291ff)" d="M132 117 378 50 282 226 226 175 184 203 185 146Z" />
+      <path fill="var(--sig-glacier, #aecfff)" opacity=".92" d="M132 117 378 50 185 146Z" />
+      <path fill="var(--sig-deep, #145fd0)" opacity=".55" d="M185 146 378 50 207 158 184 203Z" />
+      <path fill="var(--sig-deep, #145fd0)" opacity=".8" d="M207 158 226 175 184 203Z" />
+      <path stroke="white" opacity=".8" strokeWidth="2" d="M282 226 207 158 378 50" />
       <path
-        fill="var(--brand)"
+        fill="var(--sig-electric, #3291ff)"
         d="M120 53q0 17 17 17-17 0-17 17 0-17-17-17 17 0 17-17M366 190q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12"
       />
     </svg>
@@ -497,7 +500,8 @@ function Page({
           {profile?.role === 'student' ? (
             <StoriesLibrary signedIn={!!profile} grade={profile.grade} />
           ) : (
-            <article>
+            <article className="auris-empty">
+              <AurisArt kind="stories" />
               <h2>Sign in as a student</h2>
               <p>Stories are private to the student account on this Mac. Sign in to create and read them.</p>
               {!profile && signIn}
@@ -512,7 +516,8 @@ function Page({
           {profile?.role === 'student' ? (
             <StudentInsights />
           ) : (
-            <article>
+            <article className="auris-empty">
+              <AurisArt kind="insights" />
               <h2>Sign in as a student</h2>
               <p>Your own recorded totals appear here once you sign in with recording on.</p>
               {!profile && signIn}
@@ -536,7 +541,8 @@ function Page({
           ) : profile ? (
             <FamilyPanel profile={profile} />
           ) : (
-            <article>
+            <article className="auris-empty">
+              <AurisArt kind="family" />
               <h2>Shared activity</h2>
               <p>Sign in to view summaries from students who agree to share.</p>
             </article>
@@ -556,7 +562,8 @@ function Page({
               : 'Device status is unavailable.',
           )}
           {parent ? (
-            <article>
+            <article className="auris-empty">
+              <AurisArt kind="connections" />
               <h2>Protection status unknown</h2>
               <p>
                 Viewing a student’s status requires a family link and permission. A missing signal

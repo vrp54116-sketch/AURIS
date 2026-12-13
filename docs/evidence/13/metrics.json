@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T06:44:04.514Z",
+  "generatedAt": "2026-12-13T10:20:18.965Z",
   "platform": {
     "os": "darwin",
     "arch": "arm64",
@@ -15,42 +15,42 @@
   "benchmarks": {
     "themeSweep": {
       "toDark": {
-        "wallMs": 3927,
-        "frameCount": 128,
-        "avgFrameMs": 30.84,
+        "wallMs": 3932,
+        "frameCount": 130,
+        "avgFrameMs": 30.49,
         "p95FrameMs": 66.7,
-        "maxFrameMs": 216.6,
-        "approxFps": 32.4
+        "maxFrameMs": 233.3,
+        "approxFps": 32.8
       },
       "toLight": {
-        "wallMs": 3596,
-        "frameCount": 116,
-        "avgFrameMs": 31.16,
-        "p95FrameMs": 66.6,
-        "maxFrameMs": 83.3,
-        "approxFps": 32.1
+        "wallMs": 3713,
+        "frameCount": 129,
+        "avgFrameMs": 28.9,
+        "p95FrameMs": 50.1,
+        "maxFrameMs": 83.4,
+        "approxFps": 34.6
       }
     },
-    "onboardingMs": 1330,
+    "onboardingMs": 1350,
     "focusRing": {
       "tag": "A",
-      "outlineWidth": "3px",
+      "outlineWidth": "2px",
       "outlineStyle": "solid"
     },
     "connectionAction": {
-      "ms": 278,
+      "ms": 281,
       "codeRequestsSent": 1
     },
-    "rewriteMs": 1334,
+    "rewriteMs": 2849,
     "storyErrorRecovered": true,
-    "storyGenerateMs": 16698
+    "storyGenerateMs": 21054
   },
   "leaksAndContext": {
     "activePersistentWebGL2": 4,
     "webgl2Created": 5,
     "lostContexts": 1,
-    "resizeObserversCreated": 86,
-    "resizeObserversDisconnected": 84,
+    "resizeObserversCreated": 87,
+    "resizeObserversDisconnected": 85,
     "bodySweepCanvasesRemaining": 0,
     "idleRafCalls1s": 0,
     "idleWebGLDraws1s": 0,

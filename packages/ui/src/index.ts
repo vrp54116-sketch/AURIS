@@ -106,4 +106,5 @@ export {
 } from './theme/theme';
 
 export { AurisMark, AurisWordmark } from './brand/AurisBrand';
+export { AurisArt, type AurisArtKind } from './brand/AurisArt';
 export { AurisSwitch } from './brand/AurisSwitch';

@@ -1,6 +1,7 @@
 :root {
   color-scheme: light dark;
-  background: light-dark(#fbfbfc, #08090a);
+  /* AURIS Signature: Porcelain / Carbon canvas, Electric focus. */
+  background: linear-gradient(180deg, light-dark(#f4f4f5, #08090b), light-dark(#ffffff, #15171c));
   color: light-dark(#0b0b0c, #f4f4f5);
   font: 14px/1.5 system-ui;
 }
@@ -31,12 +32,12 @@ input {
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 16px;
-  border: 1px solid;
-  background: transparent;
+  border: 1px solid light-dark(rgba(10, 18, 38, 0.16), rgba(220, 230, 255, 0.18));
+  background: light-dark(#ffffff, #15171c);
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid light-dark(#2788f5, #3291ff);
+  outline: 2px solid #3291ff;
   outline-offset: 2px;
 }
 button:disabled {

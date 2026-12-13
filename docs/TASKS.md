@@ -235,3 +235,10 @@ Glass visual system* gate are **MET**. Stage 03 signed-out shell gate **MET**.
 `SOFTWARE_DEVELOPMENT`: **AUTHORISED BY PROJECT OWNER** — Stage 04 local Hub gate **MET**. Stage 05 local inference gate **MET** with documented quality limits.
 `COMPETITION_ELIGIBILITY`: **PENDING ORGANISER CLARIFICATION** (required
 before competition submission / Stage 15 competition sign-off).
+
+## Signature refinement (2026-12-13) — COMPLETE (visual only)
+
+- [x] Baseline + after screenshots (light/dark; 320/360/390/768/1024/1280/1440/1920 subsets) in `docs/evidence/signature/`.
+- [x] Signature `--sig-*` tokens, layered themes, refined welcome/dashboard/forms/charts/empty states, `AurisArt` motifs, password Show/Hide.
+- [x] Lint, typecheck, unit, backend (60), Playwright e2e (10 passed, 1 skipped), Stage 13 (PASSED) green; verbatim glass diff clean.
+- [x] No release packaging in this pass (per instruction).

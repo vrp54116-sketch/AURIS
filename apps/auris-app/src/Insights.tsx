@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GlassDateReel, GlassTabs } from '@auris/ui';
+import { AurisArt, GlassDateReel, GlassTabs } from '@auris/ui';
 import { request, type Family, type Summary } from './hub';
 import { GuardianLessons } from './Stories';
 
@@ -308,7 +308,8 @@ export function StudentInsights() {
   const { data, error, offline } = usePolling(() => request<Summary>('insights?' + qs), [qs]);
   if (offline && !data)
     return (
-      <article>
+      <article className="auris-empty">
+        <AurisArt kind="insights" />
         <h2>Insights unavailable offline</h2>
         <p>
           The Mac Hub is not reachable, so your recorded totals cannot load right now. Nothing is
@@ -374,7 +375,8 @@ export function GuardianSpace() {
   if (!links) return <p>Loading linked students…</p>;
   if (!linked.length)
     return (
-      <article>
+      <article className="auris-empty">
+        <AurisArt kind="family" />
         <h2>No linked student yet</h2>
         <p>
           Family summaries appear only after a student confirms a link with you and chooses to

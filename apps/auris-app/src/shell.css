@@ -7,6 +7,23 @@
   font-size: 16px;
   line-height: 1.55;
   color: var(--foreground);
+  /* Signature atmosphere: restrained blue light field over the porcelain /
+   * carbon canvas. Static gradients only; harmless under reduced motion. */
+  background:
+    radial-gradient(1100px 620px at 82% -8%, var(--sig-atmosphere), transparent 62%),
+    radial-gradient(900px 700px at -12% 108%, var(--sig-atmosphere), transparent 60%),
+    linear-gradient(180deg, var(--sig-canvas), var(--background) 42%);
+  background-attachment: fixed;
+}
+body {
+  background: var(--sig-canvas, var(--background));
+}
+[data-theme='dark'] .auris {
+  background:
+    radial-gradient(1100px 620px at 82% -8%, var(--sig-atmosphere), transparent 62%),
+    radial-gradient(900px 700px at -12% 108%, color-mix(in srgb, var(--sig-midnight) 55%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--sig-midnight), var(--sig-canvas) 46%);
+  background-attachment: fixed;
 }
 .auris header,
 .actions,
@@ -39,14 +56,16 @@
 }
 .auris a:focus-visible,
 .auris textarea:focus-visible {
-  outline: 3px solid var(--ring);
-  outline-offset: 3px;
+  outline: 2px solid var(--sig-focus, var(--ring));
+  outline-offset: 2px;
 }
 .auris h1,
 .auris h2 {
   font-family: var(--font-display);
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  line-height: 1.12;
+  /* Signature: upstream measured display tracking is ≈ -0.01em at 40px;
+   * -0.025em read over-compressed at display sizes in baseline captures. */
+  letter-spacing: -0.017em;
   text-wrap: balance;
 }
 .auris h1 {
@@ -94,13 +113,17 @@
 .auris .primary {
   background: var(--foreground);
   color: var(--background);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(8, 12, 24, 0.14), inset 0 1px 0 var(--sig-glass-edge);
 }
 .auris .secondary {
-  background: var(--surface);
+  background: var(--sig-elevated);
+  border-color: var(--sig-hairline);
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge);
 }
 .auris button:disabled:not([data-glass-host]) {
-  background: var(--stage);
-  color: var(--muted-foreground);
+  background: var(--sig-disabled-bg);
+  color: var(--sig-disabled-fg);
   cursor: not-allowed;
 }
 .auris main,
@@ -126,16 +149,18 @@
 }
 .intro .welcome {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1.08fr 0.92fr;
   align-items: center;
-  min-height: 65dvh;
-  max-width: 1120px;
-  gap: 4vw;
+  min-height: min(78dvh, 760px);
+  max-width: 1180px;
+  gap: clamp(28px, 4.5vw, 72px);
 }
 .welcome h1 {
-  font-size: clamp(58px, 6.8vw, 96px);
-  max-width: 11ch;
-  margin: 12px 0;
+  font-size: clamp(54px, 6.2vw, 92px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  max-width: 12ch;
+  margin: 14px 0;
 }
 .welcome .lead {
   max-width: 38ch;
@@ -145,10 +170,11 @@
 }
 .auris-chart-card {
   width: 100%;
-  padding: 16px 18px;
+  padding: 18px 20px;
   border-radius: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--sig-elevated);
+  border: 1px solid var(--sig-hairline);
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -191,7 +217,7 @@
   width: 100%;
   max-width: 36px;
   min-width: 12px;
-  background: var(--brand, var(--foreground));
+  background: linear-gradient(180deg, var(--sig-chart-2), var(--sig-chart-1));
   border-radius: 6px 6px 0 0;
 }
 .auris-bar--suppressed {
@@ -247,21 +273,38 @@
 }
 .art {
   position: relative;
+  max-width: 560px;
+  width: 100%;
+  justify-self: center;
+}
+/* Atmospheric blue light field behind the paper plane (Signature). */
+.art::before {
+  content: '';
+  position: absolute;
+  inset: -12% -8%;
+  background: radial-gradient(closest-side, var(--sig-atmosphere), transparent 72%);
+  pointer-events: none;
+}
+.art .flight {
+  position: relative;
+  filter: drop-shadow(0 18px 34px color-mix(in srgb, var(--sig-electric) 18%, transparent));
 }
 .privacyNote {
   position: absolute !important;
-  bottom: 4%;
-  right: 9%;
-  border-radius: 24px;
-  padding: 14px 20px;
+  bottom: 2%;
+  right: 4%;
+  border-radius: 999px;
+  padding: 10px 16px;
   font-weight: 500;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13.5px;
+  border: 1px solid var(--sig-hairline);
+  box-shadow: 0 10px 28px rgba(8, 12, 24, 0.12);
 }
 .workspace {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 5vw;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 56px);
 }
 .rail {
   position: sticky;
@@ -274,15 +317,26 @@
 }
 .rail small {
   padding: 0 16px 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12px;
 }
 .rail a {
   width: 100%;
   border-radius: 16px;
   gap: 16px;
   padding: 12px 16px;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.rail a:hover {
+  background: color-mix(in srgb, var(--sig-elevated-2) 72%, transparent);
+  text-decoration: none;
 }
 .rail a[aria-current] {
-  background: var(--stage);
+  background: var(--sig-elevated);
+  border: 1px solid var(--sig-hairline);
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge);
+  font-weight: 600;
 }
 .rail a[aria-current] svg,
 .row > svg:first-child {
@@ -303,8 +357,13 @@
   display: flex;
   width: 100%;
   gap: 20px;
-  border-top: 1px solid var(--border);
-  padding: 24px 0 0;
+  border-top: 1px solid var(--sig-hairline);
+  padding: 24px 8px 4px;
+  border-radius: 18px 18px 0 0;
+  transition: background-color 160ms var(--ease-out);
+}
+.auris .row:hover {
+  background: color-mix(in srgb, var(--sig-elevated) 66%, transparent);
 }
 .row svg {
   flex: none;
@@ -325,10 +384,15 @@
 .feature,
 .auris article {
   width: 100%;
-  padding: clamp(16px, 3vw, 40px);
-  background: var(--muted);
+  padding: clamp(18px, 3vw, 40px);
+  background: linear-gradient(160deg, var(--sig-elevated), var(--sig-elevated-2));
+  border: 1px solid var(--sig-hairline);
   border-radius: 28px;
   gap: 16px;
+  box-shadow: 0 1px 2px rgba(8, 12, 24, 0.06), inset 0 1px 0 var(--sig-glass-edge);
+}
+.feature {
+  background: linear-gradient(150deg, var(--sig-elevated) 8%, color-mix(in srgb, var(--sig-electric) 7%, var(--sig-elevated-2)) 55%, var(--sig-elevated-2));
 }
 .auris .actions > * {
   max-width: 100%;
@@ -359,19 +423,30 @@
   width: 100%;
 }
 .field {
-  gap: 8px;
+  gap: 10px;
   font-weight: 500;
-  max-width: 460px;
+  max-width: 480px;
+}
+.field > label,
+.auris .field-label {
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  color: var(--foreground);
 }
 .auris textarea {
   width: 100%;
   resize: vertical;
   min-height: 190px;
-  background: var(--surface);
+  background: var(--sig-elevated);
   padding: 18px;
-  border-radius: 20px;
-  border: 1px solid var(--border);
+  border-radius: 18px;
+  border: 1px solid var(--sig-hairline-strong);
   font-weight: 400;
+  line-height: 1.6;
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge);
+}
+.auris textarea:focus-visible {
+  border-color: var(--sig-focus);
 }
 .auris label {
   min-height: 44px;
@@ -563,8 +638,9 @@ body [role='option'] {
   width: 100%;
   padding: 16px;
   border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--sig-elevated);
+  border: 1px solid var(--sig-hairline);
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge);
 }
 .auris-device-head {
   display: flex;
@@ -582,8 +658,8 @@ body [role='option'] {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  border: 1px solid var(--border);
-  background: var(--stage);
+  border: 1px solid var(--sig-hairline);
+  background: var(--sig-elevated-2);
   color: var(--foreground);
 }
 .auris-pill--active {
@@ -628,8 +704,8 @@ body [role='option'] {
 .auris-callout {
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--stage);
-  border: 1px solid var(--border-strong);
+  background: var(--sig-elevated-2);
+  border: 1px solid var(--sig-hairline-strong);
   color: var(--foreground) !important;
 }
 .auris-history-list {
@@ -670,15 +746,16 @@ body [role='option'] {
   min-height: 44px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--sig-elevated);
   color: var(--foreground);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--sig-hairline-strong);
   font-size: 15px;
 }
 .auris-select:focus-visible,
 .auris-text-input:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--sig-focus);
   outline-offset: 2px;
+  border-color: var(--sig-focus);
 }
 .auris-alert {
   color: var(--kind-removed);
@@ -706,4 +783,53 @@ body [role='option'] {
   gap: 8px;
   font-size: 17px;
   font-weight: 600;
+}
+
+/* --- AURIS Signature refinements (additive) --- */
+.auris header {
+  padding: 16px 0 18px;
+}
+.auris-art {
+  width: 132px;
+  max-width: 42vw;
+  height: auto;
+  display: block;
+  margin-bottom: 2px;
+}
+.auris-empty {
+  align-items: flex-start;
+}
+.auris .pw-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.auris .pw-row > [data-glass-host] {
+  flex: 1;
+  min-width: 0;
+}
+.auris .pw-toggle {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sig-hairline);
+  background: var(--sig-elevated);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+  flex: none;
+}
+.auris .pw-toggle:hover {
+  text-decoration: none;
+  border-color: var(--sig-hairline-strong);
+}
+.auris .dock [role='radiogroup'] {
+  border: 1px solid var(--sig-hairline);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auris .rail a,
+  .auris .row {
+    transition: none;
+  }
 }
