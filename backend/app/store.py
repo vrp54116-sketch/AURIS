@@ -30,6 +30,7 @@ class Store:
         if directory.is_symlink() or directory.stat().st_uid != os.getuid():
             raise RuntimeError("Unsafe Hub directory")
         directory.chmod(0o700)
+        self.directory = directory
         self.path = directory / "hub.sqlite3"
         secret = directory / "install.key"
         if not self.path.exists() and not secret.exists():
@@ -45,7 +46,15 @@ class Store:
         with closing(sqlite3.connect(self.path)) as db:
             self.path.chmod(0o600)
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            scripts = sorted(Path(__file__).with_name("migrations").glob("[0-9]*.sql"))
+            import sys as _sys
+
+            if getattr(_sys, "frozen", False) and hasattr(_sys, "_MEIPASS"):
+                mig_dir = Path(_sys._MEIPASS) / "app" / "migrations"  # type: ignore[attr-defined]
+                if not mig_dir.is_dir():
+                    mig_dir = Path(_sys._MEIPASS) / "migrations"  # type: ignore[attr-defined]
+            else:
+                mig_dir = Path(__file__).with_name("migrations")
+            scripts = sorted(mig_dir.glob("[0-9]*.sql"))
             if not scripts or version > len(scripts):
                 raise RuntimeError("Hub schema newer than application")
             for index, script in enumerate(scripts, 1):

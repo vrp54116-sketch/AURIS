@@ -4,7 +4,7 @@
 > - **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER`** — Stage 01
 >   foundation COMPLETE (`61803fc`); **Stage 02 COMPLETE** under
 >   independent, non-competition research, learning and software
->   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, Stage 08 onboarding/Connections, Stage 09 Insights/Family Space, and Stage 10 Stories gates passed (evidence recorded in the Stage 10 section below). See limitations below.
+>   development scope. Stages 03 and 04 COMPLETE. Stage 05 local inference, Stage 06 desktop Chrome pairing, Stage 07 Chat Lab, Stage 08 onboarding/Connections, Stage 09 Insights/Family Space, and Stage 10 Stories gates passed. **Stage 11: implemented, gate PARTIAL** (see Stage 11 section below + `docs/evidence/stage11.md`). See limitations below.
 > - **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** —
 >   Doubt section PENDING (`docs/SUBMISSION_PACKET.md`, unsubmitted);
 >   live-round external AI NOT AUTHORISED.
@@ -12,6 +12,61 @@
 > `docs/COMPLIANCE.md`, `docs/TASKS.md`. Check `git status` before editing;
 > never run two agents concurrently. Sections below the recovery record are
 > the earlier scaffold passes (history, kept for evidence).
+
+## Stage 11 · 2026-12-13 — PARTIAL (Android runtime + packaged app outstanding)
+
+Tauri 2 macOS shell + frozen Hub sidecar + opted-in secure LAN Android
+client. Full detail in [evidence](evidence/stage11.md).
+
+- **Shell/sidecar:** least-privilege capabilities (`core:default` only),
+  shared desktop/Android builder (`src/app.rs`, `lib.rs`), PyInstaller
+  arm64 sidecar (`pnpm sidecar`, embeddings `app/migrations`, ad-hoc
+  re-signed after copy onto the FAT32 SSD — otherwise launch exits 137;
+  git-ignored 16 MB artifact, SHA-256 `c8909f19…a7e7`). Rust hub
+  lifecycle: spawn/stop/readiness, port-collision surfacing, Ollama
+  loopback probe/start only, tray status, consent-only Launch-at-Login
+  LaunchAgent, Keychain-held bearer for LAN control commands.
+- **LAN security:** loopback always; TLS listener only on opt-in, bound
+  to ONE private IPv4:48732 (`auris.local`), per-install cert, SHA-256
+  pin verified by the phone before credentials are sent; 5-min
+  single-use pairing with Mac confirm of the named account + one-time
+  pickup (no unpaired plain login; repeat login rotates an existing
+  device credential); per-device digest-only tokens (8h sliding,
+  revocable, owner-scoped); strict allowlist (bridge/register/login/
+  account-delete/LAN-control rejected, family `/sharing`+`/confirm`
+  blocked). Migration `008.sql` (`lan_pairings`, `lan_devices`).
+- **Android:** Keystore AES-GCM vault, pin-checking TLS (chain +
+  hostname + pin), `usesCleartextTraffic=false` even in debug,
+  `ACTION_SEND` only, INTERNET/local-network permissions only. Debug
+  arm64 APK **built** — the standard build fails on the FAT32 workspace
+  (`._drawable` AppleDouble files), so the generated project was built
+  on an APFS copy with the prebuilt `.so` and `rustBuild*` disabled
+  there: `releases/AURIS-android-arm64-debug.apk` (30 MB, SHA-256
+  `165b9493…9227`, contents verified: native lib, bridge dex symbols,
+  cleartext=false, SEND filter). **Not installed anywhere — compile
+  verification only.**
+- **Verification (observed):** `pnpm test:stage11` **PASSED (26 checks)**
+  vs the real frozen sidecar over real TLS (health, pin==cert, claim →
+  pending → confirm → pickup, single-use refusal, wrong/no token 401,
+  parent/student separation 403/200 per role, allowlist 404s, revoke →
+  immediate 401, clean SIGTERM); `pnpm test:backend` **53 passed**;
+  lint/typecheck/unit/build passed; `cargo test --offline` 4 passed /
+  1 ignored. **Bug found+fixed:** LAN helper nested transactions
+  deadlocked (`/v1/lan/devices` 500) — helpers now take the
+  request-scoped connection.
+- **Packaged macOS (observed):** `tauri build` produced an unsigned
+  `AURIS.app` + DMG (`releases/AURIS_0.1.0_aarch64.dmg`, 21 MB, SHA-256
+  `1507eb34…3dc1`) with the sidecar in `Contents/MacOS/` and the bridge
+  ZIP in Resources. Plain launch starts the window and does not
+  auto-start the hub (user starts it via the Hub panel, by design);
+  `--autostart-hub` launch (Launch-at-Login path) spawned the bundled
+  sidecar and `/health` returned ok. Interactive WKWebView panel use
+  and Gatekeeper first-run behaviour not recorded headlessly.
+- **Remaining (why PARTIAL):** no Android device/emulator on this Mac —
+  phone-UI pinned pairing, wrong-fingerprint, revoked/invalid token,
+  offline/stale and share-intent runtime tests still required, labelled
+  by device type when run. **Gate: PARTIAL with explicit local-only
+  limitation — no security downgrade made.** Competition status unchanged.
 
 ## Stage 10 · 2026-12-13
 

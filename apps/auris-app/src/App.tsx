@@ -1,4 +1,6 @@
 import { ChromePanel } from './ChromePanel';
+import { HubPanel } from './HubPanel';
+import { PhonePanel } from './PhonePanel';
 import { useEffect, useState, type ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -575,6 +577,7 @@ function Page({
             'Diagnostics',
             'Check this display and review Hub availability.',
           )}
+          <PhonePanel />
         </>
       );
     case 'settings':
@@ -634,6 +637,7 @@ function Page({
         <>
           {heading('Diagnostics', 'Review desktop Chrome in Connections.')}
           {profile?.role === 'student' && <Readiness />}
+          <HubPanel />
           <Diagnostics />
         </>
       );

@@ -1,5 +1,14 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type { Grade, Role } from './services';
+import {
+  isPhoneRuntime,
+  loadDeviceToken,
+  loadPhoneConfig,
+  phoneFetch,
+  saveDeviceToken,
+  clearDeviceToken,
+  type PhoneConfig,
+} from './phone';
 
 export type Profile = {
   id: string;
@@ -66,9 +75,24 @@ export type HelpRequest = {
 export type { Story, StoryTheme, StorySuggest, StoryMeta, StoryDetail, LessonCompletion } from '@auris/contracts';
 type Session = { profile: Profile; token: string; expires: string };
 let token: string | null = null;
+let phoneCfg: PhoneConfig | null = null;
 const root = 'http://127.0.0.1:48731/v1/';
 
+export function phoneConfig(): PhoneConfig | null {
+  return phoneCfg;
+}
+export function setPhoneConfig(cfg: PhoneConfig | null) {
+  phoneCfg = cfg;
+}
+
 async function save(value: string | null) {
+  if (isPhoneRuntime()) {
+    // Android: Keystore-backed vault only. Never localStorage.
+    if (value) await saveDeviceToken(value);
+    else await clearDeviceToken();
+    token = value;
+    return;
+  }
   if (isTauri()) {
     try {
       await invoke('save_session', { token: value });
@@ -81,8 +105,34 @@ async function save(value: string | null) {
 
 export async function request<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T> {
   const session = token;
-  let response: Response;
   const storyLong = path.startsWith('stories/generate');
+
+  // Phone runtime (Android): pinned HTTPS to the paired Mac. Paths are
+  // the LAN allowlist in backend/app/lan.py; loopback-only routes
+  // (register, bridge, family mutation) are never called from here.
+  if (isPhoneRuntime()) {
+    if (!phoneCfg) {
+      throw new Error(
+        'No Mac paired yet. Open Connections on the Mac, turn the phone connection on, and pair this phone.',
+      );
+    }
+    try {
+      const result = await phoneFetch<T>(phoneCfg, path, method, body, {
+        token: session,
+        timeoutMs: storyLong ? 130000 : 15000,
+      });
+      if (session !== token) throw new Error('Session changed.');
+      return result;
+    } catch (error) {
+      if (signal?.aborted) throw new Error('Check cancelled.');
+      if (error instanceof Error && /expired or revoked/i.test(error.message) && session) {
+        await forget();
+      }
+      throw error instanceof Error ? error : new Error('Cannot reach your Mac.');
+    }
+  }
+
+  let response: Response;
   try {
     response = await fetch(root + path, {
       method,
@@ -120,6 +170,17 @@ async function forget() {
 
 export async function restore() {
   if (!isTauri()) return null;
+  if (isPhoneRuntime()) {
+    phoneCfg = await loadPhoneConfig();
+    token = await loadDeviceToken();
+    if (!token || !phoneCfg) return null;
+    try {
+      return await request<Profile>('lan/me');
+    } catch (error) {
+      token = null;
+      throw error;
+    }
+  }
   token = await invoke<string | null>('read_session');
   try {
     return token && (await request<Profile>('me'));
@@ -130,6 +191,24 @@ export async function restore() {
 }
 
 export async function authenticate(create: boolean, data: object) {
+  if (isPhoneRuntime()) {
+    // Phone sign-in = repeat login for an already-paired device
+    // (server rotates the credential). First pairing happens in
+    // PhonePanel via claim + Mac confirmation.
+    if (create) {
+      throw new Error('Create accounts on the Mac or in the browser first, then pair this phone.');
+    }
+    if (!phoneCfg) phoneCfg = await loadPhoneConfig();
+    const existing = await loadDeviceToken();
+    if (!existing) {
+      throw new Error('Pair this phone on the Mac first (Connections → Phone).');
+    }
+    token = existing;
+    const rotated = await request<{ token: string; profile: Profile }>('lan/login', 'POST', data);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(rotated.token)) throw new Error('Invalid Hub response.');
+    await save(rotated.token);
+    return rotated.profile;
+  }
   const session = await request<Session>(create ? 'register' : 'login', 'POST', data);
   if (
     !/^[A-Za-z0-9_-]{43}$/.test(session.token) ||
@@ -155,6 +234,13 @@ export async function purgeEvents() {
 }
 
 export async function endSession(password?: string) {
+  if (isPhoneRuntime()) {
+    // Phone: revoke this device credential. Account deletion is a
+    // Mac-side action (never exposed on the LAN listener).
+    await request('lan/logout', 'POST', {});
+    await forget();
+    return;
+  }
   if (password === undefined) await request('logout', 'POST', {});
   else await request('me', 'DELETE', { password });
   await forget();

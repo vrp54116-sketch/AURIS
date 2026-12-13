@@ -23,6 +23,8 @@ def test_upgrade_and_rollback(tmp_path):
         db.execute("ALTER TABLE links DROP COLUMN share_safety")
         db.execute("ALTER TABLE links DROP COLUMN share_lessons")
         db.execute("DROP TABLE IF EXISTS stories")
+        db.execute("DROP TABLE IF EXISTS lan_devices")
+        db.execute("DROP TABLE IF EXISTS lan_pairings")
         db.execute("PRAGMA user_version=1")
         db.execute("""INSERT INTO users(id,username,password,role,accepted_at)
                     VALUES ('fixture','fixture','unusable','parent','2026-12-12T00:00:00Z')""")
@@ -35,7 +37,7 @@ def test_upgrade_and_rollback(tmp_path):
         db.execute("DELETE FROM users")
         raise RuntimeError("simulated interruption")
     with upgraded.transaction() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 7
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 8
         assert db.execute("SELECT username FROM users").fetchone()[0] == "fixture"
         db.execute("SELECT retry_digest FROM events")
         db.execute("PRAGMA user_version=999")

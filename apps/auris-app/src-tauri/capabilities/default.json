@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least-privilege capability for the main AURIS window: core window/event APIs only. No fs, shell, http, or dialog plugin permissions are granted; the webview reaches only the explicitly registered Rust commands (vault, bridge ZIP, hub lifecycle, LAN pairing) and the loopback hub API.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -9,6 +9,17 @@ HOST = "127.0.0.1:48731"
 ORIGINS = ["http://127.0.0.1:5173", "http://127.0.0.1:4173", "tauri://localhost"]
 EXTENSION = "chrome-extension://njoigpbnempdikkbjkghnpmoegpffkcp"
 WORKER = {"/v1/bridge/claim", "/v1/bridge/beat", "/v1/bridge/check", "/v1/bridge/event"}
+# LAN pairing (Stage 11): bearer-less phone endpoints. The loopback app
+# carries CORS Origin header(s); a native phone client sends none, so
+# guard() accepts origin-less requests only on the loopback listener and
+# only for these pinned paths. The LAN listener enforces its allowlist
+# (see lan.py) before a request reaches the shared guards.
+LAN_BEARERLESS = {
+    "/v1/lan/pair/claim",
+    "/v1/lan/pair/confirm",
+    "/v1/lan/login",
+    "/v1/lan/me",
+}
 LIMIT = 8192
 
 
@@ -16,8 +27,11 @@ def error(code, message):
     return JSONResponse({"detail": message}, status_code=code)
 
 
-def install(app):
+def install(app, *, lan_mode=False):
     # One loopback process, one client-address budget. Never trust forwarded IPs.
+    # lan_mode=True (opted-in LAN listener) relaxes the Host pin to the
+    # paired host and origin pinning; path allowlists are enforced in
+    # lan.py before this guard runs. Loopback-only apps keep the old pins.
     budgets = {"all": deque(), "credentials": deque(), "codes": deque()}
 
     def limited(bucket, maximum):
@@ -41,13 +55,25 @@ def install(app):
     async def guard(request: Request, call_next):
         headers = request.headers
         origin = headers.get("origin")
-        if (
+        path = request.url.path
+        if lan_mode:
+            # LAN listener: Host must be the paired server name; browsers
+            # are rejected here (extension/loopback origins belong to the
+            # Mac listener). Phone requests carry no Origin header.
+            if (
+                headers.getlist("host") != ["auris.local:48732"]
+                or origin is not None
+                or path in WORKER
+            ):
+                return error(403, "Untrusted request.")
+        elif (
             headers.getlist("host") != [HOST]
             or (origin is not None and headers.getlist("origin") != [origin])
-            or ((request.url.path in WORKER) != (origin == EXTENSION))
+            or ((path in WORKER) != (origin == EXTENSION))
             or (origin is not None and origin not in (*ORIGINS, EXTENSION))
             or (
                 not origin
+                and path not in LAN_BEARERLESS
                 and "sec-fetch-site" in headers
                 and headers["sec-fetch-site"] == "cross-site"
             )
@@ -66,15 +92,25 @@ def install(app):
         # InsightsQuery contract. Everywhere else they stay rejected, and
         # array-style duplicate parameters are never accepted.
         path = request.url.path
+        # LAN / handset pairing endpoints never carry query strings.
         if request.url.query and path not in (
             "/v1/insights",
-        ) and not (
+        ) and not lan_mode and not (
             path.startswith("/v1/family/")
             and path.endswith("/summary")
             and request.method == "GET"
         ) and not (
             path == "/v1/stories/suggest"
             and request.method == "GET"
+        ):
+            return reject(400, "Invalid request.")
+        if lan_mode and request.url.query and not (
+            (path == "/v1/insights" and request.method == "GET")
+            or (
+                path.startswith("/v1/family/")
+                and path.endswith("/summary")
+                and request.method == "GET"
+            )
         ):
             return reject(400, "Invalid request.")
         if len(request.query_params.getlist("start")) > 1 or len(
@@ -103,8 +139,15 @@ def install(app):
             return reject(429, "Too many requests. Wait a minute.")
         if "content-encoding" in headers:
             return reject(415, "Encoded bodies are unsupported.")
+        # Bodyless DELETEs (events bulk, family/story revocation, device
+        # revoke) carry no Content-Type; a DELETE that does send a body
+        # (account deletion with password) must send JSON.
+        delete_body = (
+            request.method == "DELETE"
+            and request.headers.get("content-length", "0") not in ("", "0")
+        )
         if (
-            request.method in ("POST", "PUT")
+            (request.method in ("POST", "PUT") or delete_body)
             and headers.get("content-type", "").split(";")[0] != "application/json"
         ):
             return reject(415, "JSON required.")

@@ -24,6 +24,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "externalBin": [
+      "binaries/auris-hub"
+    ],
     "resources": [
       "resources/AURIS-Bridge.zip",
       "resources/AURIS-Bridge.manifest.json"

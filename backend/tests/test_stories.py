@@ -232,7 +232,7 @@ def test_migration_upgrade(tmp_path):
     folder = tmp_path / "hub10"
     st = Store(folder)
     with closing(sqlite3.connect(st.path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 7
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 8
         cols = [r[1] for r in db.execute("PRAGMA table_info(stories)")]
         assert "scenes" in cols and "completed" in cols
         lcols = [r[1] for r in db.execute("PRAGMA table_info(links)")]

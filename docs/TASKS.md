@@ -9,8 +9,47 @@
 >   (Doubt-section packet in `docs/SUBMISSION_PACKET.md`, unsubmitted;
 >   live-round external AI NOT AUTHORISED).
 >
-> **Current stage:** Stages 01–10 technical gates met. Stage 11 is next.
+> **Current stage:** Stages 01–11 implemented. Stage 11 gate is
+> **PARTIAL** (backend/sidecar/APK-build verified; Android runtime and
+> packaged-macOS checks outstanding — see Stage 11 below).
 > Update this file and `docs/HANDOFF.md` after every stage.
+
+## Stage 11 · Tauri shell, frozen Hub sidecar, secure LAN Android client
+
+- [x] Least-privilege Tauri capabilities (`core:default` only); shared
+  desktop/Android command builder; macOS `externalBin` sidecar +
+  bundled bridge ZIP resources.
+- [x] Reproducible arm64 PyInstaller sidecar (`pnpm sidecar`, pinned
+  deps, migrations bundled, ad-hoc re-signed after SSD copy; git-ignored
+  artifact). Hub lifecycle in Rust: spawn/stop, readiness, port-collision
+  surfacing, loopback-only Ollama probe/start, tray status, consent-only
+  Launch-at-Login (LaunchAgent), Keychain-held bearer for LAN control.
+- [x] Opted-in LAN TLS listener (one private IPv4, port 48732, never
+  `0.0.0.0`/UPnP/plaintext), per-install cert + SHA-256 pin, 5-min
+  single-use pairing (Mac confirm → one-time phone pickup), per-device
+  digest-only credentials (8h sliding, revocable) scoped server-side to
+  owner, strict LAN path allowlist (no bridge/register/account-delete/
+  LAN-control). Migration `008.sql`.
+- [x] Android: Keystore AES-GCM vault + pin-checking TLS client via JNI/
+  Kotlin, `usesCleartextTraffic=false` even in debug, `ACTION_SEND`
+  share intake only. Debug arm64 APK **built** (on APFS copy — FAT32
+  workspace breaks Gradle) and contents verified: `releases/
+  AURIS-android-arm64-debug.apk`, SHA-256 `165b9493…9227`.
+- [x] Tests: `pnpm test:backend` **53 passed** (9 LAN),
+  `pnpm test:stage11` **PASSED (26 checks)** against the real frozen
+  sidecar over real TLS (pairing, pin==cert, role separation, allowlist
+  denials, revoke-immediate, clean stop); lint/typecheck/unit/build and
+  `cargo test` (4 passed/1 ignored) passed 2026-12-13.
+- [ ] **Android runtime on a real phone or emulator** (labelled):
+  pinned pairing through the phone UI, wrong-fingerprint refusal,
+  invalid/revoked token, parent/student separation, connection-loss
+  stale state, share intent. No device/emulator available yet →
+  **gate PARTIAL with explicit local-only limitation**.
+- [x] **Packaged macOS `.app` (observed):** unsigned `AURIS.app` + DMG
+  built (`releases/AURIS_0.1.0_aarch64.dmg`); sidecar bundled in
+  `Contents/MacOS/`; plain launch does not auto-start hub (by design);
+  `--autostart-hub` spawned the bundled sidecar and `/health` ok.
+  Interactive WKWebView panel use + Gatekeeper first-run still open.
 
 ## Stage 10 · AURIS Stories (educational support, not judgement)
 

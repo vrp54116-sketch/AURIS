@@ -921,6 +921,82 @@ def create_app(
             student_grade=grade_row["grade"] if grade_row else None,
             completed=int(row["done"] or 0), approved=int(row["approved"] or 0))
 
+    # --- Stage 11: loopback control for the opted-in LAN listener --------
+    # These routes exist only on the loopback app (the LAN app does not
+    # register them and its allowlist rejects them). Starting/stopping
+    # the LAN listener itself is owned by the Tauri shell via hub.py
+    # environment flags; the pairing/device routes below operate on the
+    # shared store so the Mac UI can drive pairing without a second app.
+
+    @app.get("/v1/lan/status")
+    def lan_status(request: Request):
+        from .lan import fingerprint, private_addresses
+
+        store = request.app.state.store
+        cert_pem = store.path.parent / "lan-cert.pem"
+        fps = fingerprint(cert_pem.read_bytes()) if cert_pem.is_file() else None
+        return {
+            "enabled": bool(getattr(request.app.state, "lan_enabled", False)),
+            "host": "auris.local",
+            "port": 48732,
+            "fingerprint": fps,
+            "addresses": private_addresses(),
+            "note": "Same trusted network only. The Mac must be running.",
+        }
+
+    @app.post("/v1/lan/pair/start")
+    def lan_pair_start(request: Request):
+        from .lan import ensure_certificate, start_pairing
+
+        store = request.app.state.store
+        _cert, _key, fps = ensure_certificate(store.path.parent)
+        challenge, _cid, _created = start_pairing(store)
+        return {
+            "challenge": challenge,
+            "fingerprint": fps,
+            "host": "auris.local",
+            "port": 48732,
+            "expires_in_seconds": 300,
+        }
+
+    @app.get("/v1/lan/pair/pending")
+    def lan_pair_pending(request: Request, db: DB):
+        from .lan import pending_pairing
+
+        row = pending_pairing(request.app.state.store, db)
+        if not row:
+            return {"pending": None}
+        return {
+            "pending": {
+                "username": row.get("username") or None,
+                "role": row.get("role") or None,
+                "expires": row.get("expires"),
+                "confirmed": bool(row.get("confirmed_at")),
+            }
+        }
+
+    @app.post("/v1/lan/pair/confirm", status_code=204)
+    def lan_pair_confirm(request: Request, db: DB):
+        from .lan import confirm_pairing
+
+        result = confirm_pairing(request.app.state.store, db)
+        if not result:
+            raise HTTPException(409, "No phone is waiting to pair, or it expired.")
+        return None
+
+    @app.get("/v1/lan/devices")
+    def lan_devices(request: Request, user: User, db: DB):
+        from .lan import list_devices
+
+        return list_devices(request.app.state.store, db)
+
+    @app.delete("/v1/lan/devices/{device_id}", status_code=204)
+    def lan_device_revoke(device_id: str, request: Request, user: User, db: DB):
+        from .lan import revoke_device
+
+        if not revoke_device(request.app.state.store, device_id, db):
+            raise HTTPException(404, "Device unavailable.")
+
     def record_analysis(db, user, result, direction):
         """Server-side consented-event recording for a completed check.
 
