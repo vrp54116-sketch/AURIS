@@ -50,6 +50,7 @@ function run(cmd, args, opts = {}) {
     env: opts.env || process.env,
     encoding: opts.encoding || 'utf8',
     stdio: opts.stdio || 'inherit',
+    maxBuffer: 32 * 1024 * 1024,
   });
 }
 
