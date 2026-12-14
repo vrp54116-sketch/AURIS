@@ -1,8 +1,15 @@
 # Tasks
 
+## AURIS 2.0 Signature · Final Release Engineering & Verification (`2026-12-14`)
+- [x] Verify AURIS 2.0 source & fix `apps/auris-app/src-tauri/src/hub.rs` (`schema == 10`) and `tests/native_recovery.py` (`schema == 10`) to match migration `010.sql`.
+- [x] Run full verification suites (`lint`, `typecheck`, `test`, `test:backend` 62 passed, `build`, `test:messaging`, `test:bridge`, `test:stage08`, `test:stage10`, `motion`, `test:stage13`, `playwright` 10+2 live-Qwen passed, `test:stage11` 29 passed, `cargo test` 5+1 ignored per target, `tests.restart`, `tests.live_privacy`, `tests/auris2_extension_verify.mjs`, and 20-case live multilingual AI check). Record `tests/stage09.mjs` headless optional-host permission limitation.
+- [x] Build, verify, and assemble `releases/AURIS-2.0-Signature/` (`AURIS-Bridge.zip` + `AURIS-Bridge/`, `AURIS-2.0-macOS.dmg` with clean mount/install/auto-startup/pairing/restart persistence verified, `AURIS-2.0-Android.apk` v2.0.0 compiled/aligned/apksigner-verified, `SETUP.md`, `PLATFORM_SUPPORT.md`, `DEMO_GUIDE.md`, `FINAL_REPORT.md`, `THIRD_PARTY_NOTICES.md`, `release-manifest.json`, `CHECKSUMS.sha256`).
+- [x] Move verified obsolete v0.1.0 installers & superseded extension release copies to macOS Trash (without emptying Trash).
+- [ ] Run `AURIS-2.0-Android.apk` on a physical `arm64-v8a` Android handset on the same trusted LAN and complete live consenting tests on WhatsApp Web / Discord Web / Instagram Direct when accounts/devices are available.
+
 ## AURIS 2.0 · Stories, Full-Page Reader & Visual Insights gate passed
 - [x] Implement schema v10 (`010.sql`), 8-topic consented recommendation engine with starter fallback, progressive `auris-qwen` Plan+Ch1/Ch2/Ch3 branching, `StoryCoverArt` SVGs, full-page Portal `StoryReader`, persistent story library, SVG Visual Insights, Insights→Stories recommendation flow, and Guardian Family Space shared charts/progress. See [evaluation report](evidence/stories-insights-2.0.md).
-- [ ] Run final release packaging (`pnpm release`) and device installer checks only when explicitly instructed after acceptance gate sign-off.
+- [x] Run final release packaging (`pnpm release`) and macOS DMG + Chrome MV3 verification (`releases/AURIS-2.0-Signature/`); Android device runtime remains open (0 devices attached).
 
 ## Browser trials · partial
 - [x] Add site-specific outgoing adapters, popup, local model validation, consented Insights and synthetic regression coverage.
