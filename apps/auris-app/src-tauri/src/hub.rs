@@ -271,7 +271,7 @@ fn runtime() -> Option<serde_json::Value> {
     let raw = http_get_loopback("/v1/runtime", Duration::from_secs(2)).ok()?;
     let data: serde_json::Value = serde_json::from_str(&raw).ok()?;
     (data["service"] == "auris-backend" && data["database"] == "ready"
-        && data["schema"] == 9).then_some(data)
+        && data["schema"] == 10).then_some(data)
 }
 
 pub fn keep_running() -> bool {

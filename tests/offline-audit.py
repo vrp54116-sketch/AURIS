@@ -41,6 +41,7 @@ listing = subprocess.check_output([
     "apps/auris-app/src-tauri/binaries/auris-hub-aarch64-apple-darwin"])
 check("sidecar listing", listing)
 assert b"app/migrations/009.sql" in listing
+assert b"app/migrations/010.sql" in listing
 assert b"tests.benchmark" not in listing
 print("sidecar listing OK")
 resolutions = [line for line in Path("pnpm-lock.yaml").read_text().splitlines()

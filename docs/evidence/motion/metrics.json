@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-14T07:57:48.672Z",
+  "generatedAt": "2026-12-14T08:45:57.343Z",
   "platform": "macOS arm64 · Chromium SwiftShader WebGL2 (Playwright) · real local auris-qwen via disposable Hub",
   "launch": {
     "midLight": {
       "splashPresent": true,
       "splashCanvases": 0,
       "letters": 5,
-      "arcDashoffset": "0.67302px",
+      "arcDashoffset": "0.67309px",
       "arcAnimation": "auris-draw"
     },
-    "lightMs": 3521,
-    "darkMs": 3320,
-    "reducedMs": 61,
-    "escapeSkipMs": 2549
+    "lightMs": 3429,
+    "darkMs": 3305,
+    "reducedMs": 70,
+    "escapeSkipMs": 2521
   },
   "states": {
     "themeAfterSweep": {
@@ -49,7 +49,7 @@
     },
     "storyRevealed": {
       "reader": true,
-      "heading": "The Quiz Screen"
+      "heading": "The Shirt That Gave a Joke"
     },
     "familyArcs": {
       "connected": true,

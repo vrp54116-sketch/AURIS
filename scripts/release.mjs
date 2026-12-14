@@ -191,15 +191,14 @@ if (existsSync(refUi)) {
   run('diff', ['-rq', '-x', '._*', refUi, pkgUi]);
 }
 
-const releasesDir = path.join(root, 'releases');
+const releasesDir = path.join(root, 'releases', 'AURIS-2.0-Signature');
 mkdirSync(releasesDir, { recursive: true });
 for (const stale of [
-  'AURIS_0.1.0_aarch64.dmg',
-  'AURIS-android-arm64-debug.apk',
-  'AURIS-macOS-arm64.dmg',
-  'AURIS-Android-arm64.apk',
+  'AURIS-2.0-macOS.dmg',
+  'AURIS-2.0-Android.apk',
   'AURIS-Bridge.zip',
   'AURIS-Bridge',
+  'CHECKSUMS.sha256',
   'SHA256SUMS',
   'release-manifest.json',
 ]) {
@@ -313,8 +312,15 @@ if (!skipTests) {
     });
     const heading = (await page.textContent('h1'))?.trim();
     const title = await page.title();
-    if (title !== 'AURIS Bridge' || heading !== 'Disconnected') {
+    if (title !== 'AURIS Bridge' || heading !== 'Open the Mac app') {
       fail(`Unexpected extension popup state: title='${title}' heading='${heading}'`);
+    }
+    await page.locator('#manage').click();
+    const sitesText = await page.locator('#rows').innerText();
+    for (const s of ['WhatsApp Web', 'Discord Web', 'Instagram Direct']) {
+      if (!sitesText.includes(s)) {
+        fail(`Extension popup Sites tab missing '${s}': ${sitesText}`);
+      }
     }
     if (remoteReqs.length > 0) {
       fail(`Extension popup issued non-loopback network requests: ${remoteReqs.join(', ')}`);
@@ -360,7 +366,7 @@ const tauriDmg = path.join(
 if (!existsSync(tauriDmg)) {
   fail(`Tauri DMG output missing: ${tauriDmg}`);
 }
-const releaseDmg = path.join(releasesDir, 'AURIS-macOS-arm64.dmg');
+const releaseDmg = path.join(releasesDir, 'AURIS-2.0-macOS.dmg');
 run('cp', [tauriDmg, releaseDmg]);
 
 let macCleanLaunchVerified = false;
@@ -442,6 +448,14 @@ if (!skipTests) {
     const health = await waitForHttp('http://127.0.0.1:48731/health', 30_000);
     if (health?.status !== 'ok') {
       fail(`Unexpected /health from auto-started sidecar: ${JSON.stringify(health)}`);
+    }
+
+    const runtimeRes = await fetch('http://127.0.0.1:48731/v1/runtime', {
+      headers: { Origin: 'tauri://localhost' },
+    });
+    const runtimeJson = await runtimeRes.json();
+    if (!runtimeRes.ok || runtimeJson.schema !== 10 || runtimeJson.database !== 'ready') {
+      fail(`Unexpected /v1/runtime from packaged Hub: ${JSON.stringify(runtimeJson)}`);
     }
 
     // Register synthetic student account to inspect /v1/model readiness & real inference.
@@ -683,7 +697,7 @@ if (!unsignedApk) {
 
 const alignedApk = path.join(androidStage, 'app-arm64-release-aligned.apk');
 const signedStageApk = path.join(androidStage, 'app-arm64-release-signed.apk');
-const releaseApk = path.join(releasesDir, 'AURIS-Android-arm64.apk');
+const releaseApk = path.join(releasesDir, 'AURIS-2.0-Android.apk');
 
 run(zipalign, ['-p', '-f', '4', unsignedApk, alignedApk]);
 run(apksigner, [
@@ -749,8 +763,8 @@ console.log('\n=== Step 4: Write Checksums & Release Manifest ===');
 const buildDate = new Date().toISOString();
 const artifacts = [
   {
-    name: 'AURIS-macOS-arm64.dmg',
-    path: 'releases/AURIS-macOS-arm64.dmg',
+    name: 'AURIS-2.0-macOS.dmg',
+    path: 'releases/AURIS-2.0-Signature/AURIS-2.0-macOS.dmg',
     platform: 'macOS',
     arch: 'arm64 (aarch64-apple-darwin)',
     signing: 'ad-hoc unsigned (no Developer ID / not notarised)',
@@ -765,8 +779,8 @@ const artifacts = [
     },
   },
   {
-    name: 'AURIS-Android-arm64.apk',
-    path: 'releases/AURIS-Android-arm64.apk',
+    name: 'AURIS-2.0-Android.apk',
+    path: 'releases/AURIS-2.0-Signature/AURIS-2.0-Android.apk',
     platform: 'Android',
     arch: 'arm64-v8a',
     packageId: 'in.auris.app',
@@ -793,7 +807,7 @@ const artifacts = [
   },
   {
     name: 'AURIS-Bridge.zip',
-    path: 'releases/AURIS-Bridge.zip',
+    path: 'releases/AURIS-2.0-Signature/AURIS-Bridge.zip',
     platform: 'Chrome MV3',
     arch: 'platform-independent',
     extensionId: bridgeMeta.extensionId,
@@ -809,7 +823,7 @@ const artifacts = [
   },
   {
     name: 'AURIS-Bridge/',
-    path: 'releases/AURIS-Bridge/',
+    path: 'releases/AURIS-2.0-Signature/AURIS-Bridge/',
     platform: 'Chrome MV3 (unpacked)',
     arch: 'platform-independent',
     extensionId: bridgeMeta.extensionId,
@@ -858,16 +872,14 @@ writeFileSync(
 );
 
 const checksumFiles = [
-  'AURIS-macOS-arm64.dmg',
-  'AURIS-Android-arm64.apk',
+  'AURIS-2.0-macOS.dmg',
+  'AURIS-2.0-Android.apk',
   'AURIS-Bridge.zip',
   'release-manifest.json',
-  'SETUP.md',
-  'THIRD_PARTY_NOTICES.md',
 ];
 const sums = checksumFiles.map((f) => `${sha256File(path.join(releasesDir, f))}  ${f}`).join('\n') + '\n';
-writeFileSync(path.join(releasesDir, 'SHA256SUMS'), sums);
-run('shasum', ['-a', '256', '-c', 'SHA256SUMS'], { cwd: releasesDir });
+writeFileSync(path.join(releasesDir, 'CHECKSUMS.sha256'), sums);
+run('shasum', ['-a', '256', '-c', 'CHECKSUMS.sha256'], { cwd: releasesDir });
 
 // Final summary
 console.log('\n=== AURIS Release Build Complete ===');

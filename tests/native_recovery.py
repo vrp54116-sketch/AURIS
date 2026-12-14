@@ -55,7 +55,7 @@ def exercise(bundle, home, client):
                 assert proc.poll() is None
                 return control.exists() and client.get("runtime").raise_for_status().json()
             runtime = wait(ready)
-            assert runtime["database"] == "ready" and runtime["schema"] == 9
+            assert runtime["database"] == "ready" and runtime["schema"] == 10
             print("Packaged launch", launch + 1, runtime, flush=True)
             assert client.get("runtime", headers={"Origin": "http://127.0.0.1:5173"}).status_code == 403
             preflight = client.options("register", headers={
