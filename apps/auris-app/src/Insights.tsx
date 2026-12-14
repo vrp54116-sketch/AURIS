@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AurisArt, GlassDateReel, GlassTabs } from '@auris/ui';
-import { request, type Family, type Summary } from './hub';
+import { AurisArt, GlassButton, GlassDateReel, GlassTabs, StoryCoverArt } from '@auris/ui';
+import {
+  request,
+  type Family,
+  type HelpRequest,
+  type StoryMeta,
+  type StorySuggest,
+  type StoryTheme,
+  type Summary,
+} from './hub';
 import { GuardianLessons } from './Stories';
+import { THEME_LABELS } from './StoryReader';
+import {
+  ActivityTrendChart,
+  aggregateMetrics,
+  BreakdownBarChart,
+  CircularProgressRing,
+  OutcomesDonutChart,
+} from './InsightsCharts';
 
-const OUTCOME_LABELS: Record<string, string> = {
-  draft_flagged: 'Draft flagged',
-  suggestion_accepted: 'Suggestion accepted',
-  suggestion_dismissed: 'Suggestion dismissed',
-  confirmed_sent: 'Confirmed sent by you',
-  unknown: 'Unknown outcome',
-};
 const PLATFORM_LABELS: Record<string, string> = {
   chat_lab: 'Chat Lab',
   discord: 'Discord Web',
@@ -17,6 +26,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   instagram: 'Instagram Direct',
   manual: 'Manual check in AURIS',
 };
+
 const SAFETY_LABELS: Record<string, string> = {
   safe: 'Looks respectful',
   insult: 'Insult wording',
@@ -25,6 +35,11 @@ const SAFETY_LABELS: Record<string, string> = {
   threat: 'Threat wording',
   distress: 'Distress wording',
   uncertain: 'Uncertain',
+};
+
+const DIRECTION_LABELS: Record<string, string> = {
+  outgoing: 'Your drafts',
+  incoming: 'Messages received',
 };
 
 function localToday() {
@@ -37,155 +52,50 @@ function addDays(value: string, days: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function weekBounds(end: string) {
-  // Monday-start week containing `end`.
   const d = new Date(end + 'T12:00:00');
-  const dow = (d.getDay() + 6) % 7; // Mon=0
+  const dow = (d.getDay() + 6) % 7;
   const start = addDays(end, -dow);
   return { start, end: addDays(start, 6) };
 }
 
-type Range = { start: string; end: string; granularity: 'day' | 'week' };
+type Range = { start: string; end: string; granularity: 'day' | 'week'; preset: 'week' | '7d' | '30d' | 'custom' };
 
-function BucketRow({ bucket, flags }: { bucket: Summary['buckets'][number]; flags: Summary['breakdowns_shared'] }) {
-  const label = bucket.week_start
-    ? `Week starting ${bucket.week_start}`
-    : `${bucket.start}`;
-  if (bucket.suppressed)
-    return (
-      <li>
-        <strong>{label}</strong> · Too few recorded events to show safely. Counts under five are
-        hidden so a small group cannot be singled out.
-      </li>
-    );
-  const parts: string[] = [];
-  const fmt = (map: Record<string, number> | null | undefined, labels: Record<string, string>) =>
-    map
-      ? Object.entries(map)
-          .map(([k, v]) => `${labels[k] ?? k}: ${v}`)
-          .join(' · ')
-      : null;
-  if (flags.outcomes && bucket.by_outcome) parts.push(fmt(bucket.by_outcome, OUTCOME_LABELS) ?? '');
-  if (flags.platform && bucket.by_platform) parts.push(fmt(bucket.by_platform, PLATFORM_LABELS) ?? '');
-  if (flags.direction && bucket.by_direction)
-    parts.push(
-      Object.entries(bucket.by_direction)
-        .map(([k, v]) => `${k === 'incoming' ? 'Messages you received' : 'Your drafts'}: ${v}`)
-        .join(' · '),
-    );
-  if (flags.safety && bucket.by_safety) parts.push(fmt(bucket.by_safety, SAFETY_LABELS) ?? '');
-  return (
-    <li>
-      <strong>{label}</strong> · {bucket.total} recorded events
-      {parts.filter(Boolean).length ? <> — {parts.filter(Boolean).join(' — ')}</> : null}
-    </li>
-  );
+function protectionLabel(state: NonNullable<Summary['protection']>['state']) {
+  switch (state) {
+    case 'active':
+      return { text: 'Active', tone: 'auris-pill--active' };
+    case 'paused':
+      return { text: 'Paused', tone: 'auris-pill--paused' };
+    case 'incompatible':
+      return { text: 'Incompatible version', tone: 'auris-pill--error' };
+    case 'never_seen':
+      return { text: 'Never seen', tone: '' };
+    default:
+      return { text: 'Last seen / unknown', tone: 'auris-pill--unknown' };
+  }
 }
 
-function shortPeriodLabel(b: Summary['buckets'][number]) {
-  const raw = b.week_start ?? b.start;
-  return raw.length >= 10 ? raw.slice(5) : raw;
-}
-
-function Chart({ buckets }: { buckets: Summary['buckets'] }) {
-  const visible = buckets.filter((b) => typeof b.total === 'number');
-  const max = Math.max(1, ...visible.map((b) => b.total ?? 0));
-  const isWeekly = buckets.some((b) => Boolean(b.week_start));
+function ProtectionCard({ protection }: { protection: NonNullable<Summary['protection']> }) {
+  const badge = protectionLabel(protection.state);
   return (
-    <div className="auris-chart-card">
+    <article className="auris-chart-card">
       <div className="auris-chart-head">
-        <h3>Recorded events</h3>
-        <small>{isWeekly ? 'By week' : 'By day'} · counts per period</small>
+        <h3>Protection status</h3>
+        <span className={`auris-pill ${badge.tone}`}>{badge.text}</span>
       </div>
-      <div className="auris-chart" role="img" aria-label={`Bar chart showing ${buckets.length} ${isWeekly ? 'weekly' : 'daily'} periods`}>
-        {buckets.map((b, i) => (
-          <div key={i} className="auris-bar-col" title={b.suppressed ? 'Hidden (fewer than five)' : `${shortPeriodLabel(b)}: ${b.total} recorded events`}>
-            <span className="auris-bar-val">{b.suppressed ? '<5' : (b.total ?? 0)}</span>
-            <span
-              className={b.suppressed ? 'auris-bar auris-bar--suppressed' : 'auris-bar'}
-              style={{
-                height: b.suppressed ? '18%' : `${Math.max(10, Math.round(((b.total ?? 0) / max) * 82))}%`,
-                animationDelay: `${Math.min(i * 50, 400)}ms`,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="auris-chart-labels" aria-hidden>
-        {buckets.map((b, i) => (
-          <span key={i} className="auris-chart-label">
-            {shortPeriodLabel(b)}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SummaryView({
-  summary,
-  extra,
-}: {
-  summary: Summary;
-  extra?: React.ReactNode;
-}) {
-  const allZero = summary.buckets.every((b) => b.suppressed || b.total === 0);
-  return (
-    <>
-      <p>
-        <small>
-          {summary.denominator} {summary.retention}
-        </small>
+      <p className="auris-protection-meta">
+        {protection.last_seen
+          ? `Last heartbeat ${new Date(protection.last_seen).toLocaleString()}`
+          : 'No browser heartbeat recorded yet'}
+        {protection.last_change_type
+          ? ` · ${protection.last_change_type}${protection.last_change_at ? ` (${new Date(protection.last_change_at).toLocaleString()})` : ''}`
+          : ''}
+        {protection.version ? ` · Bridge ${protection.version}` : ''}
       </p>
-      {summary.protection && (
-        <article>
-          <h3>Protection status</h3>
-          <p>
-            {summary.protection.state === 'active'
-              ? 'Active'
-              : summary.protection.state === 'paused'
-                ? 'Paused'
-                : summary.protection.state === 'incompatible'
-                  ? 'Incompatible version'
-                  : summary.protection.state === 'never_seen'
-                    ? 'Never seen'
-                    : 'Last seen / unknown'}
-            {summary.protection.last_seen
-              ? ` · Last heartbeat ${new Date(summary.protection.last_seen).toLocaleString()}`
-              : ' · No heartbeat recorded yet'}
-            {summary.protection.last_change_type
-              ? ` · Last change: ${summary.protection.last_change_type}${summary.protection.last_change_at ? ` (${new Date(summary.protection.last_change_at).toLocaleString()})` : ''}`
-              : ''}
-            {summary.protection.version ? ` · Bridge ${summary.protection.version}` : ''}
-          </p>
-          <p>
-            <small>{summary.protection.note}</small>
-          </p>
-        </article>
-      )}
-      {extra}
-      {allZero ? (
-        <p>
-          No recorded events in this period yet. Events appear here only when activity recording is
-          on and a check or choice was recorded. This page never shows message text.
-        </p>
-      ) : (
-        <>
-          <Chart buckets={summary.buckets} />
-          <ul className="auris-history-list">
-            {summary.buckets.map((b, i) => (
-              <BucketRow key={i} bucket={b} flags={summary.breakdowns_shared} />
-            ))}
-          </ul>
-        </>
-      )}
       <p>
-        <small>
-          AURIS does not watch everything you do, and these totals are not a score. They count only
-          checks and choices you recorded with recording on. Nothing here labels you good or bad,
-          and nothing is inferred about your feelings or personality.
-        </small>
+        <small>{protection.note}</small>
       </p>
-    </>
+    </article>
   );
 }
 
@@ -193,6 +103,7 @@ function usePolling<T>(load: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
   const alive = useRef(true);
   const loadRef = useRef(load);
   loadRef.current = load;
@@ -203,12 +114,20 @@ function usePolling<T>(load: () => Promise<T>, deps: unknown[]) {
       setData(next);
       setError('');
       setOffline(false);
+      setForbidden(false);
     } catch (e) {
       if (!alive.current) return;
-      setOffline(true);
-      setError(e instanceof Error ? e.message : 'Could not reach the Mac Hub.');
+      const msg = e instanceof Error ? e.message : 'Could not reach the Mac Hub.';
+      if (/sharing is off/i.test(msg)) {
+        setForbidden(true);
+        setOffline(false);
+        setError(msg);
+      } else {
+        setOffline(true);
+        setForbidden(false);
+        setError(msg);
+      }
     }
-
   }, deps);
   useEffect(() => {
     alive.current = true;
@@ -223,9 +142,8 @@ function usePolling<T>(load: () => Promise<T>, deps: unknown[]) {
       clearInterval(t);
       document.removeEventListener('visibilitychange', onVisible);
     };
-
   }, [refresh]);
-  return { data, error, offline, refresh };
+  return { data, error, offline, forbidden, refresh };
 }
 
 function RangeControls({
@@ -235,83 +153,316 @@ function RangeControls({
   range: Range;
   change: (r: Range) => void;
 }) {
+  const [customOpen, setCustomOpen] = useState(false);
+
   return (
     <div className="auris-range-controls">
-      <GlassTabs
-        size="lg"
-        aria-label="Time grouping"
-        value={range.granularity}
-        onValueChange={(g) => change({ ...range, granularity: g as 'day' | 'week' })}
-        options={[
-          { value: 'week', label: 'By week' },
-          { value: 'day', label: 'By day' },
-        ]}
-      />
-      <div className="auris-date-reels">
-        <div className="auris-date-group">
-          <span className="auris-date-label">Start date</span>
-          <GlassDateReel
-            mode="date"
-            intro={false}
-            aria-label="Start date"
-            value={range.start}
-            max={range.end}
-            min={addDays(range.end, -366)}
-            onValueChange={(v) => v && change({ ...range, start: v })}
-          />
+      <div className="auris-period-bar">
+        <div className="actions" role="group" aria-label="Time period">
+          <button
+            type="button"
+            className={range.preset === 'week' ? 'primary' : 'secondary'}
+            onClick={() => {
+              const end = localToday();
+              change({ start: weekBounds(end).start, end, granularity: 'week', preset: 'week' });
+            }}
+          >
+            This week
+          </button>
+          <button
+            type="button"
+            className={range.preset === '7d' ? 'primary' : 'secondary'}
+            onClick={() => {
+              const end = localToday();
+              change({ start: addDays(end, -6), end, granularity: 'day', preset: '7d' });
+            }}
+          >
+            Last 7 days
+          </button>
+          <button
+            type="button"
+            className={range.preset === '30d' ? 'primary' : 'secondary'}
+            onClick={() => {
+              const end = localToday();
+              change({ start: addDays(end, -29), end, granularity: 'day', preset: '30d' });
+            }}
+          >
+            Last 30 days
+          </button>
+          <button
+            type="button"
+            className={customOpen ? 'primary' : 'secondary'}
+            aria-expanded={customOpen}
+            onClick={() => setCustomOpen((o) => !o)}
+          >
+            Custom dates
+          </button>
         </div>
-        <div className="auris-date-group">
-          <span className="auris-date-label">End date</span>
-          <GlassDateReel
-            mode="date"
-            intro={false}
-            aria-label="End date"
-            value={range.end}
-            min={range.start}
-            max={localToday()}
-            onValueChange={(v) =>
-              v && change({ ...range, granularity: range.granularity, end: v })
-            }
-          />
+
+        <GlassTabs
+          size="lg"
+          aria-label="Time grouping"
+          value={range.granularity}
+          onValueChange={(g) =>
+            change({ ...range, granularity: g as 'day' | 'week', preset: range.preset })
+          }
+          options={[
+            { value: 'week', label: 'By week' },
+            { value: 'day', label: 'By day' },
+          ]}
+        />
+      </div>
+
+      {customOpen && (
+        <div className="auris-date-reels">
+          <div className="auris-date-group">
+            <span className="auris-date-label">Start date</span>
+            <GlassDateReel
+              mode="date"
+              intro={false}
+              aria-label="Start date"
+              value={range.start}
+              max={range.end}
+              min={addDays(range.end, -366)}
+              onValueChange={(v) => v && change({ ...range, start: v, preset: 'custom' })}
+            />
+          </div>
+          <div className="auris-date-group">
+            <span className="auris-date-label">End date</span>
+            <GlassDateReel
+              mode="date"
+              intro={false}
+              aria-label="End date"
+              value={range.end}
+              min={range.start}
+              max={localToday()}
+              onValueChange={(v) => v && change({ ...range, end: v, preset: 'custom' })}
+            />
+          </div>
         </div>
-      </div>
-      <div className="actions">
-        <button
-          className="secondary"
-          onClick={() => {
-            const end = localToday();
-            change({ start: weekBounds(end).start, end, granularity: 'week' });
-          }}
-        >
-          This week
-        </button>
-        <button
-          className="secondary"
-          onClick={() => {
-            const end = localToday();
-            const start = addDays(end, -29);
-            change({ start, end, granularity: 'day' });
-          }}
-        >
-          Last 30 days
-        </button>
-      </div>
+      )}
     </div>
   );
 }
 
-export function StudentInsights() {
+function SummaryDashboard({
+  summary,
+  isGuardian,
+  storiesMeta,
+  extraTop,
+  extraBottom,
+}: {
+  summary: Summary;
+  isGuardian: boolean;
+  storiesMeta?: StoryMeta[];
+  extraTop?: React.ReactNode;
+  extraBottom?: React.ReactNode;
+}) {
+  const m = aggregateMetrics(summary.buckets);
+  const allSuppressed = isGuardian && summary.buckets.length > 0 && summary.buckets.every((b) => b.suppressed);
+  const allZero = summary.buckets.every((b) => !b.suppressed && (b.total ?? 0) === 0);
+  const isWeekly = summary.buckets.some((b) => Boolean(b.week_start));
+  const flags = summary.breakdowns_shared;
+
+  const storiesSaved = storiesMeta?.length ?? 0;
+  const storiesDone = storiesMeta?.filter((s) => s.completed).length ?? 0;
+  const storyCompletionPct = storiesSaved > 0 ? Math.round((storiesDone / storiesSaved) * 100) : null;
+
+  return (
+    <div className="auris-dashboard">
+      {extraTop}
+
+      {allSuppressed ? (
+        <article className="auris-chart-card">
+          <h3>No recorded events in this period yet</h3>
+          <p>
+            Fewer than {summary.suppression_threshold} shared events (or none) appear in this
+            period. In Family Space, counts under {summary.suppression_threshold} are hidden so
+            small moments cannot be singled out.
+          </p>
+        </article>
+      ) : allZero ? (
+        <article className="auris-chart-card">
+          <h3>No recorded events in this period yet</h3>
+          <p>
+            Events appear here only when activity recording is on and a check or choice was
+            recorded. This page never shows message text.
+          </p>
+        </article>
+      ) : (
+        <>
+          {/* Large key metric cards */}
+          <div className="auris-kpi-grid" aria-label="Key metrics">
+            <div className="auris-kpi-card">
+              <span className="auris-kpi-label">Recorded events</span>
+              <strong className="auris-kpi-value">{m.totalEvents}</strong>
+              <small className="auris-kpi-sub">
+                {summary.start} to {summary.end}
+              </small>
+            </div>
+            <div className="auris-kpi-card">
+              <span className="auris-kpi-label">Suggestions offered</span>
+              <strong className="auris-kpi-value">
+                {!isGuardian || flags.outcomes ? m.suggestionsOffered : 'Not shared'}
+              </strong>
+              <small className="auris-kpi-sub">
+                {!isGuardian || flags.outcomes
+                  ? `${m.flagged} flagged · ${m.responsesCount} responses`
+                  : 'Controlled by student'}
+              </small>
+            </div>
+            <div className="auris-kpi-card">
+              <span className="auris-kpi-label">Alternatives accepted</span>
+              <strong className="auris-kpi-value">
+                {!isGuardian || flags.outcomes ? m.accepted : 'Not shared'}
+              </strong>
+              <small className="auris-kpi-sub">
+                {!isGuardian || flags.outcomes ? 'Calmer phrasing chosen' : 'Controlled by student'}
+              </small>
+            </div>
+            <div className="auris-kpi-card">
+              <span className="auris-kpi-label">Alternatives dismissed</span>
+              <strong className="auris-kpi-value">
+                {!isGuardian || flags.outcomes ? m.dismissed : 'Not shared'}
+              </strong>
+              <small className="auris-kpi-sub">
+                {!isGuardian || flags.outcomes ? 'Kept own wording or paused' : 'Controlled by student'}
+              </small>
+            </div>
+          </div>
+
+          {/* Circular progress indicators + Activity Trend */}
+          <div className="auris-analytics-row">
+            {(!isGuardian || flags.outcomes) && (
+              <CircularProgressRing
+                valuePct={m.acceptanceRate}
+                label="Acceptance rate"
+                detail={`${m.accepted} of ${m.responsesCount} suggestion responses`}
+                emptyLabel="No suggestion responses recorded"
+              />
+            )}
+            {!isGuardian && (
+              <CircularProgressRing
+                valuePct={storyCompletionPct}
+                label="Story completion"
+                detail={`${storiesDone} of ${storiesSaved} saved stories finished`}
+                emptyLabel="No saved stories yet"
+              />
+            )}
+          </div>
+
+          <ActivityTrendChart buckets={summary.buckets} isWeekly={isWeekly} />
+
+          {/* Breakdown Charts Grid */}
+          <div className="auris-charts-grid">
+            {!isGuardian || flags.outcomes ? (
+              <OutcomesDonutChart outcomes={m.outcomes} />
+            ) : (
+              <div className="auris-chart-card">
+                <h3>Suggestion outcomes</h3>
+                <p><small>Not shared by the student on this link.</small></p>
+              </div>
+            )}
+
+            {!isGuardian || flags.safety ? (
+              <BreakdownBarChart
+                title="Communication themes"
+                subtitle="Categories detected locally"
+                data={m.safety}
+                labels={SAFETY_LABELS}
+                emptyText={
+                  isGuardian
+                    ? 'Only counts of 5 or more in a category appear when shared.'
+                    : 'No communication categories recorded in this period.'
+                }
+              />
+            ) : (
+              <div className="auris-chart-card">
+                <h3>Communication themes</h3>
+                <p><small>Not shared by the student on this link.</small></p>
+              </div>
+            )}
+
+            {!isGuardian || flags.platform ? (
+              <BreakdownBarChart
+                title="Protected-platform activity"
+                subtitle="Where consented checks occurred"
+                data={m.platforms}
+                labels={PLATFORM_LABELS}
+                emptyText="No platform counts recorded in this period."
+              />
+            ) : (
+              <div className="auris-chart-card">
+                <h3>Protected-platform activity</h3>
+                <p><small>Not shared by the student on this link.</small></p>
+              </div>
+            )}
+
+            {!isGuardian || flags.direction ? (
+              <BreakdownBarChart
+                title="Drafts vs. incoming checks"
+                subtitle="Direction of analysed messages"
+                data={m.directions}
+                labels={DIRECTION_LABELS}
+                emptyText="No direction breakdown recorded in this period."
+              />
+            ) : (
+              <div className="auris-chart-card">
+                <h3>Drafts vs. incoming checks</h3>
+                <p><small>Not shared by the student on this link.</small></p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {extraBottom}
+
+      {summary.protection && <ProtectionCard protection={summary.protection} />}
+
+      <p>
+        <small>
+          {summary.denominator} {summary.retention} AURIS does not watch everything you do, and
+          these counts are never a kindness score or psychological assessment.
+        </small>
+      </p>
+    </div>
+  );
+}
+
+export function StudentInsights({
+  recording = true,
+  onOpenRecommendedStory,
+}: {
+  recording?: boolean;
+  onOpenRecommendedStory?: (theme: StoryTheme) => void;
+}) {
   const today = localToday();
   const initial = weekBounds(today);
   const [range, setRange] = useState<Range>({
     start: initial.start,
     end: today,
     granularity: 'week',
+    preset: 'week',
   });
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [stories, setStories] = useState<StoryMeta[]>([]);
+  const [suggest, setSuggest] = useState<StorySuggest>();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const qs = `start=${range.start}&end=${range.end}&granularity=${range.granularity}&timezone=${encodeURIComponent(tz)}`;
-  const { data, error, offline } = usePolling(() => request<Summary>('insights?' + qs), [qs]);
-  if (offline && !data)
+  const { data, error, offline, refresh } = usePolling(() => request<Summary>('insights?' + qs), [qs]);
+
+  useEffect(() => {
+    let live = true;
+    request<StoryMeta[]>('stories')
+      .then((rows) => { if (live) setStories(rows); })
+      .catch(() => {});
+    request<StorySuggest>(`stories/suggest?timezone=${encodeURIComponent(tz)}`)
+      .then((s) => { if (live) setSuggest(s); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [tz]);
+
+  if (offline && !data) {
     return (
       <article className="auris-empty">
         <AurisArt kind="insights" />
@@ -321,19 +472,74 @@ export function StudentInsights() {
           shown from memory, and no numbers are invented. Reconnecting refreshes automatically.
         </p>
         <p role="alert">{error}</p>
+        <div className="actions">
+          <GlassButton size="lg" onClick={() => void refresh()}>
+            Retry connection
+          </GlassButton>
+          <a className="secondary" href="#student/diagnostics">
+            Open Hub status
+          </a>
+        </div>
       </article>
     );
+  }
   if (!data) return <p>Loading your recorded totals…</p>;
+
+  const recommended = suggest?.suggested ?? null;
+
   return (
     <>
       {offline && <p role="alert">Connection lost — showing the last loaded totals.</p>}
+      {!recording && (
+        <article className="auris-callout">
+          <strong>Activity recording is off</strong>
+          <p>
+            New checks are not saved to your history while recording is off. You can turn recording
+            on anytime in <a href="#student/settings">Settings</a>.
+          </p>
+        </article>
+      )}
       <RangeControls range={range} change={setRange} />
-      <SummaryView summary={data} />
+      <SummaryDashboard
+        summary={data}
+        isGuardian={false}
+        storiesMeta={stories}
+        extraBottom={
+          recommended && suggest ? (
+            <article className="auris-insights-story-cta">
+              <div className="auris-insights-story-art">
+                <StoryCoverArt theme={recommended} seed={recommended} variant="thumb" />
+              </div>
+              <div className="auris-insights-story-copy">
+                <div className="auris-recommended-badges">
+                  <span className="auris-badge-recommended">Recommended</span>
+                  <span className="auris-pill">
+                    {suggest.is_starter ? 'Starter pick' : 'From recent patterns'}
+                  </span>
+                </div>
+                <h3>Practice next: {THEME_LABELS[recommended] ?? recommended}</h3>
+                <p>{suggest.explanation}</p>
+                <div className="actions">
+                  <GlassButton
+                    size="lg"
+                    onClick={() => {
+                      if (onOpenRecommendedStory) onOpenRecommendedStory(recommended);
+                      else location.hash = '#student/stories';
+                    }}
+                  >
+                    Open in Stories
+                  </GlassButton>
+                </div>
+              </div>
+            </article>
+          ) : null
+        }
+      />
       <p>
         <small>
           You see exactly what any linked guardian can see, plus your own full breakdowns. Turn
-          recording or a link’s sharing off any time in Settings or Family — sharing stops at
-          once and earlier periods stay hidden.
+          recording or a link’s sharing off any time in Settings or Family — sharing stops at once
+          and earlier periods stay hidden.
         </small>
       </p>
     </>
@@ -343,20 +549,27 @@ export function StudentInsights() {
 export function GuardianSpace() {
   const [links, setLinks] = useState<Family[]>();
   const [selected, setSelected] = useState<string>();
+  const [help, setHelp] = useState<HelpRequest[]>([]);
   const today = localToday();
   const initial = weekBounds(today);
   const [range, setRange] = useState<Range>({
     start: initial.start,
     end: today,
     granularity: 'week',
+    preset: 'week',
   });
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const loadLinks = useCallback(async () => {
     try {
       const rows = await request<Family[]>('family');
       setLinks(rows);
       const linked = rows.find((r) => r.linked);
-      if (linked) setSelected(linked.id);
+      if (linked) setSelected((prev) => prev ?? linked.id);
+      try {
+        setHelp(await request<HelpRequest[]>('family/help'));
+      } catch {
+        setHelp([]);
+      }
     } catch {
       setLinks([]);
     }
@@ -369,16 +582,17 @@ export function GuardianSpace() {
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [loadLinks]);
+
   const qs = selected
     ? `family/${selected}/summary?start=${range.start}&end=${range.end}&granularity=${range.granularity}&timezone=${encodeURIComponent(tz)}`
     : '';
-  const { data, error, offline } = usePolling<Summary | undefined>(
+  const { data, error, offline, forbidden, refresh: refreshSummary } = usePolling<Summary | undefined>(
     () => (qs ? request<Summary>(qs) : Promise.resolve(undefined)),
     [qs],
   );
   const linked = (links ?? []).filter((l) => l.linked);
   if (!links) return <p>Loading linked students…</p>;
-  if (!linked.length)
+  if (!linked.length) {
     return (
       <article className="auris-empty">
         <AurisArt kind="family" />
@@ -390,6 +604,18 @@ export function GuardianSpace() {
         </p>
       </article>
     );
+  }
+
+  const activeLink = linked.find((l) => l.id === selected) ?? linked[0]!;
+  const openHelp = help.filter((h) => h.link_id === activeLink.id && h.status === 'open');
+  const sharedChips = [
+    activeLink.share_outcomes && 'Outcomes',
+    activeLink.share_platform && 'Platforms',
+    activeLink.share_direction && 'Direction',
+    activeLink.share_safety && 'Themes',
+    activeLink.share_lessons && 'Story lessons',
+  ].filter(Boolean) as string[];
+
   return (
     <>
       {linked.length > 1 && (
@@ -401,26 +627,84 @@ export function GuardianSpace() {
           options={linked.map((l) => ({ value: l.id, label: l.name }))}
         />
       )}
-      {linked.length === 1 && <p>Linked student: {linked[0]!.name}</p>}
+
+      <article className="auris-chart-card">
+        <div className="auris-chart-head">
+          <div>
+            <h2>{activeLink.name}</h2>
+            <small>
+              {activeLink.sharing
+                ? 'Sharing enabled by student'
+                : 'Sharing is currently turned off by the student'}
+            </small>
+          </div>
+          <span className={`auris-pill ${activeLink.sharing ? 'auris-pill--active' : 'auris-pill--paused'}`}>
+            {activeLink.sharing ? 'Shared view' : 'Sharing paused'}
+          </span>
+        </div>
+        {sharedChips.length > 0 && (
+          <div className="auris-reason-pills" aria-label="Shared categories">
+            {sharedChips.map((chip) => (
+              <span key={chip} className="auris-reason-chip">
+                {chip} shared
+              </span>
+            ))}
+          </div>
+        )}
+      </article>
+
+      {openHelp.length > 0 && (
+        <article className="auris-callout" aria-label="Student help requests">
+          <h3>Message from {activeLink.name}</h3>
+          {openHelp.map((h) => (
+            <p key={h.id}>
+              “{h.text}” · <small>{new Date(h.at).toLocaleString()}</small>
+            </p>
+          ))}
+        </article>
+      )}
+
+      {selected && <GuardianLessons linkId={selected} />}
+
       <RangeControls range={range} change={setRange} />
-      {offline && !data ? (
-        <p role="alert">Mac Hub unreachable — no totals shown while offline. {error}</p>
+
+      {forbidden ? (
+        <article className="auris-chart-card">
+          <h3>Sharing is currently off</h3>
+          <p>
+            {activeLink.name} has not enabled summary sharing on this link yet (or paused activity
+            recording). Summaries appear only when the student opts in.
+          </p>
+        </article>
+      ) : offline && !data ? (
+        <article className="auris-chart-card">
+          <h3>Mac Hub unreachable</h3>
+          <p role="alert">No totals are shown while offline. {error}</p>
+          <div className="actions">
+            <GlassButton size="lg" onClick={() => { void loadLinks(); void refreshSummary(); }}>
+              Retry connection
+            </GlassButton>
+            <a className="secondary" href="#parent/diagnostics">
+              Open Hub status
+            </a>
+          </div>
+        </article>
       ) : !data ? (
         <p>Loading shared totals…</p>
       ) : (
         <>
           {offline && <p role="alert">Connection lost — showing the last loaded totals.</p>}
-          <SummaryView summary={data} />
+          <SummaryDashboard summary={data} isGuardian={true} />
         </>
       )}
+
       <p>
         <small>
           Counts under five in a period are hidden. You see only the breakdowns this student chose
           to share on this link. AURIS never shows message text, names of people messaged, websites
-          visited or screenshots, and it does not monitor everything.
+          visited, or screenshots.
         </small>
       </p>
-      {selected && <GuardianLessons linkId={selected} />}
     </>
   );
 }

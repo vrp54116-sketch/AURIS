@@ -147,7 +147,7 @@ try {
     route.fulfill({ status: 404, body: 'missing' }),
   );
   await dlPage.getByRole('button', { name: 'Download extension ZIP' }).click();
-  await expect(dlPage.getByText(/AURIS-Bridge\.zip is missing/i)).toBeVisible();
+  await expect(dlPage.locator('p[role="alert"]').filter({ hasText: /AURIS-Bridge\.zip is missing/i })).toBeVisible();
   await dlBrowser.close();
   console.log('4. Missing ZIP actionable error (no fake download) passed');
 
@@ -192,7 +192,9 @@ try {
   await popup.locator('#code').fill(expiredCode);
   await popup.getByText('Connect', { exact: true }).click();
   await expect(popState).toContainText('Invalid, used or expired code');
+  await expect(app.getByRole('button', { name: 'Connect extension' })).toBeVisible({ timeout: 5000 });
   await app.getByRole('button', { name: 'Connect extension' }).click();
+  await expect(app.getByTestId('pairing-code')).not.toHaveText(expiredCode, { timeout: 10000 });
   const activeCode = await app.getByTestId('pairing-code').innerText();
   expect(activeCode).not.toBe(expiredCode);
   console.log('5. Unpaired state & pairing expiry rejection passed');
@@ -228,7 +230,7 @@ try {
   await popup.locator('#site').click();
   await expect(popup.locator('#site')).toHaveText('Remove access', { timeout: 120000 });
   await app.getByRole('button', { name: 'Open chrome://extensions' }).click();
-  await expect(app.getByText('Active', { exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(app.getByText(/^(Active|Connected)$/, { exact: true })).toBeVisible({ timeout: 10000 });
   await expect(app.getByText('Granted in Chrome', { exact: true })).toBeVisible({ timeout: 10000 });
   await app.screenshot({ path: join(evidenceDir, '05-active-and-granted.png'), fullPage: true });
 
@@ -318,7 +320,7 @@ try {
   await popup.locator('#refresh').click();
   await popup.getByRole('switch',{name:'Pause all protection'}).click();
   await expect(popState).toHaveText('Connected');
-  await expect(app.getByText('Active', { exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(app.getByText(/^(Active|Connected)$/, { exact: true })).toBeVisible({ timeout: 10000 });
   console.log('8. Revocation via SlideToConfirm and reconnect passed');
 
   // Save video from app page before closing context

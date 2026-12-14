@@ -24,6 +24,10 @@ class Unavailable(Exception):
     pass
 
 
+class IncompleteResponse(Unavailable):
+    pass
+
+
 def discover():
     exe = Path(sys.executable).resolve().parent
     override = os.getenv("AURIS_MODEL_DIR")
@@ -159,7 +163,7 @@ class Runtime:
             data["format"] = schema
         reply = await self.api("chat", data, timeout=timeout)
         if reply.get("done") is not True or reply.get("done_reason") == "length":
-            raise Unavailable("Incomplete model response.")
+            raise IncompleteResponse("Incomplete model response.")
         return reply
 
     def retry(self):

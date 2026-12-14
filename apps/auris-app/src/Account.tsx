@@ -179,68 +179,86 @@ export function Account({ profile, update }: Update & { profile: Profile }) {
   const [password, secret] = useState('');
   const { busy, run, notice } = useAction();
   return (
-    <article>
-      <h2>
-        {profile.username} · {profile.role}
-      </h2>
+    <article className="auris-account-card">
+      <div className="auris-device-head">
+        <h2>
+          {profile.username} · {profile.role}
+        </h2>
+        {profile.role === 'student' && (
+          <span className={`auris-pill ${profile.recording ? 'auris-pill--active' : 'auris-pill--paused'}`}>
+            {profile.recording ? 'Recording on' : 'Recording off'}
+          </span>
+        )}
+      </div>
       {profile.role === 'student' && (
-        <>
-          <Reading value={grade} change={choose} />
-          <button
-            className="secondary"
-            disabled={busy || !grade || grade === profile.grade}
-            onClick={() => run(async () => update(await request('grade', 'PUT', { grade })))}
-          >
-            Save grade
-          </button>
-          <h2>Activity recording is {profile.recording ? 'on' : 'off'}</h2>
-          <p>
-            Save activity counts, time, platform, direction, result and connection changes locally.
-            Turning this off also stops all family summaries. Consent changes are recorded.
-          </p>
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(async () =>
-                update(await request('consent', 'PUT', { enabled: !profile.recording })),
-              )
-            }
-          >
-            {profile.recording ? 'Stop recording' : 'Enable recording'}
-          </button>
-          <h2>Delete recorded events</h2>
-          <p>
-            Event records are kept for 30 days, then deleted automatically. Delete them now if you
-            want: this removes your recorded activity counts and any help requests on this Mac.
-            Your guardian will then see no totals.
-          </p>
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                const r = await purgeEvents();
-                toastInfo(`Deleted ${r.deleted} recorded events.`);
-              })
-            }
-          >
-            Delete recorded events now
-          </button>
-        </>
+        <div className="auris-settings-sections">
+          <section className="auris-settings-section">
+            <Reading value={grade} change={choose} />
+            <div className="actions">
+              <button
+                className="secondary"
+                disabled={busy || !grade || grade === profile.grade}
+                onClick={() => run(async () => update(await request('grade', 'PUT', { grade })))}
+              >
+                Save grade
+              </button>
+            </div>
+          </section>
+          <section className="auris-settings-section">
+            <h3>Activity recording is {profile.recording ? 'on' : 'off'}</h3>
+            <p>
+              Save activity counts, time, platform, direction, result and connection changes locally.
+              Turning this off also stops all family summaries. Consent changes are recorded.
+            </p>
+            <div className="actions">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  run(async () =>
+                    update(await request('consent', 'PUT', { enabled: !profile.recording })),
+                  )
+                }
+              >
+                {profile.recording ? 'Stop recording' : 'Enable recording'}
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    const r = await purgeEvents();
+                    toastInfo(`Deleted ${r.deleted} recorded events.`);
+                  })
+                }
+              >
+                Delete recorded events now
+              </button>
+            </div>
+            <p>
+              <small>
+                Records are kept for 30 days, then deleted automatically. Deleting now clears
+                recorded counts and help requests on this Mac.
+              </small>
+            </p>
+          </section>
+        </div>
       )}
-      <a className="secondary" href={'#' + profile.role + '/link'}>
-        Manage family
-      </a>
-      <button className="primary" disabled={busy} onClick={() => run(() => endSession())}>
-        Sign out
-      </button>
-      {!deleting ? (
-        <button className="secondary" onClick={() => confirm(true)}>
-          Delete account
+      <div className="actions">
+        <a className="secondary" href={'#' + profile.role + '/link'}>
+          Manage family
+        </a>
+        <button className="primary" disabled={busy} onClick={() => run(() => endSession())}>
+          Sign out
         </button>
-      ) : (
-        <>
+        {!deleting && (
+          <button className="secondary" onClick={() => confirm(true)}>
+            Delete account
+          </button>
+        )}
+      </div>
+      {deleting && (
+        <div className="auris-settings-section">
           <p>
             Deleting permanently removes your profile, sessions, activity and links on this Mac.
           </p>
@@ -274,7 +292,7 @@ export function Account({ profile, update }: Update & { profile: Profile }) {
             </div>
           </div>
           {deleteError && <p role="alert">{deleteError}</p>}
-        </>
+        </div>
       )}
       {notice}
     </article>
@@ -331,7 +349,7 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
         screenshots are never shared.
       </p>
       {parent ? (
-        <>
+        <div className="actions">
           <button
             className="primary"
             disabled={busy}
@@ -343,36 +361,49 @@ export function FamilyPanel({ profile }: { profile: Profile }) {
           >
             Create invitation
           </button>
-          {invitation && (
-            <p>
-              One-time code <strong>{invitation.code}</strong> · Expires at{' '}
-              {new Date(invitation.expires).toLocaleTimeString()}. A new code replaces this one.
-            </p>
-          )}
-        </>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              show(undefined);
+              setHelp([]);
+              void run(refresh);
+            }}
+          >
+            Refresh family
+          </button>
+        </div>
       ) : (
         <>
           <Input label="Invitation code" value={code} change={enter} />
-          <button
-            className="primary"
-            disabled={busy || !code}
-            onClick={() => modify('claim', 'POST', { code: code.trim().toUpperCase() })}
-          >
-            Review invitation
-          </button>
+          <div className="actions">
+            <button
+              className="primary"
+              disabled={busy || !code}
+              onClick={() => modify('claim', 'POST', { code: code.trim().toUpperCase() })}
+            >
+              Review invitation
+            </button>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                show(undefined);
+                setHelp([]);
+                void run(refresh);
+              }}
+            >
+              Refresh family
+            </button>
+          </div>
         </>
       )}
-      <button
-        className="secondary"
-        disabled={busy}
-        onClick={() => {
-          show(undefined);
-          setHelp([]);
-          void run(refresh);
-        }}
-      >
-        Refresh family
-      </button>
+      {parent && invitation && (
+        <p>
+          One-time code <strong>{invitation.code}</strong> · Expires at{' '}
+          {new Date(invitation.expires).toLocaleTimeString()}. A new code replaces this one.
+        </p>
+      )}
       {notice}
       {links?.length === 0 && <p>No family links yet.</p>}
       {links?.map((link) => {

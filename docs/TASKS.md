@@ -1,5 +1,9 @@
 # Tasks
 
+## AURIS 2.0 · Stories, Full-Page Reader & Visual Insights gate passed
+- [x] Implement schema v10 (`010.sql`), 8-topic consented recommendation engine with starter fallback, progressive `auris-qwen` Plan+Ch1/Ch2/Ch3 branching, `StoryCoverArt` SVGs, full-page Portal `StoryReader`, persistent story library, SVG Visual Insights, Insights→Stories recommendation flow, and Guardian Family Space shared charts/progress. See [evaluation report](evidence/stories-insights-2.0.md).
+- [ ] Run final release packaging (`pnpm release`) and device installer checks only when explicitly instructed after acceptance gate sign-off.
+
 ## Browser trials · partial
 - [x] Add site-specific outgoing adapters, popup, local model validation, consented Insights and synthetic regression coverage.
 - [ ] Verify native Chrome grants, host framework edits, reload and safety with age-eligible consenting test accounts. Review false positives and Gujarati rewrite coverage. See [matrix](BROWSER_PROTECTION.md).
@@ -268,3 +272,35 @@ before competition submission / Stage 15 competition sign-off).
 - [x] `tests/motion.mjs` acceptance PASS with screenshots + launch
       video in `docs/evidence/motion/`; lint/typecheck/unit/backend/
       Playwright e2e green; verbatim glass diff clean.
+
+## AURIS 2.0 Responsive Integration & Product Gate (2026-12-14, D-021)
+
+- [x] Baseline vs final visual audit across Welcome, Auth, Today, Rewrite,
+      Stories, Full-page Story Reader, Insights, Family Space, Connections,
+      Settings, Diagnostics/Hub, Extension Popup, Floating Replace, and
+      offline/error states (`docs/evidence/13/` + `docs/evidence/motion/`).
+- [x] Laptop layout correction across `1024×768`, `1280×800`, `1366×768`,
+      `1440×900`, `1920×1080`, narrow (`320–390 px`), landscape, IME, and
+      200% zoom viewports (`shell.css`).
+- [x] Non-blocking `LaunchSplash` hydration (`chromeReady` deferral in
+      `App.tsx`) verified with smooth SVG concentric arc draw in recorded
+      frames (`launch-frame-0500ms.png`, `launch-frame-1100ms.png`).
+- [x] Usability, cross-feature & extension polish (`Rewrite.tsx`,
+      `Stories.tsx`, `Account.tsx`, `ChromePanel.tsx`, `Insights.tsx`,
+      `apps/auris-bridge/entrypoints/popup/`, `messaging.ts`), preserving
+      all 40 verbatim upstream Liquid Glass files (`diff -rq` exit 0).
+- [x] Automated post-edit suites PASSED: `pnpm lint`, `pnpm typecheck`,
+      `pnpm test`, `pnpm build`, `pnpm test:backend` (62 passed),
+      `pnpm test:messaging`, `pnpm test:lab`, `pnpm test:bridge`, Playwright
+      E2E (11 passed), `tests/stage10.mjs` PASS (24725 ms UI story gen),
+      `tests/motion.mjs` PASS (22 screenshots), `tests/stage13.mjs` PASS
+      (44 routes, 62 screenshots, 0 console errors, 0 idle rAF/WebGL draws,
+      4 persistent shared WebGL2 contexts), Rust `cargo test --offline`
+      (5 passed, 1 ignored macOS Keychain test).
+- [ ] **Open runtime / hardware checks (reported, not fabricated):**
+      `tests/stage08.mjs` steps 1–5 passed, then step 6 timed out at 120 s
+      awaiting a human click on Chrome's native `chrome.permissions.request()`
+      prompt; `tests/stage09.mjs` (same Chrome gesture dependency) not run
+      in this pass; 0 Android devices/emulators attached (`adb devices -l`
+      empty); native `WKWebView` interactive UI not scripted; no final
+      release installers built per instruction.

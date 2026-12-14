@@ -2,19 +2,19 @@
 @import '@auris/ui/styles.css';
 :root {
   color-scheme: light dark;
-  --quiet: light-dark(#52525b, #b5bac5);
-  --paper: light-dark(#ffffffd9, #191c22db);
-  --line: light-dark(#08090a12, #ffffff17);
-  --accent: light-dark(#075ebc, #82beff);
+  --quiet: light-dark(var(--muted-foreground), #a8b0bd);
+  --paper: light-dark(var(--sig-elevated), var(--sig-elevated));
+  --line: light-dark(var(--sig-hairline), var(--sig-hairline));
+  --accent: light-dark(#145fd0, #7cb0ff);
 }
 body {
   width: 364px;
   min-height: 100vh;
   padding: 16px 18px;
-  background: radial-gradient(ellipse at 82% 28%, #3291ff25, transparent 56%),
-    light-dark(#f4f4f5, #08090a);
-  color: light-dark(#0b0b0c, #f4f4f5);
-  font: 13px/1.45 system-ui;
+  background: radial-gradient(ellipse at 82% 18%, var(--sig-atmosphere), transparent 58%),
+    var(--sig-canvas);
+  color: var(--foreground);
+  font: 13px/1.45 var(--font-sans);
 }
 header,
 .row {
@@ -23,27 +23,34 @@ header,
   gap: 9px;
 }
 header strong {
-  letter-spacing: 0.16em;
-  font-size: 14px;
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+  font-size: 15px;
 }
 header a {
   margin-left: auto;
   color: var(--accent);
-  font-weight: 550;
+  font-weight: 500;
+  text-decoration: none;
+}
+header a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .hero {
-  background: radial-gradient(ellipse at 85% 48%, #0053b6 0%, transparent 52%),
-    linear-gradient(125deg, #08090a, #112d56);
+  background: radial-gradient(ellipse at 85% 48%, #145fd0 0%, transparent 56%),
+    linear-gradient(135deg, var(--sig-carbon), var(--sig-midnight));
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 21px;
+  border-radius: 22px;
   padding: 17px;
-  color: #fff;
-  margin: 14px 0 10px;
+  color: #f4f4f5;
+  margin: 12px 0 10px;
+  border: 1px solid rgba(174, 207, 255, 0.22);
   box-shadow:
-    0 6px 16px #00245621,
-    inset 0 1px 1px #ffffff52;
+    0 8px 20px rgba(8, 12, 24, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .hero svg {
   position: absolute;
@@ -53,9 +60,9 @@ header a {
   z-index: -1;
 }
 .eyebrow {
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.12em;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   color: var(--quiet);
 }
 .hero .eyebrow,
@@ -67,33 +74,35 @@ header a {
   margin-left: 4px;
 }
 h1 {
-  font-size: 19px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.18;
+  font-weight: 400;
+  letter-spacing: -0.017em;
   margin: 6px 0;
-  max-width: 185px;
+  max-width: 195px;
   text-wrap: balance;
 }
 #refresh {
   position: absolute;
-  right: 9px;
-  top: 8px;
-  border-radius: 50%;
-  width: 30px;
-  height: 30px;
-  background: #081933ad;
-  color: white;
-  font-size: 18px;
+  right: 10px;
+  top: 10px;
+  border-radius: 999px;
+  width: 32px;
+  height: 32px;
+  background: rgba(12, 18, 26, 0.72);
+  border: 1px solid rgba(174, 207, 255, 0.24);
+  color: #f4f4f5;
+  font-size: 16px;
   cursor: pointer;
 }
 main,
 form {
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--paper);
   padding: 14px;
   border: 1px solid var(--line);
-  box-shadow: 0 5px 18px #08193309;
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge), 0 4px 14px rgba(8, 12, 24, 0.05);
 }
 form {
   margin-bottom: 10px;
@@ -105,27 +114,41 @@ form {
 form input {
   min-width: 0;
   flex: 1;
-  background: var(--line);
-  padding: 8px;
-  border-radius: 10px;
+  min-height: 36px;
+  background: var(--sig-elevated-2);
+  border: 1px solid var(--sig-hairline);
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: var(--foreground);
 }
 main button,
 form button {
-  padding: 7px 13px;
-  border-radius: 12px;
-  background: #3291ff21;
-  box-shadow: inset 0 1px 1px #ffffff33;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sig-electric) 32%, transparent);
+  background: color-mix(in srgb, var(--sig-electric) 14%, transparent);
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge);
   color: var(--accent);
   font-weight: 600;
   cursor: pointer;
 }
-main button:disabled {
+main button:disabled,
+form button:disabled {
   color: var(--quiet);
-  background: var(--line);
+  background: var(--sig-disabled-bg);
+  border-color: var(--line);
   cursor: default;
 }
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--sig-focus);
+  outline-offset: 2px;
+}
 button:not(:disabled):hover {
-  filter: brightness(1.13);
+  background: color-mix(in srgb, var(--sig-electric) 22%, transparent);
 }
 #pause {
   padding: 0 6px;
@@ -133,7 +156,7 @@ button:not(:disabled):hover {
 #tabs {
   display: flex;
   justify-content: center;
-  margin: 7px auto 12px;
+  margin: 8px auto 12px;
 }
 #website {
   display: block;
@@ -165,17 +188,22 @@ summary {
 }
 #notice {
   color: var(--accent);
+  font-weight: 500;
 }
 @media (prefers-reduced-motion: no-preference) {
   body,
   section:not([hidden]),
   #rows {
-    animation: entry 0.2s ease-out;
+    animation: entry 0.2s var(--ease-out);
   }
   button {
     transition:
-      background 0.18s,
-      filter 0.18s;
+      background-color 0.16s var(--ease-out),
+      border-color 0.16s var(--ease-out),
+      transform 0.14s var(--ease-out);
+  }
+  button:not(:disabled):active {
+    transform: scale(0.98);
   }
   @keyframes entry {
     from {

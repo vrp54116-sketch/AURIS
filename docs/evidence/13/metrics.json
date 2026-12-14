@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T10:20:18.965Z",
+  "generatedAt": "2026-12-14T07:59:03.879Z",
   "platform": {
     "os": "darwin",
     "arch": "arm64",
@@ -15,42 +15,42 @@
   "benchmarks": {
     "themeSweep": {
       "toDark": {
-        "wallMs": 3932,
-        "frameCount": 130,
-        "avgFrameMs": 30.49,
-        "p95FrameMs": 66.7,
+        "wallMs": 3937,
+        "frameCount": 128,
+        "avgFrameMs": 30.84,
+        "p95FrameMs": 66.6,
         "maxFrameMs": 233.3,
-        "approxFps": 32.8
+        "approxFps": 32.4
       },
       "toLight": {
-        "wallMs": 3713,
-        "frameCount": 129,
-        "avgFrameMs": 28.9,
-        "p95FrameMs": 50.1,
-        "maxFrameMs": 83.4,
-        "approxFps": 34.6
+        "wallMs": 3669,
+        "frameCount": 120,
+        "avgFrameMs": 30.67,
+        "p95FrameMs": 66.6,
+        "maxFrameMs": 100,
+        "approxFps": 32.6
       }
     },
-    "onboardingMs": 1350,
+    "onboardingMs": 1884,
     "focusRing": {
       "tag": "A",
       "outlineWidth": "2px",
       "outlineStyle": "solid"
     },
     "connectionAction": {
-      "ms": 281,
+      "ms": 421,
       "codeRequestsSent": 1
     },
-    "rewriteMs": 2849,
+    "rewriteMs": 1322,
     "storyErrorRecovered": true,
-    "storyGenerateMs": 21054
+    "storyGenerateMs": 21985
   },
   "leaksAndContext": {
     "activePersistentWebGL2": 4,
     "webgl2Created": 5,
     "lostContexts": 1,
-    "resizeObserversCreated": 87,
-    "resizeObserversDisconnected": 85,
+    "resizeObserversCreated": 88,
+    "resizeObserversDisconnected": 86,
     "bodySweepCanvasesRemaining": 0,
     "idleRafCalls1s": 0,
     "idleWebGLDraws1s": 0,
@@ -58,7 +58,7 @@
     "maxExpectedSharedWebGL2": 4,
     "note": "Upstream shared singletons: GlassLayer engine (1) + controls runtime (1) + gather (1) + wave-renderer (1) = <= 4 max; 0 new contexts created across route transitions."
   },
-  "routesChecked": 40,
+  "routesChecked": 44,
   "consoleErrors": [],
   "screenshots": [
     "welcome-1440-light.png",
@@ -67,6 +67,9 @@
     "today-320-light.png",
     "today-390-light.png",
     "today-768-light.png",
+    "today-1024-light.png",
+    "today-1280-light.png",
+    "today-1366-light.png",
     "today-1440-light.png",
     "today-1920-light.png",
     "today-568x320-landscape-light.png",
@@ -74,6 +77,9 @@
     "today-320-dark.png",
     "today-390-dark.png",
     "today-768-dark.png",
+    "today-1024-dark.png",
+    "today-1280-dark.png",
+    "today-1366-dark.png",
     "today-1440-dark.png",
     "today-1920-dark.png",
     "today-568x320-landscape-dark.png",

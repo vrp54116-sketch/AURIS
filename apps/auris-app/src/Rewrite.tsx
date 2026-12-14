@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Analysis, ModelStatus } from '@auris/contracts';
 import {
-  GlassDialog, GlassDialogTrigger, GlassDialogContent, GlassDialogTitle,
-  GlassDialogDescription, GlassDialogFooter, GlassDialogClose, toast,
+  GlassButton, GlassDialog, GlassDialogTrigger, GlassDialogContent, GlassDialogTitle,
+  GlassDialogDescription, GlassDialogFooter, GlassDialogClose, GlassTabs, toast,
   ModelReadinessMark, ThoughtLine, modelStatusLabel, type ThoughtPhase,
 } from '@auris/ui';
 import { request } from './hub';
@@ -34,7 +34,11 @@ export function Readiness({ onReady }: { onReady?: (ready: boolean) => void }) {
         Local model · {modelStatusLabel(state)}
         {status?.reason && state !== 'ready' ? ` · ${status.reason}` : ''}
       </p>
-      {status?.reason && <button className="secondary" onClick={() => retry(attempt + 1)}>Retry model</button>}
+      {status?.reason && (
+        <GlassButton size="md" onClick={() => retry(attempt + 1)}>
+          Retry model
+        </GlassButton>
+      )}
     </div>
   );
 }
@@ -128,23 +132,47 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
   return (
     <>
       {signedIn ? <Readiness onReady={setReady} /> : <p>Sign in as a student to check a message.</p>}
-      <div className="actions">
-        {(['outgoing', 'incoming'] as const).map((d) => (
-          <button className={direction === d ? "primary" : "secondary"} key={d} aria-pressed={direction === d} disabled={busy}
-            onClick={() => { edit(draft); choose(d); }}>
-            {d === 'outgoing' ? 'My draft' : 'Received message'}
-          </button>
-        ))}
-      </div>
-      <label className="field">
-        {direction === 'outgoing' ? 'Your draft' : 'Message you received'} · {draft.length}/320
-        <textarea value={draft} maxLength={320} onChange={(e) => edit(e.target.value)}
-          spellCheck={false} autoComplete="off" autoCorrect="off" placeholder="Type or paste a short message" />
-      </label>
-      <p>Choose Check locally to let this Mac analyse this message once. Nothing is sent to others or saved in your activity.</p>
-      <div className="actions">
-        {busy ? <button className="secondary" onClick={cancel}>Cancel check</button> :
-          <button className="primary" disabled={!ready || !draft.trim()} onClick={check}>Check locally</button>}
+      <div className="auris-rewrite-grid">
+        <div className="auris-rewrite-editor">
+          <GlassTabs
+            size="lg"
+            aria-label="Message direction"
+            value={direction}
+            onValueChange={(next) => {
+              if (busy) return;
+              edit(draft);
+              choose(next as Analysis['direction']);
+            }}
+            options={[
+              { value: 'outgoing', label: 'My draft' },
+              { value: 'incoming', label: 'Received message' },
+            ]}
+          />
+          <label className="field">
+            {direction === 'outgoing' ? 'Your draft' : 'Message you received'} · {draft.length}/320
+            <textarea value={draft} maxLength={320} onChange={(e) => edit(e.target.value)}
+              spellCheck={false} autoComplete="off" autoCorrect="off" placeholder="Type or paste a short message" />
+          </label>
+          <p className="auris-muted-note">
+            Choose Check locally to let this Mac analyse this message once. Nothing is sent to others or saved in your activity.
+          </p>
+          <div className="actions">
+            {busy ? (
+              <GlassButton key="cancel" size="lg" onClick={cancel}>
+                Cancel check
+              </GlassButton>
+            ) : (
+              <GlassButton
+                key="check"
+                size="lg"
+                material="tinted"
+                className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                disabled={!ready || !draft.trim()}
+                onClick={check}
+              >
+                Check locally
+              </GlassButton>
+            )}
             {draft && (
               <GlassDialog>
                 <GlassDialogTrigger size="lg">Clear draft</GlassDialogTrigger>
@@ -169,38 +197,62 @@ export function Rewrite({ signedIn }: { signedIn: boolean }) {
                 </GlassDialogContent>
               </GlassDialog>
             )}
-      </div>
-      <div className="auris-thought-wrap">
-        <ThoughtLine phase={phase} />
-      </div>
-      <div role="status">
-        {busy && <p>Analysing on this Mac…</p>}
-        {phase === 'cancelled' && !busy && <p>Check cancelled. Your text is unchanged.</p>}
-        {error && <p>{error} Your text is unchanged.</p>}
-        {result && <article>
-          <h2>Local AI · {result.category}</h2>
-          <p>{result.explanation}</p>
-          {result.action === 'seek_support' && <p><strong>Safety guidance</strong> · You don’t have to handle this alone. Talk with a trusted adult. If anyone is in immediate danger, seek help nearby now. Nothing is reported automatically.</p>}
-          {result.action === 'pause' && <p><strong>Safety guidance</strong> · Take a moment before sending. No verified alternative is available.</p>}
-          {result.alternative && direction === 'outgoing' && <>
-            <p>{result.alternative}</p>
-            <p>Check that this keeps your meaning and boundaries.</p>
-          </>}
-          {((result.alternative && direction === 'outgoing') ||
-            (direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain')) && (
-            <div className="actions">
+          </div>
+        </div>
+
+        <div className="auris-rewrite-output">
+          <div className="auris-thought-wrap">
+            <ThoughtLine phase={phase} />
+          </div>
+          <div role="status">
+            {busy && <p>Analysing on this Mac…</p>}
+            {phase === 'cancelled' && !busy && <p>Check cancelled. Your text is unchanged.</p>}
+            {error && <p>{error} Your text is unchanged.</p>}
+            {!busy && !error && !result && phase !== 'cancelled' && (
+              <article className="auris-rewrite-guide">
+                <h2>Private draft check</h2>
+                <p>
+                  {direction === 'outgoing'
+                    ? 'Paste or type a draft you want to soften. Local AI on this Mac checks tone and suggests a calmer phrasing while keeping your meaning.'
+                    : 'Paste a message you received to inspect hurtful wording, get boundary suggestions, or find support steps.'}
+                </p>
+              </article>
+            )}
+            {result && <article>
+              <h2>Local AI · {result.category}</h2>
+              <p>{result.explanation}</p>
+              {result.action === 'seek_support' && <p><strong>Safety guidance</strong> · You don’t have to handle this alone. Talk with a trusted adult. If anyone is in immediate danger, seek help nearby now. Nothing is reported automatically.</p>}
+              {result.action === 'pause' && <p><strong>Safety guidance</strong> · Take a moment before sending. No verified alternative is available.</p>}
               {result.alternative && direction === 'outgoing' && <>
-                <button className="secondary" onClick={() => { edit(result.alternative!); recordChoice('suggestion_accepted'); }}>Use in draft</button>
-                <button className="secondary" onClick={() => recordChoice('suggestion_dismissed')}>I will not send this</button>
+                <p className="auris-rewrite-alt" dir="auto">{result.alternative}</p>
+                <p>Check that this keeps your meaning and boundaries.</p>
               </>}
-              {direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain' && (
-                <button className="secondary" onClick={() => recordChoice('confirmed_sent')}>
-                  I will send as written
-                </button>
+              {((result.alternative && direction === 'outgoing') ||
+                (direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain')) && (
+                <div className="actions">
+                  {result.alternative && direction === 'outgoing' && <>
+                    <GlassButton
+                      size="lg"
+                      material="tinted"
+                      className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                      onClick={() => { edit(result.alternative!); recordChoice('suggestion_accepted'); }}
+                    >
+                      Use in draft
+                    </GlassButton>
+                    <GlassButton size="lg" onClick={() => recordChoice('suggestion_dismissed')}>
+                      I will not send this
+                    </GlassButton>
+                  </>}
+                  {direction === 'outgoing' && result.category !== 'safe' && result.category !== 'uncertain' && (
+                    <GlassButton size="lg" onClick={() => recordChoice('confirmed_sent')}>
+                      I will send as written
+                    </GlassButton>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        </article>}
+            </article>}
+          </div>
+        </div>
       </div>
     </>
   );

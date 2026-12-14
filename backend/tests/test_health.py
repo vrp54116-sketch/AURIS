@@ -24,5 +24,5 @@ def test_runtime_discloses_only_service_state(client):
     r = client.get("/v1/runtime", headers={"Origin": "tauri://localhost"})
     assert r.headers["access-control-allow-origin"] == "tauri://localhost"
     assert r.json().keys() == {"service", "database", "schema", "model"}
-    assert r.json()["database"] == "ready" and r.json()["schema"] == 9
+    assert r.json()["database"] == "ready" and r.json()["schema"] == 10
     assert client.get("/v1/runtime", headers={"Origin": "https://untrusted.example"}).status_code == 403

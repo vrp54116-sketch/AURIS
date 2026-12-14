@@ -10,6 +10,7 @@ import {
   LaunchLogo,
   ModelReadinessMark,
   StoryFlowArt,
+  StoryCoverArt,
   ThoughtLine,
   modelStatusLabel,
   BAR,
@@ -57,6 +58,7 @@ describe('@auris/ui', () => {
     expect(RangeSlider).toBeTypeOf('function');
     expect(AurisMark).toBeTypeOf('function');
     expect(AurisWordmark).toBeTypeOf('function');
+    expect(StoryCoverArt).toBeTypeOf('function');
   });
 
   it('exports Signature motion primitives bound to real model states', () => {

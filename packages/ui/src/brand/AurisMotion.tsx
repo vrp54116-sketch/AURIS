@@ -68,7 +68,7 @@ function useMotionPaused<T extends Element>() {
 
 /** Total visual introduction budget (ms). App dismissal is capped by this;
  * it never waits on the model, and init runs in parallel underneath. */
-export const LAUNCH_MS = 1250;
+export const LAUNCH_MS = 1200;
 export const LAUNCH_STATIC_MS = 450;
 
 const WORD = 'AURIS';
@@ -97,6 +97,21 @@ export function LaunchLogo({
           className="launch-icon"
           style={{ width: size, height: size }}
         >
+          {/* Subtle resting guide arcs so frame 0 reads clearly as the AURIS lens. */}
+          <path
+            d="M8.5 23.5A11 11 0 1 1 23.5 23.5"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            opacity="0.14"
+          />
+          <path
+            d="M12.2 20A5.8 5.8 0 1 1 19.8 20"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            opacity="0.1"
+          />
           {/* Same paths as AurisMark (packages/ui/src/brand/AurisBrand.tsx). */}
           <path
             className="launch-arc launch-arc-outer"
@@ -124,7 +139,7 @@ export function LaunchLogo({
           <span
             key={i}
             className="launch-letter"
-            style={{ '--launch-delay': `${550 + i * 55}ms` } as CSSProperties}
+            style={{ '--launch-delay': `${360 + i * 45}ms` } as CSSProperties}
           >
             {letter}
           </span>

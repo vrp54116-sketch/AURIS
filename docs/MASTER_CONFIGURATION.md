@@ -97,6 +97,10 @@ via upstream Sweep. No generic CSS-blur imitations, invented palettes,
 > **Signature addendum (2026-12-13, D-016):** an additive `--sig-*` brand layer
 > derived from the existing logo anchors sits over the verbatim upstream core;
 > upstream tokens, Sweep palette and glass files remain byte-identical.
+> **Responsive integration addendum (2026-12-14, D-021):** laptop workspace
+> proportions (`200–228 px` rail, `24–36 px` gutter, `1040 px` left-aligned
+> `<main>`), non-blocking splash hydration, collapsible diagnostics, and
+> extension popup/Replace alignment; release installers remain deferred.
 gradients (except upstream effects), emoji icons, fake metrics, or
 decorative clutter. Legible reading surfaces/charts; verified WebGL
 with documented fallback; real screenshots, no unsupported visual

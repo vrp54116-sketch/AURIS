@@ -107,6 +107,11 @@ async function send(msg: Command = { type: 'refresh' }) {
   granted = !!pair?.lab;
   button('site').disabled = !granted && (!active || !result.desiredLab);
   button('site').textContent = granted ? 'Remove access' : 'Allow access';
+  if (active && result.desiredLab && !granted && !notice.textContent) {
+    notice.textContent = 'Chat Lab is enabled in AURIS — click Allow access below to grant Chrome permission.';
+  } else if (!model && !result.paired && !notice.textContent) {
+    notice.textContent = 'Start AURIS on your Mac, then refresh to connect.';
+  }
   el('loop').hidden = !result.desiredLab && !labAccess;
   el('revoke').hidden = !labAccess;
   el('recording').textContent = result.recording

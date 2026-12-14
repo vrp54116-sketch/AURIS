@@ -307,7 +307,7 @@ try {
   await page.waitForTimeout(1600);
   await expect(page.getByText(/AI ready/)).toBeVisible({ timeout: 120000 });
   await page.getByRole('combobox', { name: 'Story topic' }).click();
-  await page.getByRole('option', { name: /Checking before forwarding/ }).click();
+  await page.getByRole('option', { name: /Digital responsibility/ }).click();
   await page.getByRole('button', { name: 'Create story' }).click();
   await page.waitForSelector('.auris-story-pending', { timeout: 10000 });
   await page.waitForTimeout(900);

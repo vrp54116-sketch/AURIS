@@ -109,6 +109,7 @@ def install(app, *, lan_mode=False):
             return reject(400, "Invalid request.")
         if lan_mode and request.url.query and not (
             (path == "/v1/insights" and request.method in ("GET", "OPTIONS"))
+            or (path == "/v1/stories/suggest" and request.method in ("GET", "OPTIONS"))
             or (
                 path.startswith("/v1/family/")
                 and path.endswith("/summary")

@@ -398,6 +398,8 @@ try {
     [390, 844, '390'],
     [768, 1024, '768'],
     [1024, 768, '1024'],
+    [1280, 800, '1280'],
+    [1366, 768, '1366'],
     [1440, 900, '1440'],
     [1920, 1080, '1920'],
     [568, 320, '568x320-landscape'],
@@ -423,8 +425,16 @@ try {
     for (const [w, h, tag] of widths) {
       await page.setViewportSize({ width: w, height: h });
       await auditLayout(page, `today-${tag}-${theme}`);
+      if (w >= 1024) {
+        const railGap = await page.evaluate(() => {
+          const r = document.querySelector('.rail')?.getBoundingClientRect();
+          const m = document.querySelector('main')?.getBoundingClientRect();
+          return r && m ? Math.round(m.left - r.right) : 0;
+        });
+        expect(railGap, `Sidebar-to-main gap at ${tag}`).toBeLessThanOrEqual(48);
+      }
       report.routesChecked++;
-      if (['320', '390', '768', '1440', '1920', '568x320-landscape', '844x390-landscape'].includes(tag)) {
+      if (['320', '390', '768', '1024', '1280', '1366', '1440', '1920', '568x320-landscape', '844x390-landscape'].includes(tag)) {
         await snap(`today-${tag}-${theme}`, false);
       }
     }
@@ -511,8 +521,8 @@ try {
   await page.goto(`${APP_ORIGIN}/#student/stories`, { waitUntil: 'networkidle' });
   await expect(page.getByText(/AI ready/)).toBeVisible({ timeout: 25000 });
   // Open saved story first so we verify previous story stays visible on failed/cancelled create
-  await page.getByRole('button', { name: 'Read' }).first().click();
-  await expect(page.getByRole('heading', { name: 'A Calm Reply in Group Chat' })).toBeVisible();
+  await page.getByRole('button', { name: /^(Read|Resume)$/ }).first().click();
+  await expect(page.getByLabel('Story reader').getByRole('heading', { name: 'A Calm Reply in Group Chat' })).toBeVisible();
   allowExpected503 = true;
   await page.route('**/v1/stories/generate', async (route) => {
     await route.fulfill({
@@ -524,7 +534,7 @@ try {
   const createBtn = page.getByRole('button', { name: 'Create story' });
   await createBtn.click();
   await expect(page.locator('p[role="alert"]').filter({ hasText: 'Simulated model error' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'A Calm Reply in Group Chat' })).toBeVisible();
+  await expect(page.getByLabel('Story reader').getByRole('heading', { name: 'A Calm Reply in Group Chat' })).toBeVisible();
   await expect(createBtn).toBeEnabled(); // Not stuck pending!
   await snap('stories-error-1440-light');
   await page.unroute('**/v1/stories/generate');
@@ -546,7 +556,7 @@ try {
     { timeout: 10000 },
   );
   await page.getByRole('button', { name: 'Start reading' }).click();
-  await expect(page.getByText('Part 1 of 3')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/Part 1 of 3|Chapter 1 of 3/).first()).toBeVisible({ timeout: 10000 });
   await snap('stories-reader-1440-light');
   await setThemeInPlace(page, 'dark');
   await snap('stories-reader-1440-dark');
@@ -558,9 +568,10 @@ try {
     await page.goto(`${APP_ORIGIN}/#student/${r}`, { waitUntil: 'networkidle' });
   }
   await page.waitForTimeout(500);
-  // Idle GPU & rAF quiescence probe on Today (settled 800ms -> measure 1000ms idle)
+  // Idle GPU & rAF quiescence probe on Today (dismiss splash, settle 900ms -> measure 1000ms idle)
   await page.goto(`${APP_ORIGIN}/#student/today`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(800);
+  await page.locator('[data-testid="auris-splash"]').click().catch(() => {});
+  await page.waitForTimeout(1000);
   const idleGpu = await page.evaluate(
     () =>
       new Promise((res) => {

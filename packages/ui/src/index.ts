@@ -107,6 +107,7 @@ export {
 
 export { AurisMark, AurisWordmark } from './brand/AurisBrand';
 export { AurisArt, type AurisArtKind } from './brand/AurisArt';
+export { StoryCoverArt } from './brand/StoryCoverArt';
 export { AurisSwitch } from './brand/AurisSwitch';
 export {
   ConnectArcs,

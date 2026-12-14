@@ -496,10 +496,15 @@ export function ChromePanel({
                       : 'Detection unavailable'}
                 </span>
                 <p>{chromeInfo.reason}</p>
-                <small>
-                  Method: {chromeInfo.method} — AURIS never inventories unrelated apps or reads your
-                  browser profiles.
-                </small>
+                <details className="auris-tech-details">
+                  <summary>How browser detection works</summary>
+                  <p>
+                    <small>
+                      Method: {chromeInfo.method} — AURIS only checks for desktop Google Chrome and
+                      never scans unrelated apps or reads your browser profiles.
+                    </small>
+                  </p>
+                </details>
               </div>
             ) : (
               <div className="auris-status-box">
@@ -579,10 +584,15 @@ export function ChromePanel({
                 <span className="auris-pill auris-pill--paired">
                   Verified local build · v{archiveManifest.version}
                 </span>
-                <small className="auris-mono">
-                  SHA-256: {archiveManifest.sha256.slice(0, 16)}… · {archiveManifest.files} files ·
-                  manifest.json at root · commit {archiveManifest.commit.slice(0, 8)}
-                </small>
+                <p>Download the extension package, unzip it, and load it in Chrome.</p>
+                <details className="auris-tech-details">
+                  <summary>Technical package details</summary>
+                  <small className="auris-mono">
+                    SHA-256: {archiveManifest.sha256.slice(0, 16)}… · {archiveManifest.files} files ·
+                    manifest.json at root · commit {archiveManifest.commit.slice(0, 8)} · Extension
+                    ID: njoigpbnempdikkbjkghnpmoegpffkcp
+                  </small>
+                </details>
               </div>
             ) : archiveError ? (
               <p role="alert">{archiveError}</p>
@@ -660,8 +670,7 @@ export function ChromePanel({
                 containing <code>manifest.json</code> (not the parent folder or the .zip file).
               </li>
               <li>
-                Verify extension ID <code>njoigpbnempdikkbjkghnpmoegpffkcp</code> appears, then
-                open the AURIS Bridge popup from Chrome’s toolbar.
+                Open the <strong>AURIS Bridge</strong> icon in Chrome’s toolbar to connect.
               </li>
             </ol>
           </article>
@@ -699,9 +708,21 @@ export function ChromePanel({
                 )}
                 {error && <p role="alert">{error}</p>}
                 {!devices && (
-                  <p role="status">
-                    Connection unknown · checking Mac Hub. Refreshes automatically.
-                  </p>
+                  <div className="auris-status-box" role="status">
+                    <span className="auris-pill auris-pill--unknown">Mac Hub offline</span>
+                    <p>
+                      Could not reach the local Mac Hub to check your extension status. Make sure
+                      AURIS Hub is running, then try again.
+                    </p>
+                    <div className="actions">
+                      <button type="button" className="secondary" onClick={() => void refresh()}>
+                        Retry connection
+                      </button>
+                      <a className="secondary" href="#student/diagnostics">
+                        Open Hub status
+                      </a>
+                    </div>
+                  </div>
                 )}
                 {devices?.length === 0 && (
                   <div className="auris-status-box">

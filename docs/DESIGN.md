@@ -256,3 +256,42 @@ new WebGL surfaces (launch/readiness/thought/connection art is SVG/CSS).
   light, 320–1920 px, reduced-motion static launch, rewrite
   analysing/success/error/cancelled, story generating/revealed/chapter,
   theme-Sweep mid-band, family connected arcs, insights chart.
+
+---
+
+## AURIS 2.0 Responsive Integration & Extension Consistency (2026-12-14, D-021)
+
+- **Laptop & desktop proportion correction (`apps/auris-app/src/shell.css`):**
+  Removed left-margin auto centering inside `.workspace` that previously left
+  116–190 px voids between the navigation rail and `<main>` on `1280×800`,
+  `1366×768`, and `1440×900` laptops. `.workspace` uses
+  `grid-template-columns: clamp(200px, 16vw, 228px) minmax(0, 1fr)` with
+  `gap: clamp(24px, 2.5vw, 36px)`, left-aligned `<main>` (`max-width: 1040px`,
+  `margin: clamp(16px, 2.8vh, 32px) 0 28px`), compact top header (`71 px` at
+  `10px 0 12px` padding), fluid display scale (`clamp(32px, 3.2vw, 46px)`),
+  and responsive 2-column `.auris-today-grid`, `.auris-rewrite-grid`,
+  `.auris-settings-sections`, and `.auris-story-selects` layouts. Safe-area
+  insets (`env(safe-area-inset-*)`) and IME height checks (`390×420`) remain
+  clean with zero horizontal overflow (`320–1920 px`).
+- **Launch composition without main-thread starvation (`App.tsx`):**
+  Deferred mounting `<header>` and `<main>` WebGL2 Liquid Glass surfaces for
+  620 ms during `LaunchSplash` (cancelled immediately on early dismissal or
+  under `prefers-reduced-motion`) while session restore and Hub model status
+  polling still start on mount. This keeps `LaunchSplash` WebGL-free
+  (`splashCanvases: 0`) so `.launch-arc` (`auris-draw`) sweeps cleanly before
+  the `AURIS` wordmark resolves (`motion.mjs` verified
+  `arcDashoffset: "0.67302px"`, `launch-frame-0500ms.png`,
+  `launch-frame-1100ms.png`).
+- **Cohesive Liquid Glass & Extension polish (`Rewrite.tsx`, `Account.tsx`,
+  `ChromePanel.tsx`, `Insights.tsx`, `apps/auris-bridge`):**
+  Converted Rewrite direction toggles to `GlassTabs`, added distinct React
+  `key`s on morphing `GlassButton`s to eliminate `<GlassSwap>` label smear,
+  relocated SHA-256/extension-ID metadata into collapsible
+  `<details class="auris-tech-details">`, added actionable Hub recovery
+  controls to Chrome/Insights/Family offline cards, restyled the Chrome popup
+  with `--sig-*` tokens and `Allow access` guidance, and upgraded the
+  shadow-DOM Floating Replace control to an AURIS Midnight capsule with an
+  inline `AurisMark` SVG and `cubic-bezier(0.23, 1, 0.32, 1)` entrance.
+- **Verbatim core parity:** `diff -rq -x '._*'
+  references/liquid-glass/src/components/liquid-glass
+  packages/ui/src/components/liquid-glass` exits `0` across all 40 files.

@@ -16,7 +16,14 @@ from . import contracts as c
 from .analysis import Analyzer
 from .security import error, install
 from .store import HOME, Store, password_hash, stamp
-from .stories import StoryEngine, suggest as story_suggest
+from .stories import (
+    StoryEngine,
+    get_story_detail,
+    list_story_rows,
+    save_story_row,
+    suggest as story_suggest,
+    update_story_progress,
+)
 
 
 def transaction(request: Request):
@@ -66,7 +73,8 @@ Parent = Annotated[sqlite3.Row, Depends(require("parent"))]
 
 
 def profile(row):
-    return c.Profile(**{k: row[k] for k in c.Profile.model_fields})
+    keys = set(row.keys()) if hasattr(row, "keys") else set(row)
+    return c.Profile(**{k: row[k] for k in c.Profile.model_fields if k in keys})
 
 
 def issue(request, db, user):
@@ -790,23 +798,53 @@ def create_app(
         db.execute("DELETE FROM stories WHERE student=?", (user["id"],))
         return c.EventDeletion(deleted=deleted, retention_days=RETENTION_DAYS)
 
-    # --- Stage 10: Stories (student-only; generation input is theme only) --
+    # --- AURIS 2.0 Stories (student-only; generation input is theme only) ---
+
+    def _sync_story_engine(request: Request):
+        engine = request.app.state.story_engine
+        infl = request.app.state.inference
+        if hasattr(infl, "state"):
+            if getattr(infl, "state", "") == "ready" or engine.state == "ready":
+                engine.state = "ready"
+            else:
+                engine.state = getattr(infl, "state", engine.state)
+            engine.version = getattr(infl, "version", engine.version) or engine.version
+        return engine
 
     @app.get("/v1/stories/suggest")
     def story_suggest_get(request: Request, db: DB, user: Student) -> c.StorySuggest:
         rows = db.execute(
-            """SELECT at,category,outcome,direction FROM events
+            """SELECT at,category,outcome,direction,platform FROM events
                WHERE student=? AND recording AND kind='activity' ORDER BY seq DESC LIMIT 500""",
             (user["id"],),
         ).fetchall()
-        tz_name = "UTC"
+        story_rows = db.execute(
+            "SELECT theme, completed FROM stories WHERE student=? ORDER BY updated_at DESC LIMIT 50",
+            (user["id"],),
+        ).fetchall()
+        completed_themes = [r["theme"] for r in story_rows if r["completed"]]
+        saved_themes = [r["theme"] for r in story_rows]
+        tz_name = request.query_params.get("timezone", "UTC")
         try:
             from zoneinfo import ZoneInfo as _ZI
 
             today_local = datetime.now(_ZI(tz_name)).date()
         except Exception:  # noqa: BLE001
+            tz_name = "UTC"
             today_local = datetime.now(timezone.utc).date()
-        return story_suggest([dict(r) for r in rows], bool(user["recording"]), today_local, tz_name)
+        return story_suggest(
+            [dict(r) for r in rows],
+            bool(user["recording"]),
+            today_local,
+            tz_name,
+            completed_themes=completed_themes,
+            saved_themes=saved_themes,
+        )
+
+    @app.put("/v1/stories/preferences")
+    def story_preferences(body: c.ReaderPrefs, db: DB, user: Student) -> c.Profile:
+        db.execute("UPDATE users SET reader_font_size=? WHERE id=?", (body.font_size, user["id"]))
+        return profile(user).model_copy(update={"reader_font_size": body.font_size})
 
     @app.post("/v1/stories/generate")
     async def story_generate(body: c.StoryGenerate, request: Request, owner: str = Depends(student_id)) -> c.Story:
@@ -816,112 +854,42 @@ def create_app(
         with request.app.state.store.transaction() as db:
             row = db.execute("SELECT grade FROM users WHERE id=?", (owner,)).fetchone()
             grade = row["grade"] if row else None
-        engine = request.app.state.story_engine
-        # Mirror analyzer readiness (both runtimes talk to the same Ollama):
-        # ready if either runtime reports ready; never downgrade a ready engine.
-        infl = request.app.state.inference
-        if hasattr(infl, "state"):
-            if getattr(infl, "state", "") == "ready" or engine.state == "ready":
-                engine.state = "ready"
-            else:
-                engine.state = getattr(infl, "state", engine.state)
-            engine.version = getattr(infl, "version", engine.version) or engine.version
+        engine = _sync_story_engine(request)
         story = await engine.generate_story(body, grade, owner, request.is_disconnected)
         student_id(request)  # Recheck revocation after long inference.
         request.state.story_ms = int((_t.monotonic() - started) * 1000)
         return story
 
-    def _story_row(db, rid: str, student_id: str):
-        row = db.execute("SELECT * FROM stories WHERE id=? AND student=?", (rid, student_id)).fetchone()
-        if not row:
-            raise HTTPException(404, "Story unavailable.")
-        return row
-
-    def _story_out(row):
-        import json as _j
-
-        scenes = _j.loads(row["scenes"] or "[]")
-        story = c.Story(title=row["title"], introduction=row["introduction"],
-                        scenes=[c.StoryScene(text=s["text"],
-                                               choices=[c.StoryChoice(id=ch["id"], text=ch["text"],
-                                                                     consequence=ch.get("consequence", ""))
-                                                          for ch in s.get("choices", [])])
-                                for s in scenes],
-                        reflection=row["reflection"], next_step=row["next_step"],
-                        theme=row["theme"], language=row["language"])
-        choices = _j.loads(row["choices"] or "[]")
-        return story, choices
+    @app.post("/v1/stories/continue")
+    async def story_continue(body: c.StoryContinue, request: Request, owner: str = Depends(student_id)) -> c.StoryNode:
+        with request.app.state.store.transaction() as db:
+            row = db.execute("SELECT grade FROM users WHERE id=?", (owner,)).fetchone()
+            grade = row["grade"] if row else None
+        engine = _sync_story_engine(request)
+        node = await engine.continue_story(body, grade, owner, request.is_disconnected)
+        student_id(request)
+        return node
 
     @app.post("/v1/stories", status_code=201)
     def story_save(body: c.StorySave, db: DB, user: Student) -> c.StoryMeta:
-        import json as _j
-
-        valid_ids = {ch.id for sc in body.story.scenes for ch in sc.choices}
-        for ch in body.choices:
-            if ch.id not in valid_ids:
-                raise HTTPException(422, "Check the story choices.")
-        sid = str(uuid4())
-        now = stamp()
-        scenes_json = _j.dumps([{"text": s.text, "choices": [{"id": ch.id, "text": ch.text, "consequence": ch.consequence} for ch in s.choices]} for s in body.story.scenes], ensure_ascii=False)
-        db.execute(
-            """INSERT INTO stories(id,student,title,theme,language,introduction,scenes,reflection,next_step,chapter,choices,completed,approved_at,updated_at)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (sid, user["id"], body.story.title, body.story.theme, body.story.language,
-             body.story.introduction, scenes_json, body.story.reflection, body.story.next_step,
-             0, _j.dumps([ch.model_dump() for ch in body.choices]), int(body.completed), now, now),
-        )
-        return c.StoryMeta(id=sid, title=body.story.title, theme=body.story.theme,
-                           language=body.story.language, approved_at=now,
-                           completed=body.completed, chapter=0, choices_made=len(body.choices))
+        return save_story_row(db, user["id"], body)
 
     @app.get("/v1/stories")
     def story_list(db: DB, user: Student) -> list[c.StoryMeta]:
-        rows = db.execute("SELECT * FROM stories WHERE student=? ORDER BY approved_at DESC LIMIT 50", (user["id"],)).fetchall()
-        import json as _j
-
-        out = []
-        for r in rows:
-            out.append(c.StoryMeta(id=r["id"], title=r["title"], theme=r["theme"],
-                                   language=r["language"], approved_at=r["approved_at"],
-                                   completed=bool(r["completed"]), chapter=r["chapter"],
-                                   choices_made=len(_j.loads(r["choices"] or "[]"))))
-        return out
+        return list_story_rows(db, user["id"])
 
     @app.get("/v1/stories/{story_id}")
     def story_get(story_id: str, db: DB, user: Student):
-        row = _story_row(db, story_id, user["id"])
-        story, choices = _story_out(row)
-        return {"story": story.model_dump(mode="json"), "chapter": row["chapter"],
-                "choices": choices, "completed": bool(row["completed"])}
+        return get_story_detail(db, story_id, user["id"])
 
     @app.put("/v1/stories/{story_id}/progress")
     def story_progress(story_id: str, body: dict, db: DB, user: Student):  # type: ignore[type-arg]
-        row = _story_row(db, story_id, user["id"])
-        story, _ = _story_out(row)
-        valid = {ch.id for sc in story.scenes for ch in sc.choices}
-        chapter = body.get("chapter")
-        choices = body.get("choices") or []
-        completed = bool(body.get("completed", False))
-        if not isinstance(chapter, int) or not (0 <= chapter <= 3):
-            raise HTTPException(422, "Check the story progress.")
-        if not isinstance(choices, list) or len(choices) > 30:
-            raise HTTPException(422, "Check the story choices.")
-        clean = []
-        for item in choices:
-            cid = item.get("id") if isinstance(item, dict) else None
-            if cid not in valid:
-                raise HTTPException(422, "Check the story choices.")
-            clean.append({"id": cid, "consequence_shown": bool(item.get("consequence_shown", False))})
-        import json as _j
-
-        db.execute("UPDATE stories SET chapter=?, choices=?, completed=?, updated_at=? WHERE id=?",
-                   (chapter, _j.dumps(clean), int(completed), stamp(), story_id))
-        return {"ok": True}
+        return update_story_progress(db, story_id, user["id"], body)
 
     @app.delete("/v1/stories/{story_id}", status_code=204)
     def story_delete(story_id: str, db: DB, user: Student):
-        row = _story_row(db, story_id, user["id"])
-        db.execute("DELETE FROM stories WHERE id=?", (story_id,))
+        get_story_detail(db, story_id, user["id"])
+        db.execute("DELETE FROM stories WHERE id=? AND student=?", (story_id, user["id"]))
 
     @app.get("/v1/family/{link_id}/lessons")
     def lessons(link_id: str, db: DB, user: Parent) -> c.LessonCompletion:

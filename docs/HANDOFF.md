@@ -1,5 +1,8 @@
 # Handoff
 
+## 13 December 2026 · AURIS 2.0 Stories, Reader, Insights & Family Space — Acceptance Gate Passed
+Read [the evaluation report](evidence/stories-insights-2.0.md) first. Schema v10 (`010.sql`) preserves existing data, adds SQLite `users.reader_font_size` and v2 branching story persistence (`story_data`, `active_path`, `reading_pct`), and powers the 8-topic consented recommendation engine, progressive local `auris-qwen` generation (`POST /v1/stories/generate` + `/v1/stories/continue`), Portal-based full-page `StoryReader` (`Escape`/Android back, `15–23px`, unglassed prose), topic-specific `StoryCoverArt`, persistent library (`Continue reading` / `Completed stories` / `Saved stories` / slide-to-delete), SVG Visual Insights charts, Insights→Stories handoff, and privacy-preserving Guardian Family Space (`GuardianLessons` + shared KPI/charts + complementary `<5` suppression + help requests). All checks passed after final edits (`diff -rq` UI parity clean, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, 62 backend pytest tests, Stage 13 visual QA `56` captures, Playwright core suite `10 passed / 1 model-gated skipped`, live `auris-qwen` `tests/stage10.mjs` `46.8s`, and synthetic Insights/Family/Portal visual QA). Stopped before release installers as requested; existing out-of-scope `auris-bridge` popup in `tests/stage09.mjs` remains untouched.
+
 ## 13 December 2026 · Browser trials, partial
 Read the [acceptance matrix](BROWSER_PROTECTION.md) and [Bridge guide](../apps/auris-bridge/README.md). Use the current source Hub with the rebuilt extension. Older packaged Hubs do not return the signed web capability. Do not infer coverage from site recognition. No real accounts verified, no incoming real-site access and no release installers. The previous Lab-only scope is historical.
 
@@ -605,3 +608,62 @@ group. Readiness copy changed to `Local model · AI ready · auris-qwen`
 (e2e/stage13 assertions updated accordingly). Stage 13 full rerun not
 repeated this pass; its readiness assertions were updated and the
 equivalent flows pass via e2e + motion harness.
+
+## AURIS 2.0 Responsive Integration & Product Gate — 2026-12-14 (D-021)
+
+Comprehensive UI/UX integration, laptop layout fix, LaunchLogo paint fix,
+usability polish, and cross-feature verification across `@auris/app`,
+`@auris/ui`, and `@auris/bridge` (with no release packaging generated).
+
+### Key Changes
+- **Laptop & responsive layout (`apps/auris-app/src/shell.css`):** Fixed
+  116–190 px sidebar-to-content gap by removing `margin: auto` on `.auris
+  main`, using `grid-template-columns: clamp(200px, 16vw, 228px) minmax(0, 1fr)`
+  with `gap: clamp(24px, 2.5vw, 36px)`, left-aligned `main` (`max-width:
+  1040px`), compact header (`71 px`), fluid display heading, KPI baseline
+  alignment, dark-mode disabled chapter pill legibility, fullscreen reader
+  entrance animation, and 2-column laptop grids (`Today`, `Rewrite`,
+  `Settings`, `Connections`, `Story` selectors).
+- **Launch & motion (`apps/auris-app/src/App.tsx`, `AurisMotion.tsx`,
+  `liquid-glass.css`):** Added `chromeReady` 620 ms WebGL2 mount deferral
+  (cancelled on immediate dismiss / reduced motion) while session restore &
+  Hub readiness run in parallel on mount, restoring smooth 60 fps SVG
+  `auris-draw` strokes on `LaunchSplash`. Added `key`s to morphing
+  `GlassButton`s in `Rewrite.tsx` to fix `<GlassSwap>` crossfade text
+  smear, and converted Rewrite direction toggles to `GlassTabs`.
+- **Usability & Extension consistency (`ChromePanel.tsx`, `Insights.tsx`,
+  `Account.tsx`, `Stories.tsx`, `apps/auris-bridge`):** Moved SHA-256 /
+  extension-ID details into `<details class="auris-tech-details">`; added
+  actionable Hub retry + Hub status actions on offline cards; updated
+  extension popup (`--sig-*` tokens, explicit `Allow access` guidance) and
+  Floating Replace capsule (`AurisMark` SVG + Midnight theme).
+- **Test alignment (`tests/stage13.mjs`, `tests/stage08.mjs`,
+  `tests/motion.mjs`):** Added `1280×800` & `1366×768` laptop assertions
+  (`railGap <= 48 px`), aligned status/alert selectors, and synced the
+  `Digital responsibility` topic selector.
+
+### Post-Edit Verification (all executed after final code edit)
+- `diff -rq -x '._*' references/liquid-glass/src/components/liquid-glass packages/ui/src/components/liquid-glass`: exit 0 (40 files byte-identical).
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`: all exited 0.
+- `pnpm test:backend`: `62 passed` (1 Starlette deprecation warning).
+- `pnpm test:messaging`, `pnpm test:lab`, `pnpm test:bridge`: exited 0.
+- `AURIS_TEST_MODEL=1 pnpm exec playwright test tests/e2e/account.spec.ts tests/e2e/app.spec.ts tests/e2e/shell.spec.ts --workers=1 --timeout=120000`: `11 passed`.
+- `node tests/stage10.mjs`: PASS (`story generated (UI) in 24725ms`, explicit save & Guardian shared lesson count verified).
+- `AURIS_MOTION_SKIP_BUILD=1 node tests/motion.mjs`: PASS (`22` screenshots + `launch-light.webm`; `arcDashoffset: "0.67302px"`, `splashCanvases: 0`).
+- `node tests/stage13.mjs`: PASS (`routesChecked: 44`, `screenshots: 62`, `activePersistentWebGL2: 4`, `0` console errors, `0` idle rAF/WebGL draws, `rewriteMs: 1322`, `storyGenerateMs: 21985`).
+- `cargo test --offline` (`apps/auris-app/src-tauri`): `5 passed; 0 failed; 1 ignored` (Keychain item test).
+
+### Open Blockers / Deferred Items
+1. **Interactive Chrome host permission tests:** `node tests/stage08.mjs`
+   passed steps 1–5 (ZIP parity, standalone mode, clean install, missing ZIP
+   error, pairing expiry) then timed out at 120 s on step 6 (`#site`
+   `chrome.permissions.request()` prompt awaits an interactive Chrome user
+   click); `node tests/stage09.mjs` shares that native browser gesture
+   requirement and was not run unattended.
+2. **Device / native runtime gaps:** `adb devices -l` listed 0 attached
+   Android devices (`emulator` not installed), so mobile Android layouts were
+   verified in responsive Chromium (`320–390 px`, landscape, `390×420` IME)
+   and Rust tests rather than an APK on hardware; macOS `WKWebView` runtime
+   UI was not interactively scripted.
+3. **Final release installers:** Deliberately skipped per instruction ("Do
+   not generate final release artifacts yet").

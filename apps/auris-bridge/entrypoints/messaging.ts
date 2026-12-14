@@ -43,22 +43,36 @@ function surface() {
   const root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `
-    div{display:flex;color:white;background:#074993f5;border-radius:14px;backdrop-filter:blur(16px);
-    box-shadow:0 3px 14px #00152e42,inset 0 1px 1px #ffffff82;overflow:hidden;align-items:center}
-    button{background:linear-gradient(#ffffff26,transparent);color:inherit;border:0;height:34px;padding:0 11px;
-    font:600 13px system-ui;cursor:pointer}button:hover,button:focus-visible{background:#ffffff32}
-    button:first-child:before{content:'';display:inline-block;width:15px;height:15px;vertical-align:-3px;
-    border:2px solid white;border-bottom-color:transparent;border-radius:50%;box-sizing:border-box;
-    background:radial-gradient(circle,white 2px,transparent 2.5px);margin-right:6px}button+button{border-left:1px solid #ffffff42}
-    @media(prefers-reduced-motion:no-preference){div{animation:appear .18s ease-out} @keyframes appear{from{opacity:0;transform:translateY(3px)}}}`;
+    div{display:flex;align-items:center;color:#f4f4f5;background:linear-gradient(155deg,rgba(12,18,26,.94),rgba(18,42,78,.93));
+    border:1px solid rgba(174,207,255,.34);border-radius:999px;backdrop-filter:blur(16px);
+    box-shadow:0 8px 24px rgba(8,12,24,.3),inset 0 1px 0 rgba(255,255,255,.26);overflow:hidden}
+    button{display:inline-flex;align-items:center;gap:6px;background:transparent;color:inherit;border:0;height:36px;padding:0 12px;
+    font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(0.23,1,0.32,1)}
+    button:hover:not(:disabled){background:rgba(255,255,255,.14)}
+    button:focus-visible{outline:2px solid #3291ff;outline-offset:-2px;background:rgba(50,145,255,.2)}
+    button:disabled{opacity:.72;cursor:default}
+    button+button{border-left:1px solid rgba(174,207,255,.22);padding:0 11px;font-size:15px}
+    .mark{display:inline-flex;width:16px;height:16px;flex:none}
+    @media(prefers-reduced-motion:no-preference){div{animation:aurisAppear .2s cubic-bezier(0.23,1,0.32,1)}
+    @keyframes aurisAppear{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}}`;
   const bar = document.createElement('div');
   const action = document.createElement('button'),
     close = document.createElement('button');
+  const mark = document.createElement('span');
+  mark.className = 'mark';
+  mark.setAttribute('aria-hidden', 'true');
+  mark.innerHTML =
+    '<svg viewBox="0 0 32 32" fill="none" width="16" height="16"><path d="M8.5 23.5A11 11 0 1 1 23.5 23.5" stroke="#f4f4f5" stroke-width="2.6" stroke-linecap="round"/><path d="M12.2 20A5.8 5.8 0 1 1 19.8 20" stroke="#aecfff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="15.5" r="3" fill="#3291ff"/></svg>';
+  const label = document.createElement('span');
+  action.append(mark, label);
   action.setAttribute('aria-live', 'polite');
   close.textContent = '×';
   close.ariaLabel = 'Dismiss AURIS suggestion';
   bar.append(action, close);
   root.append(style, bar);
+  function setText(text: string) {
+    label.textContent = text;
+  }
   function place(el: HTMLElement) {
     const r = el.getBoundingClientRect();
     host.style.setProperty('pointer-events', 'none', 'important');
@@ -87,7 +101,7 @@ function surface() {
     host.style.setProperty('display', 'none', 'important');
     return false;
   }
-  return { host, action, close, place };
+  return { host, action, close, place, setText };
 }
 
 export default defineUnlistedScript(() => {
@@ -226,7 +240,7 @@ export default defineUnlistedScript(() => {
       n = rev,
       before = snapshot,
       next = alternative;
-    ui.action.textContent = 'Checking…';
+    ui.setText('Checking…');
     ui.action.disabled = true;
     el.focus({ preventScroll: true });
     const allowed = await new Promise<boolean>((resolve) => {
@@ -250,7 +264,7 @@ export default defineUnlistedScript(() => {
     ui.action.disabled = false;
     if (read(el) !== next) {
       alternative = '';
-      ui.action.textContent = 'Check draft';
+      ui.setText('Check draft');
       ui.action.disabled = true;
       timer = window.setTimeout(reset, 2500);
       return;
@@ -260,7 +274,7 @@ export default defineUnlistedScript(() => {
     undo = true;
     snapshot = next;
     alternative = before;
-    ui.action.textContent = 'Undo';
+    ui.setText('Undo');
     ui.action.title = 'Restore previous draft';
     timer = window.setTimeout(reset, 12000);
   };
@@ -299,7 +313,7 @@ export default defineUnlistedScript(() => {
     alternative = r.alternative;
     category = r.category;
     ui.action.disabled = false;
-    ui.action.textContent = 'Replace';
+    ui.setText('Replace');
     ui.action.title = 'Replace draft · Alt+F8 to focus';
     ui.place(editor);
   });

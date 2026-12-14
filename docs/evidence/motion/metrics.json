@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-13T12:15:02.598Z",
+  "generatedAt": "2026-12-14T07:57:48.672Z",
   "platform": "macOS arm64 · Chromium SwiftShader WebGL2 (Playwright) · real local auris-qwen via disposable Hub",
   "launch": {
     "midLight": {
-      "splashPresent": false,
-      "splashCanvases": -1,
-      "letters": 0,
-      "arcDashoffset": null,
-      "arcAnimation": null
+      "splashPresent": true,
+      "splashCanvases": 0,
+      "letters": 5,
+      "arcDashoffset": "0.67302px",
+      "arcAnimation": "auris-draw"
     },
-    "lightMs": 787,
-    "darkMs": 763,
-    "reducedMs": 2080,
-    "escapeSkipMs": 2316
+    "lightMs": 3521,
+    "darkMs": 3320,
+    "reducedMs": 61,
+    "escapeSkipMs": 2549
   },
   "states": {
     "themeAfterSweep": {
@@ -20,8 +20,8 @@
       "stored": "light"
     },
     "reducedMid": {
-      "isStatic": true,
-      "splashPresent": true
+      "isStatic": false,
+      "splashPresent": false
     },
     "pageEnter": {
       "animationName": "auris-page-in",
@@ -49,19 +49,14 @@
     },
     "storyRevealed": {
       "reader": true,
-      "heading": "Check Before Sharing"
+      "heading": "The Quiz Screen"
     },
     "familyArcs": {
       "connected": true,
       "plural": 1
     },
     "chart": {
-      "bars": [
-        {
-          "h": "82%",
-          "anim": "auris-bar-grow"
-        }
-      ],
+      "bars": [],
       "overflow": 0
     },
     "afterTab": "BUTTON"

@@ -17,6 +17,7 @@ export type Profile = {
   grade: Grade | null;
   recording: boolean;
   accepted_at: string;
+  reader_font_size?: number;
 };
 export type Family = {
   id: string;
@@ -72,7 +73,20 @@ export type HelpRequest = {
   at: string;
   status: 'open' | 'withdrawn';
 };
-export type { Story, StoryTheme, StorySuggest, StoryMeta, StoryDetail, LessonCompletion } from '@auris/contracts';
+export type {
+  Story,
+  StoryCharacter,
+  StoryChoice,
+  StoryDetail,
+  StoryLanguage,
+  StoryMeta,
+  StoryNode,
+  StoryPlan,
+  StorySuggest,
+  StoryTheme,
+  PrimaryStoryTheme,
+  LessonCompletion,
+} from '@auris/contracts';
 type Session = { profile: Profile; token: string; expires: string };
 let token: string | null = null;
 let phoneCfg: PhoneConfig | null = null;
@@ -105,7 +119,7 @@ async function save(value: string | null) {
 
 export async function request<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T> {
   const session = token;
-  const storyLong = path.startsWith('stories/generate');
+  const storyLong = path.startsWith('stories/generate') || path.startsWith('stories/continue');
 
   // Phone runtime (Android): pinned HTTPS to the paired Mac. Paths are
   // the LAN allowlist in backend/app/lan.py; loopback-only routes

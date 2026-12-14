@@ -22,9 +22,10 @@ import {
 import type { ModelStatus } from '@auris/contracts';
 import { Readiness, Rewrite } from './Rewrite';
 import { StoriesLibrary } from './Stories';
+import type { ActiveStorySession } from './StoryReader';
 import { Account, FamilyPanel, Login } from './Account';
 import { GuardianSpace, StudentInsights } from './Insights';
-import { restore, request, type Profile } from './hub';
+import { restore, request, type Profile, type StoryTheme } from './hub';
 import {
   AurisArt,
   AurisWordmark,
@@ -190,10 +191,15 @@ function LaunchSplash({
   onDismiss: () => void;
 }) {
   const [leaving, setLeaving] = useState(false);
+  const dismissedRef = useRef(false);
+  const leaveTimerRef = useRef(0);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
   const dismiss = () => {
-    if (leaving) return;
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
     setLeaving(true);
-    window.setTimeout(onDismiss, reduced ? 0 : 240);
+    leaveTimerRef.current = window.setTimeout(() => onDismissRef.current(), reduced ? 0 : 240);
   };
   useEffect(() => {
     const timer = window.setTimeout(dismiss, reduced ? LAUNCH_STATIC_MS : LAUNCH_MS);
@@ -203,6 +209,7 @@ function LaunchSplash({
     window.addEventListener('keydown', onKey);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(leaveTimerRef.current);
       window.removeEventListener('keydown', onKey);
     };
   }, [reduced]);
@@ -230,13 +237,37 @@ export default function App() {
   const [raw, setRoute] = useState(() => readRoute());
   const [profile, update] = useState<Profile>();
   const [ready, setReady] = useState(false);
+  const [activeStory, setActiveStory] = useState<ActiveStorySession>();
+  const [preferredTheme, setPreferredTheme] = useState<StoryTheme | null>(null);
+  const [readerFontSize, setReaderFontSize] = useState<number>(18);
   const reducedMotion = useReducedMotion();
   const [splashGone, setSplashGone] = useState(false);
+  const [chromeReady, setChromeReady] = useState(() => reducedMotion);
+  useEffect(() => {
+    if (chromeReady) return;
+    const timer = window.setTimeout(() => setChromeReady(true), 620);
+    return () => window.clearTimeout(timer);
+  }, [chromeReady]);
   const launchModel = useLaunchModelStatus(profile?.role === 'student');
+  useEffect(() => {
+    if (profile?.reader_font_size) {
+      setReaderFontSize(profile.reader_font_size);
+    }
+  }, [profile?.id, profile?.reader_font_size]);
+  const updateFontSize = (next: number) => {
+    setReaderFontSize(next);
+    if (profile?.role === 'student') {
+      void request<Profile>('stories/preferences', 'PUT', { font_size: next })
+        .then(update)
+        .catch(() => {});
+    }
+  };
   useEffect(() => {
     let live = true;
     function reset() {
       update(undefined);
+      setActiveStory(undefined);
+      setPreferredTheme(null);
       location.hash = '#student/welcome';
     }
     window.addEventListener('auris-signout', reset);
@@ -286,12 +317,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', update);
   }, [raw, profile?.id]);
   useEffect(() => {
+    if (!chromeReady) return;
     const heading = document.querySelector('h1');
     document.title = (heading?.textContent || 'Welcome') + ' · AURIS';
     if (!document.activeElement?.closest('[role=radiogroup]'))
       heading?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [raw, profile?.id, ready]);
+  }, [raw, profile?.id, ready, chromeReady]);
   const back: Record<string, string> = {
     create: 'welcome',
     'sign-in': 'welcome',
@@ -316,24 +348,29 @@ export default function App() {
           reduced={reducedMotion}
           modelState={profile?.role === 'student' ? (launchModel?.state ?? 'checking') : 'idle'}
           modelReason={launchModel?.reason}
-          onDismiss={() => setSplashGone(true)}
+          onDismiss={() => {
+            setChromeReady(true);
+            setSplashGone(true);
+          }}
         />
       )}
       <GlassToaster title="Notifications" side="top" align="center" className="auris-notices" />
-      <header>
-        <a href={url(role, 'welcome')} aria-label="AURIS welcome">
-          <AurisWordmark />
-        </a>
-        <div className="actions">
-          {profile ? (
-            <a href={url(role, 'settings')}>Account</a>
-          ) : (
-            active && <a href={url(role, 'sign-in')}>Sign in</a>
-          )}
-          <ThemeButton />
-        </div>
-      </header>
-      <div className={active ? 'workspace' : 'intro'}>
+      {chromeReady && (
+        <>
+          <header>
+            <a href={url(role, 'welcome')} aria-label="AURIS welcome">
+              <AurisWordmark />
+            </a>
+            <div className="actions">
+              {profile ? (
+                <a href={url(role, 'settings')}>Account</a>
+              ) : (
+                active && <a href={url(role, 'sign-in')}>Sign in</a>
+              )}
+              <ThemeButton />
+            </div>
+          </header>
+          <div className={active ? 'workspace' : 'intro'}>
         {active && (
           <>
             <nav className="rail" aria-label={label}>
@@ -391,12 +428,24 @@ export default function App() {
               home={home}
               profile={profile}
               update={update}
+              activeStory={activeStory}
+              onSetActiveStory={setActiveStory}
+              readerFontSize={readerFontSize}
+              onFontSizeChange={updateFontSize}
+              preferredTheme={preferredTheme}
+              onSelectStoryTheme={(t) => {
+                setPreferredTheme(t);
+                location.hash = '#student/stories';
+              }}
+              onClearPreferredTheme={() => setPreferredTheme(null)}
             />
           ) : (
             <p>Checking session…</p>
           )}
         </main>
       </div>
+        </>
+      )}
     </div>
   );
 }
@@ -407,7 +456,30 @@ function Page({
   home,
   profile,
   update,
-}: Route & { home: string; profile?: Profile; update: (p: Profile) => void }) {
+  activeStory,
+  onSetActiveStory,
+  readerFontSize,
+  onFontSizeChange,
+  preferredTheme,
+  onSelectStoryTheme,
+  onClearPreferredTheme,
+}: Route & {
+  home: string;
+  profile?: Profile;
+  update: (p: Profile) => void;
+  activeStory?: ActiveStorySession;
+  onSetActiveStory: (
+    next:
+      | ActiveStorySession
+      | undefined
+      | ((prev: ActiveStorySession | undefined) => ActiveStorySession | undefined),
+  ) => void;
+  readerFontSize: number;
+  onFontSizeChange: (next: number) => void;
+  preferredTheme: StoryTheme | null;
+  onSelectStoryTheme: (theme: StoryTheme) => void;
+  onClearPreferredTheme: () => void;
+}) {
   const parent = role === 'parent';
   const [consent, agree] = useState(false);
   const link = (to: string, content: ReactNode, style = 'secondary') => (
@@ -584,13 +656,15 @@ function Page({
             </div>
             <Flight />
           </div>
-          {row('stories', BookOpen01Icon, 'Story Library', 'Explore a different point of view.')}
-          {row(
-            'connections',
-            Shield01Icon,
-            'Check protection',
-            'Review desktop Chrome or continue without an extension.',
-          )}
+          <div className="auris-today-grid">
+            {row('stories', BookOpen01Icon, 'Story Library', 'Explore a different point of view.')}
+            {row(
+              'connections',
+              Shield01Icon,
+              'Check protection',
+              'Review desktop Chrome or continue without an extension.',
+            )}
+          </div>
         </>
       );
     case 'rewrite':
@@ -609,10 +683,19 @@ function Page({
         <>
           {heading(
             'Stories',
-            'Fictional stories to try different choices — educational support, not judgement. Nothing about you is inferred, and nothing is saved until you choose to save it.',
+            'Interactive fiction to explore different choices — educational support, never judgement. Nothing is saved until you choose to save it.',
           )}
           {profile?.role === 'student' ? (
-            <StoriesLibrary signedIn={!!profile} grade={profile.grade} />
+            <StoriesLibrary
+              signedIn={!!profile}
+              grade={profile.grade}
+              fontSize={readerFontSize}
+              onFontSizeChange={onFontSizeChange}
+              activeSession={activeStory}
+              onSetActiveSession={onSetActiveStory}
+              preferredTheme={preferredTheme}
+              onClearPreferredTheme={onClearPreferredTheme}
+            />
           ) : (
             <article className="auris-empty">
               <AurisArt kind="stories" />
@@ -628,7 +711,10 @@ function Page({
         <>
           {heading('Insights', 'Your activity over time, without a transcript of your messages.')}
           {profile?.role === 'student' ? (
-            <StudentInsights />
+            <StudentInsights
+              recording={profile.recording}
+              onOpenRecommendedStory={onSelectStoryTheme}
+            />
           ) : (
             <article className="auris-empty">
               <AurisArt kind="insights" />
@@ -645,12 +731,17 @@ function Page({
         <>
           {heading(
             'Family Space',
-            'Talk through patterns together. Shared summaries leave out private conversations.',
+            'Shared learning progress and communication patterns, with private conversations kept out.',
           )}
           {profile?.role === 'parent' ? (
             <>
               <GuardianSpace />
-              <FamilyPanel profile={profile} />
+              <details className="auris-family-manage" open>
+                <summary>Manage family links &amp; invitations</summary>
+                <div className="auris-family-manage-body">
+                  <FamilyPanel profile={profile} />
+                </div>
+              </details>
             </>
           ) : profile ? (
             <FamilyPanel profile={profile} />
@@ -675,29 +766,31 @@ function Page({
               ? 'Manage desktop Chrome, browser permissions, and local Hub diagnostics.'
               : 'Device status is unavailable.',
           )}
-          {parent ? (
-            <article className="auris-empty">
-              <AurisArt kind="connections" />
-              <h2>Protection status unknown</h2>
-              <p>
-                Viewing a student’s status requires a family link and permission. A missing signal
-                doesn’t tell you why.
-              </p>
-            </article>
-          ) : (
-            row(
-              'protection',
-              Shield01Icon,
-              'Chrome protection',
-              'Review connection and site permissions',
-            )
-          )}
-          {row(
-            'diagnostics',
-            ComputerIcon,
-            'Diagnostics',
-            'Check this display and review Hub availability.',
-          )}
+          <div className="auris-today-grid">
+            {parent ? (
+              <article className="auris-empty">
+                <AurisArt kind="connections" />
+                <h2>Protection status unknown</h2>
+                <p>
+                  Viewing a student’s status requires a family link and permission. A missing signal
+                  doesn’t tell you why.
+                </p>
+              </article>
+            ) : (
+              row(
+                'protection',
+                Shield01Icon,
+                'Chrome protection',
+                'Review connection and site permissions',
+              )
+            )}
+            {row(
+              'diagnostics',
+              ComputerIcon,
+              'Diagnostics',
+              'Check this display and review Hub availability.',
+            )}
+          </div>
           <Platforms />
           <PhonePanel />
         </>
@@ -707,16 +800,26 @@ function Page({
         <>
           {heading('Settings', 'Appearance preferences apply on this device.')}
           {profile && <Account profile={profile} update={update} />}
-          {profile?.role === 'student' &&
-            row(
-              'chrome',
-              Link01Icon,
-              'Desktop Chrome setup',
-              'Optional extension onboarding, permissions, and standalone mode.',
-            )}
-          <Appearance />
-          {row('privacy', LockIcon, 'Privacy', 'Local processing and family sharing')}
-          {row('diagnostics', ComputerIcon, 'Diagnostics', 'Display and service availability')}
+          <article className="auris-appearance-card">
+            <div className="auris-device-head">
+              <div>
+                <h2>Appearance</h2>
+                <p>Switch between porcelain light mode and carbon dark mode with Liquid Glass Sweep.</p>
+              </div>
+              <Appearance />
+            </div>
+          </article>
+          <div className="auris-today-grid">
+            {profile?.role === 'student' &&
+              row(
+                'chrome',
+                Link01Icon,
+                'Desktop Chrome setup',
+                'Optional extension onboarding, permissions, and standalone mode.',
+              )}
+            {row('privacy', LockIcon, 'Privacy', 'Local processing and family sharing')}
+            {row('diagnostics', ComputerIcon, 'Diagnostics', 'Display and service availability')}
+          </div>
         </>
       );
     case 'privacy':

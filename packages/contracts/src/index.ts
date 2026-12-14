@@ -95,8 +95,18 @@ export type BridgeArchiveManifest = {
   manifestRoot: boolean;
 };
 
-// Stage 10 Stories: student-approved, locally generated educational stories.
-export type StoryTheme =
+// AURIS 2.0 Stories: student-approved, locally generated educational stories.
+export type PrimaryStoryTheme =
+  | 'managing frustration'
+  | 'friendship and trust'
+  | 'handling disagreements'
+  | 'understanding different perspectives'
+  | 'social exclusion'
+  | 'digital responsibility'
+  | 'respectful communication'
+  | 'online peer pressure';
+
+export type LegacyStoryTheme =
   | 'respectful disagreement'
   | 'empathy'
   | 'healthy boundaries'
@@ -107,23 +117,62 @@ export type StoryTheme =
   | 'speaking up kindly'
   | 'making amends'
   | 'including others';
+
+export type StoryTheme = PrimaryStoryTheme | LegacyStoryTheme;
 export type StoryLanguage = 'en' | 'hi';
-export type StoryChoice = { id: string; text: string; consequence: string };
-export type StoryScene = { text: string; choices: StoryChoice[] };
-export type Story = {
+
+export type StoryCharacter = { name: string; role: string; motive: string };
+export type StoryPlan = {
   title: string;
+  setting: string;
+  characters: StoryCharacter[];
+  central_conflict: string;
+};
+export type StoryChoice = {
+  id: string;
+  text: string;
+  consequence: string;
+  next_node_id?: string | null;
+};
+export type StoryScene = { text: string; choices: StoryChoice[] };
+export type StoryNode = {
+  id: string;
+  chapter: number;
+  heading: string;
+  paragraphs: string[];
+  choices: StoryChoice[];
+  consequence_summary?: string | null;
+  ending?: string | null;
+  reflection_prompt?: string | null;
+  next_step?: string | null;
+  parent_choice_id?: string | null;
+};
+export type Story = {
+  version?: 1 | 2;
+  title: string;
+  theme: StoryTheme;
+  language: StoryLanguage;
+  grade?: '6' | '7' | '8';
+  cover_seed?: string;
   introduction: string;
   scenes: StoryScene[];
   reflection: string;
   next_step: string;
-  theme: StoryTheme;
-  language: StoryLanguage;
+  plan?: StoryPlan | null;
+  opening_paragraphs?: string[];
+  nodes?: Record<string, StoryNode>;
+  root_node_id?: string;
 };
 export type StorySuggest = {
   recording: boolean;
   suggested: StoryTheme | null;
+  mode?: 'personalised' | 'starter';
+  is_starter?: boolean;
+  evidence_sufficient?: boolean;
   explanation: string;
+  reasons?: string[];
   counts: Record<string, number>;
+  completed_themes?: string[];
   week_start: string;
   threshold: number;
 };
@@ -133,14 +182,20 @@ export type StoryMeta = {
   theme: StoryTheme;
   language: StoryLanguage;
   approved_at: string;
+  updated_at?: string | null;
   completed: boolean;
   chapter: number;
   choices_made: number;
+  reading_pct?: number;
+  cover_seed?: string;
+  version?: number;
 };
 export type StoryDetail = {
   story: Story;
   chapter: number;
-  choices: { id: string; consequence_shown: boolean }[];
+  choices: { id: string; consequence_shown: boolean; node_id?: string | null }[];
+  active_path?: string[];
+  reading_pct?: number;
   completed: boolean;
 };
 export type LessonCompletion = {

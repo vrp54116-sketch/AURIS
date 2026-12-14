@@ -308,6 +308,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 28%;
+  background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--sig-electric, #3291ff) 14%, transparent), transparent 70%);
 }
 .launch-icon {
   display: block;
@@ -316,16 +317,16 @@
 .launch-arc {
   stroke-dasharray: 100;
   stroke-dashoffset: 0;
-  animation: auris-draw 0.65s var(--ease-out) backwards;
+  animation: auris-draw 0.52s var(--ease-out) backwards;
 }
 .launch-arc-inner {
-  animation-duration: 0.55s;
-  animation-delay: 0.18s;
+  animation-duration: 0.46s;
+  animation-delay: 0.1s;
 }
 .launch-centre {
   transform-box: fill-box;
   transform-origin: center;
-  animation: auris-centre-in 0.45s var(--ease-out) 0.45s backwards;
+  animation: auris-centre-in 0.38s var(--ease-out) 0.24s backwards;
 }
 .launch-sweep {
   position: absolute;
@@ -338,7 +339,7 @@
   );
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: auris-sweep-cross 0.6s var(--ease-in-out) 0.68s backwards;
+  animation: auris-sweep-cross 0.55s var(--ease-in-out) 0.42s backwards;
 }
 .launch-wordmark {
   font-family: var(--font-display);
@@ -350,7 +351,7 @@
 }
 .launch-letter {
   display: inline-block;
-  animation: auris-letter-in 0.5s var(--ease-out) var(--launch-delay, 550ms) backwards;
+  animation: auris-letter-in 0.42s var(--ease-out) var(--launch-delay, 360ms) backwards;
 }
 .auris-launch.is-static .launch-arc,
 .auris-launch.is-static .launch-centre,

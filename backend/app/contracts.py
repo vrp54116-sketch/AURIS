@@ -77,6 +77,11 @@ class Profile(Contract):
     grade: Grade | None
     recording: bool
     accepted_at: datetime
+    reader_font_size: int = 18
+
+
+class ReaderPrefs(Contract):
+    font_size: int = Field(ge=14, le=24)
 
 
 class Session(Contract):
@@ -276,12 +281,23 @@ class Analysis(Contract):
     action: Literal["review", "pause", "seek_support", "consider_edit"]
 
 
-# --- Stage 10: Stories (educational support, never judgement) --------------
+# --- Stage 10 / AURIS 2.0: Stories (educational support, never judgement) ---
 # The suggestion is derived server-side ONLY from the student's own
-# consented aggregate event counts. No names, transcripts, exact wording,
-# recipients or identifying details ever enter story generation.
+# consented aggregate event counts and prior completed topics. No names,
+# transcripts, exact wording, recipients or identifying details ever enter
+# story generation.
 
-THEMES = (
+PRIMARY_THEMES = (
+    "managing frustration",
+    "friendship and trust",
+    "handling disagreements",
+    "understanding different perspectives",
+    "social exclusion",
+    "digital responsibility",
+    "respectful communication",
+    "online peer pressure",
+)
+LEGACY_THEMES = (
     "respectful disagreement",
     "empathy",
     "healthy boundaries",
@@ -293,7 +309,17 @@ THEMES = (
     "making amends",
     "including others",
 )
+THEMES = PRIMARY_THEMES
+ALL_THEMES = PRIMARY_THEMES + LEGACY_THEMES
 StoryTheme = Literal[
+    "managing frustration",
+    "friendship and trust",
+    "handling disagreements",
+    "understanding different perspectives",
+    "social exclusion",
+    "digital responsibility",
+    "respectful communication",
+    "online peer pressure",
     "respectful disagreement",
     "empathy",
     "healthy boundaries",
@@ -309,17 +335,21 @@ StoryLanguage = Literal["en", "hi"]
 
 
 class StorySuggest(Contract):
-    """Student-only. Derived from consented aggregate counts in the
-    current Monday-start week (student-local dates). Threshold below:
-    at least 5 matching events in an active week before any topic is
-    suggested; otherwise `suggested` is None and no fabrication occurs."""
+    """Student-only. Derived from consented aggregate counts and previous
+    learning activity. When evidence is insufficient or recording is off,
+    surfaces a transparent starter pick rather than claiming personalisation."""
 
     recording: bool
     suggested: StoryTheme | None = None
+    mode: Literal["personalised", "starter"] = "starter"
+    is_starter: bool = True
+    evidence_sufficient: bool = False
     explanation: str = ""
+    reasons: list[str] = Field(default_factory=list)
     counts: dict[str, int] = Field(default_factory=dict)
+    completed_themes: list[str] = Field(default_factory=list)
     week_start: str = ""
-    threshold: int = 5
+    threshold: int = 3
 
 
 class StoryGenerate(Contract):
@@ -335,68 +365,108 @@ class StoryGenerate(Contract):
         return self
 
 
+class StoryCharacter(Contract):
+    name: str = Field(min_length=1, max_length=60)
+    role: str = Field(min_length=1, max_length=140)
+    motive: str = Field(min_length=1, max_length=200)
+
+
+class StoryPlan(Contract):
+    title: str = Field(min_length=1, max_length=100)
+    setting: str = Field(min_length=1, max_length=260)
+    characters: list[StoryCharacter] = Field(min_length=2, max_length=4)
+    central_conflict: str = Field(min_length=1, max_length=360)
+
+
 class StoryChoice(Contract):
-    id: str = Field(pattern=r"^s[1-3]c[a-c]$", max_length=8)
-    text: str = Field(min_length=1, max_length=140)
-    consequence: str = Field(default="", max_length=300)
+    id: str = Field(pattern=r"^(s[1-3]c[a-c]|c[1-3]_[a-c])$", max_length=12)
+    text: str = Field(min_length=1, max_length=180)
+    consequence: str = Field(default="", max_length=420)
+    next_node_id: str | None = Field(default=None, max_length=32)
 
 
 class StoryScene(Contract):
-    text: str = Field(min_length=20, max_length=420)
+    text: str = Field(min_length=20, max_length=600)
     choices: list[StoryChoice] = Field(min_length=2, max_length=3)
 
 
-class Story(Contract):
-    """Validated generated story returned to the student."""
+class StoryNode(Contract):
+    id: str = Field(min_length=1, max_length=32)
+    chapter: int = Field(ge=1, le=3)
+    heading: str = Field(min_length=1, max_length=120)
+    paragraphs: list[str] = Field(default_factory=list, max_length=6)
+    choices: list[StoryChoice] = Field(default_factory=list, max_length=3)
+    consequence_summary: str | None = Field(default=None, max_length=420)
+    ending: str | None = Field(default=None, max_length=900)
+    reflection_prompt: str | None = Field(default=None, max_length=400)
+    next_step: str | None = Field(default=None, max_length=260)
+    parent_choice_id: str | None = Field(default=None, max_length=12)
 
-    title: str = Field(min_length=1, max_length=80)
-    introduction: str = Field(min_length=1, max_length=300)
-    scenes: list[StoryScene] = Field(min_length=3, max_length=3)
-    reflection: str = Field(min_length=1, max_length=300)
-    next_step: str = Field(min_length=1, max_length=200)
+
+class Story(Contract):
+    """Validated generated story returned to the student (v2 branching or v1)."""
+
+    version: Literal[1, 2] = 2
+    title: str = Field(min_length=1, max_length=100)
     theme: StoryTheme
     language: StoryLanguage
+    grade: Grade = "7"
+    cover_seed: str = Field(default="", max_length=64)
+    introduction: str = Field(default="", max_length=1600)
+    scenes: list[StoryScene] = Field(default_factory=list, max_length=3)
+    reflection: str = Field(default="", max_length=500)
+    next_step: str = Field(default="", max_length=300)
+    plan: StoryPlan | None = None
+    opening_paragraphs: list[str] = Field(default_factory=list, max_length=4)
+    nodes: dict[str, StoryNode] = Field(default_factory=dict)
+    root_node_id: str = Field(default="ch1", max_length=32)
+
+
+class StoryContinue(Contract):
+    story: Story
+    node_id: str = Field(min_length=1, max_length=32)
+    choice_id: str = Field(pattern=r"^(s[1-3]c[a-c]|c[1-3]_[a-c])$", max_length=12)
+    history: list[dict[str, str]] = Field(default_factory=list, max_length=6)
 
 
 class _PredictionChoice(Contract):
-    id: str = Field(default="", max_length=8)
-    text: str = Field(min_length=1, max_length=140)
-    consequence: str = Field(min_length=1, max_length=300)
+    id: str = Field(default="", max_length=12)
+    text: str = Field(min_length=1, max_length=180)
+    consequence: str = Field(min_length=1, max_length=420)
 
 
 class _PredictionScene(Contract):
-    text: str = Field(min_length=1, max_length=420)
+    text: str = Field(min_length=1, max_length=600)
     choices: list[_PredictionChoice] = Field(min_length=2, max_length=3)
 
 
 class StoryPrediction(Contract):
-    """Raw model output shape (Ollama structured outputs). The fixed
-    3-tuple makes the generated JSON schema require exactly three scenes
-    (a bare list with max_length only let the model stop after one)."""
+    """Legacy v1 structured output shape (kept for compatibility/tests)."""
 
-    title: str = Field(max_length=80)
-    introduction: str = Field(max_length=300)
+    title: str = Field(max_length=100)
+    introduction: str = Field(max_length=500)
     scenes: tuple[_PredictionScene, _PredictionScene, _PredictionScene]
-    reflection: str = Field(max_length=300)
-    next_step: str = Field(max_length=200)
+    reflection: str = Field(max_length=400)
+    next_step: str = Field(max_length=260)
 
 
 class StorySaveChoice(Contract):
-    id: str = Field(pattern=r"^s[1-3]c[a-c]$", max_length=8)
+    id: str = Field(pattern=r"^(s[1-3]c[a-c]|c[1-3]_[a-c])$", max_length=12)
     consequence_shown: bool = False
+    node_id: str | None = Field(default=None, max_length=32)
 
 
 class StorySave(Contract):
     story: Story
-    choices: list[StorySaveChoice] = Field(default_factory=list, max_length=3)
+    choices: list[StorySaveChoice] = Field(default_factory=list, max_length=12)
+    active_path: list[str] = Field(default_factory=lambda: ["ch1"], max_length=12)
+    chapter: int = Field(default=0, ge=0, le=4)
+    reading_pct: int = Field(default=0, ge=0, le=100)
     completed: StrictBool = False
     share_lessons: StrictBool | None = None
 
     @model_validator(mode="after")
     def sane(self):
-        ids = [c.id for c in self.choices]
-        if len(ids) != len(set(ids)):
-            raise ValueError("Duplicate choice")
         return self
 
 
@@ -406,9 +476,22 @@ class StoryMeta(Contract):
     theme: StoryTheme
     language: StoryLanguage
     approved_at: datetime
+    updated_at: datetime | None = None
     completed: bool
     chapter: int = 0
     choices_made: int = 0
+    reading_pct: int = 0
+    cover_seed: str = ""
+    version: int = 1
+
+
+class StoryProgressUpdate(Contract):
+    chapter: int = Field(ge=0, le=4)
+    choices: list[StorySaveChoice] = Field(default_factory=list, max_length=30)
+    active_path: list[str] = Field(default_factory=list, max_length=12)
+    reading_pct: int = Field(default=0, ge=0, le=100)
+    completed: StrictBool = False
+    nodes: dict[str, StoryNode] | None = None
 
 
 class LessonCompletion(Contract):
