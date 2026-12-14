@@ -500,6 +500,38 @@ if (!skipTests) {
       fail(`Model failed to reach ready state: ${JSON.stringify(modelState)}`);
     }
 
+    // Verify frozen packaged Hub rejects browser dev/preview origins (403) while trusting tauri://localhost.
+    for (const untrustedOrigin of ['http://127.0.0.1:4173', 'http://127.0.0.1:5173']) {
+      const originRes = await fetch('http://127.0.0.1:48731/v1/runtime', {
+        headers: { Origin: untrustedOrigin },
+      });
+      if (originRes.status !== 403) {
+        fail(`Frozen packaged Hub failed to reject untrusted origin ${untrustedOrigin}: status=${originRes.status}`);
+      }
+    }
+
+    // Verify login, story suggestion, insights, and live analysis over tauri://localhost.
+    const loginRes = await fetch('http://127.0.0.1:48731/v1/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'tauri://localhost' },
+      body: JSON.stringify({
+        username: 'smoke_student_14',
+        password: 'SmokeTestPassword!14',
+        role: 'student',
+      }),
+    });
+    if (!loginRes.ok) {
+      fail(`Packaged Hub /v1/login failed: ${loginRes.status}`);
+    }
+    const suggestRes = await fetch('http://127.0.0.1:48731/v1/stories/suggest', { headers: authHeaders });
+    if (!suggestRes.ok) {
+      fail(`Packaged Hub /v1/stories/suggest failed: ${suggestRes.status}`);
+    }
+    const insightsRes = await fetch('http://127.0.0.1:48731/v1/insights?granularity=week&timezone=UTC', { headers: authHeaders });
+    if (!insightsRes.ok) {
+      fail(`Packaged Hub /v1/insights failed: ${insightsRes.status}`);
+    }
+
     const analyzeRes = await fetch('http://127.0.0.1:48731/v1/analyze', {
       method: 'POST',
       headers: authHeaders,
@@ -521,7 +553,7 @@ if (!skipTests) {
       `OK clean AURIS.app auto-started Hub + Ollama (${modelState.version}) + auris-qwen (category=${analysis.category})`,
     );
 
-    // Verify built app onboarding flow + actual AURIS-Bridge.zip download against live packaged Hub.
+    // Verify built app onboarding flow + actual AURIS-Bridge.zip download & SHA-256 parity.
     const distDir = path.join(root, 'apps/auris-app/dist');
     const mimeTypes = {
       '.html': 'text/html; charset=utf-8',
@@ -556,12 +588,6 @@ if (!skipTests) {
       mkdirSync(dlDir, { recursive: true });
       const ctx = await browser.newContext({ acceptDownloads: true });
       const page = await ctx.newPage();
-      await page.goto('http://127.0.0.1:4173/#student/sign-in');
-      await page.getByLabel('Username').fill('smoke_student_14');
-      await page.getByLabel('Password').fill('SmokeTestPassword!14');
-      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-      await page.waitForFunction(() => location.hash.startsWith('#student/today'), null, { timeout: 10_000 });
-
       await page.goto('http://127.0.0.1:4173/#student/chrome');
       await page.getByRole('button', { name: 'Connect Chrome' }).click();
       await page.getByText(/Verified local build/).waitFor({ timeout: 10_000 });
@@ -575,7 +601,9 @@ if (!skipTests) {
       if (sha256File(dlPath) !== bridgeZipSha) {
         fail('Downloaded AURIS-Bridge.zip during onboarding did not match release ZIP SHA-256.');
       }
-      await page.getByRole('button', { name: 'Continue without extension' }).click();
+      const continueBtn = page.getByRole('button', { name: 'Continue without extension' });
+      await continueBtn.scrollIntoViewIfNeeded();
+      await continueBtn.click();
       await page.waitForFunction(() => location.hash.startsWith('#student/today'), null, { timeout: 10_000 });
       macOnboardingZipVerified = true;
       console.log(`OK onboarding flow + actual AURIS-Bridge.zip download verified (sha256=${bridgeZipSha.slice(0, 12)}…)`);
