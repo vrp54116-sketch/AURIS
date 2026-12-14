@@ -560,7 +560,7 @@ if (!skipTests) {
       await page.getByLabel('Username').fill('smoke_student_14');
       await page.getByLabel('Password').fill('SmokeTestPassword!14');
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-      await page.waitForURL(/#student\/today/, { timeout: 10_000 });
+      await page.waitForFunction(() => location.hash.startsWith('#student/today'), null, { timeout: 10_000 });
 
       await page.goto('http://127.0.0.1:4173/#student/chrome');
       await page.getByRole('button', { name: 'Connect Chrome' }).click();
@@ -576,7 +576,7 @@ if (!skipTests) {
         fail('Downloaded AURIS-Bridge.zip during onboarding did not match release ZIP SHA-256.');
       }
       await page.getByRole('button', { name: 'Continue without extension' }).click();
-      await page.waitForURL(/#student\/today/, { timeout: 10_000 });
+      await page.waitForFunction(() => location.hash.startsWith('#student/today'), null, { timeout: 10_000 });
       macOnboardingZipVerified = true;
       console.log(`OK onboarding flow + actual AURIS-Bridge.zip download verified (sha256=${bridgeZipSha.slice(0, 12)}…)`);
       rmSync(dlDir, { recursive: true, force: true });
