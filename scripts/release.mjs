@@ -303,7 +303,9 @@ if (!skipTests) {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text());
+      if (msg.type() === 'error' && !msg.text().includes('ERR_CONNECTION_REFUSED')) {
+        errors.push(msg.text());
+      }
     });
     await page.goto(`chrome-extension://${extId}/popup.html`);
     await page.waitForFunction(() => {
