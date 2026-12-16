@@ -1,0 +1,33 @@
+# PRODUCT_CLAIMS.md — Truthfulness & Evidence Manifest
+
+Last verified: 2026-12-15T12:13:00+05:30 (`T02`)
+Primary read-only sources:
+- `/Volumes/SSD/AURIS /releases/AURIS-2.0-Signature/FINAL_REPORT.md`
+- `/Volumes/SSD/AURIS /releases/AURIS-2.0-Signature/PLATFORM_SUPPORT.md`
+- `/Volumes/SSD/AURIS /docs/EVALUATION.md`
+- `/Volumes/SSD/AURIS /docs/PRIVACY.md`
+- `/Volumes/SSD/AURIS /docs/COMPLIANCE.md`
+- `/Volumes/SSD/AURIS /docs/MASTER_CONFIGURATION.md`
+
+## Claim Schema
+`claim`, `status` (`verified` | `intended` | `unverified` | `unsupported`), `evidence`, `checkedAt`, `publicCopy`
+
+## Governing Status Boundaries (Never Conflate)
+1. **`SOFTWARE_DEVELOPMENT`: `AUTHORISED BY PROJECT OWNER` (D-013)** — Independent non-competition research, design, engineering, and packaging across Stages 01–15.
+2. **`COMPETITION_ELIGIBILITY`: `PENDING ORGANISER CLARIFICATION`** — No SparkX/Techfest organiser approval has been received or claimed (`docs/COMPLIANCE.md`). AI-assisted coding provenance is preserved transparently.
+
+## Claims Inventory
+
+| ID | Claim | Status | Evidence | Checked At | Public Copy Guidance |
+|---|---|---|---|---|---|
+| C01 | Local-first Mac Hub architecture (`127.0.0.1:48731` + SQLite + Ollama `auris-qwen` on loopback) | `verified` | `FINAL_REPORT.md` §§2–4: packaged `AURIS-2.0-macOS.dmg` auto-started `auris-hub` sidecar (`schema=10`), started Ollama `0.40.22`, warmed `auris-qwen` (`d277a5c4ad0b`), and returned live `/v1/analyze` without Terminal. | 2026-12-14 / checked 2026-12-15 | "Local Mac Hub starts Ollama and `auris-qwen` on loopback in verified macOS Apple Silicon builds; no cloud inference." |
+| C02 | macOS Apple Silicon DMG installer availability & signing limits | `verified` | `AURIS-2.0-macOS.dmg` (`22,409,191` B, SHA-256 `148381dad3ae...`); ad-hoc linker-signed (`Signature=adhoc`), no Apple Developer ID, not notarised; Intel `x86_64` not built. | 2026-12-15 | "Apple Silicon (`arm64`) DMG verified locally. Ad-hoc signed only (not Apple notarised; Control-click → Open required). Intel Macs unsupported." |
+| C03 | Constructive rewrite & multilingual classification (`EN/HI/Hinglish/GU`) | `unverified` (partial quality) | `FINAL_REPORT.md` §5 & `EVALUATION.md`: 100-row synthetic `heldout.tsv` scored 76/100 exact, 0/32 FP, 3/48 FN, 4/12 edits offered; fresh 20-case run had 1 Gujarati reported-speech FP; human fluent review incomplete. | 2026-12-14 / checked 2026-12-15 | "Local `auris-qwen` runs EN/HI/Hinglish/GU classification and rewrite in tests, with documented quality gaps (16–24% miss/mismatch in synthetic suites). Website demos are illustrative, not live AI." |
+| C04 | Chrome MV3 Bridge pairing, pause/revoke & Chat Lab Replace | `verified` | `FINAL_REPORT.md` §§2–3 & `PLATFORM_SUPPORT.md` §2: `AURIS-Bridge.zip` (`298,809` B) verified in Playwright Chromium (`test:bridge`, `test:stage08`, `auris2_extension_verify.mjs`) + Chat Lab live Replace (`Meta+Z` undo, zero auto-send). | 2026-12-14 / checked 2026-12-15 | "Desktop Chrome MV3 Bridge supports authenticated loopback pairing and verified Replace + Incoming Shield on the first-party synthetic Chat Lab." |
+| C05 | Native Chrome optional-host permission prompt automation & live WhatsApp / Discord / Instagram accounts | `unverified` | `PLATFORM_SUPPORT.md` §2 & `FINAL_REPORT.md` §3: WhatsApp Web, Discord Web, and Instagram Direct adapters passed synthetic DOM fixtures only (`tests/messaging.mjs`); `test:stage09` failed headless on Chrome optional-host dialog requiring a real user click; **unverified on live third-party accounts**. | 2026-12-14 / checked 2026-12-15 | "WhatsApp Web, Discord Web, and Instagram Direct outgoing adapters are tested on synthetic DOM fixtures only and remain unverified on live accounts. Optional site access requires explicit Chrome user gesture." |
+| C06 | Telegram Web, Messenger, Reddit, Gmail, Google Chat, Safari, Firefox, Edge, Arc, Brave | `unsupported` | `PLATFORM_SUPPORT.md` §§1–2: discovery/origin labels only or untargeted; zero messaging adapters or extensions for non-Chrome browsers. | 2026-12-14 / checked 2026-12-15 | "Unsupported today: Telegram, Messenger, Reddit, Gmail, Google Chat (discovery labels only) and non-Chrome browsers." |
+| C07 | Personalised interactive stories & Insights from consented aggregates | `verified` (bounded) | `FINAL_REPORT.md` §2 & `PRIVACY.md`: deterministic backend counts, `<5` complementary suppression, `distress` excluded from guardian breakdowns, `stage10.mjs` live EN story gen; HI story quality/repetition issues remain documented. | 2026-12-14 / checked 2026-12-15 | "Insights compute deterministic counts from consented activity only (30-day retention, no raw transcripts). Stories generate locally in English; Hindi story pacing remains experimental." |
+| C08 | Privacy & no-surveillance design | `verified` (hub/ext scope) | `FINAL_REPORT.md` §6 & `PRIVACY.md`: `live_privacy` canary absent from SQLite/logs; `chrome.storage.local` free of message text/passwords; no Accessibility-Service or native chat surveillance; OS swap/Ollama logs outside DB purge scope. | 2026-12-14 / checked 2026-12-15 | "Designed to keep raw message text out of persistent logs and databases. No native chat surveillance, keylogging, or background app scraping." |
+| C09 | Android companion APK (`AURIS-2.0-Android.apk`) & same-LAN TLS sync | `unverified` (runtime) | `FINAL_REPORT.md` §§1,4 & `PLATFORM_SUPPORT.md` §1: `14,002,600` B APK compiled, static-verified (`usesCleartextTraffic=false`, `apksigner` v2/v3 `CN=Android Debug`), Node TLS harness passed 29/29; **0 Android devices/emulators tested**. | 2026-12-14 / checked 2026-12-15 | "Android APK (`arm64-v8a`, manual/share-to-AURIS only, requires Mac Hub on same LAN) is built and static-verified, but runtime on physical Android hardware or emulator is unverified." |
+| C10 | Mobile native chat interception / Android Chrome extension | `unsupported` | `PLATFORM_SUPPORT.md` §1: mobile Chrome cannot run desktop MV3 extensions; Android Accessibility/SMS/notification reading explicitly omitted by design. | 2026-12-14 / checked 2026-12-15 | "Unsupported by design: Android supports manual/share-to-AURIS text intake only, with no background messaging surveillance." |
+| C11 | Psychological improvement / kindness score / competition eligibility | `unsupported` / `intended` | `PRIVACY.md` & `COMPLIANCE.md`: AURIS explicitly avoids kindness scores or clinical/psychological claims; SparkX competition eligibility remains `PENDING ORGANISER CLARIFICATION`. | 2026-12-14 / checked 2026-12-15 | "Educational digital-communication concept; makes no clinical or psychological-outcome claims. Built under owner software-development authorisation; competition eligibility pending organiser reply." |

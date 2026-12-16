@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#3291FF" stop-opacity="0.42"/>
+      <stop offset="32%" stop-color="#4E8FF7" stop-opacity="0.16"/>
+      <stop offset="72%" stop-color="#0C121A" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#08090B" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="floorReflect" x1="50%" y1="62%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#15171C" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#08090B" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="arcGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4F4F5" stop-opacity="0.9"/>
+      <stop offset="48%" stop-color="#AECFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#4E8FF7" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="ribGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#262C36" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#08090B" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="#08090B"/>
+  <rect width="1440" height="900" fill="url(#coreGlow)"/>
+  <!-- Perspective carbon deck -->
+  <polygon points="0,900 380,610 1060,610 1440,900" fill="url(#floorReflect)"/>
+  <line x1="380" y1="610" x2="1060" y2="610" stroke="#A8B0BD" stroke-opacity="0.18" stroke-width="1"/>
+  <!-- Overlapping architectural titanium ribs for depth -->
+  <path d="M180 860 C190 360 360 120 720 110 C1080 120 1250 360 1260 860" stroke="url(#ribGrad)" stroke-width="34"/>
+  <path d="M295 830 C310 410 430 190 720 185 C1010 190 1130 410 1145 830" stroke="#262C36" stroke-opacity="0.55" stroke-width="16"/>
+  <!-- Floor caustic reflection -->
+  <ellipse cx="720" cy="705" rx="220" ry="38" fill="#3291FF" fill-opacity="0.16"/>
+  <ellipse cx="720" cy="705" rx="96" ry="16" fill="#AECFFF" fill-opacity="0.24"/>
+  <!-- Monumental AURIS optical arcs -->
+  <path d="M556 544 A224 224 0 1 1 884 544" stroke="url(#arcGlass)" stroke-width="26" stroke-linecap="round"/>
+  <path d="M626 480 A128 128 0 1 1 814 480" stroke="#F4F4F5" stroke-opacity="0.58" stroke-width="20" stroke-linecap="round"/>
+  <!-- Focal optical core -->
+  <circle cx="720" cy="404" r="46" fill="#3291FF"/>
+  <circle cx="720" cy="404" r="24" fill="#AECFFF" fill-opacity="0.88"/>
+</svg>

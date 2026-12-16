@@ -1,0 +1,165 @@
+@import "@fontsource/cal-sans/400.css";
+@import "@fontsource/geist/300.css";
+@import "@fontsource/geist/400.css";
+@import "@fontsource/geist/500.css";
+@import "@fontsource/geist/600.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+@import "tailwindcss";
+@source "../components/liquid-glass";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-css: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+:root {
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-css: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* Upstream Liquid Glass tokens (dark default matching observatory world) */
+  --background: #08090b;
+  --foreground: #f4f4f5;
+  --muted: #131416;
+  --muted-foreground: #8e8f98;
+  --faint: #7c7d85;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --stage: #121315;
+  --code: #0d0e10;
+  --surface: #0d0e10;
+  --brand: #3291ff;
+  --ring: #3291ff;
+  --rail: rgba(220, 230, 255, 0.08);
+  --node: rgba(220, 230, 255, 0.24);
+  --kind-new: #4fd6a0;
+  --kind-improved: #7cb0ff;
+  --kind-fixed: #f2c27b;
+  --kind-removed: #f58aa6;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--kind-removed);
+  --input: var(--border-strong);
+  --glass-surface: var(--stage);
+
+  /* AURIS Observatory palette */
+  --auris-carbon: #08090b;
+  --auris-midnight: #0c121a;
+  --auris-graphite: #15171c;
+  --auris-titanium: #262c36;
+  --auris-silver: #a8b0bd;
+  --auris-porcelain: #f4f4f5;
+  --auris-blue: #4e8ff7;
+  --auris-electric: #3291ff;
+  --auris-glacier: #aecfff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-stage: var(--stage);
+  --color-code: var(--code);
+  --color-surface: var(--surface);
+  --color-rail: var(--rail);
+  --color-brand: var(--brand);
+  --color-ring: var(--ring);
+  --color-kind-new: var(--kind-new);
+  --color-kind-improved: var(--kind-improved);
+  --color-kind-fixed: var(--kind-fixed);
+  --color-kind-removed: var(--kind-removed);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+}
+
+@layer base {
+  html {
+    background: var(--auris-carbon);
+    color: var(--auris-porcelain);
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--auris-carbon);
+    color: var(--auris-porcelain);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 28%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  background: #f4f4f5;
+  color: #08090b;
+  font-size: 13px;
+  font-weight: 500;
+  transition: top 160ms var(--ease-out);
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+}

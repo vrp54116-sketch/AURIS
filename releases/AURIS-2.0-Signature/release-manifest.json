@@ -1,0 +1,121 @@
+{
+  "product": "AURIS",
+  "version": "2.0.0",
+  "commit": "bd395a425c66cde7972f199a63f80ae88a911afa",
+  "dirty": false,
+  "buildDate": "2026-12-14T10:41:25.412Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "macos": "27.2.1"
+  },
+  "status": {
+    "softwareDevelopment": "AUTHORISED BY PROJECT OWNER (D-013)",
+    "competitionEligibility": "PENDING ORGANISER CLARIFICATION",
+    "universalOrStoreReady": false
+  },
+  "modelPolicy": {
+    "modelName": "auris-qwen",
+    "redistributed": false,
+    "note": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf is kept installed separately via Ollama on loopback; never bundled in DMG/APK/ZIP."
+  },
+  "tools": {
+    "node": "v24.22.1",
+    "pnpm": "12.18.0",
+    "uv": "uv 0.13.7 (316c827e0 2026-11-03 aarch64-apple-darwin)",
+    "python3": "Python 3.15.2",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "tauri": "tauri-cli 2.13.0",
+    "wxt": "wxt/0.20.27 darwin-arm64 node-v24.22.1",
+    "ollama": "Warning: could not connect to a running Ollama instance"
+  },
+  "sidecar": {
+    "path": "apps/auris-app/src-tauri/binaries/auris-hub-aarch64-apple-darwin",
+    "arch": "arm64",
+    "sha256": "1a8d50338609c0f3b5710ec7d9e6f0657e529bf816c88a7aefdb1e875631f359"
+  },
+  "androidSigningSummary": [
+    "Verifies",
+    "Verified using v1 scheme (JAR signing): false",
+    "Verified using v2 scheme (APK Signature Scheme v2): true",
+    "Verified using v3 scheme (APK Signature Scheme v3): true",
+    "Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+    "Verified using v4 scheme (APK Signature Scheme v4): false"
+  ],
+  "artifacts": [
+    {
+      "name": "AURIS-2.0-macOS.dmg",
+      "path": "releases/AURIS-2.0-Signature/AURIS-2.0-macOS.dmg",
+      "platform": "macOS",
+      "arch": "arm64 (aarch64-apple-darwin)",
+      "signing": "ad-hoc unsigned (no Developer ID / not notarised)",
+      "bytes": 22409191,
+      "sha256": "148381dad3ae57c57f8be58c1a0ac8348994eef82dc10ab4a6dd8a195672d129",
+      "verified": {
+        "builtWith": "tauri build --bundles dmg --target aarch64-apple-darwin",
+        "dmgInstallMountCopy": true,
+        "cleanAutoStartupHubOllamaModel": true,
+        "onboardingAndZipDownloadParity": true,
+        "embeddedBridgeSha256Match": true
+      }
+    },
+    {
+      "name": "AURIS-2.0-Android.apk",
+      "path": "releases/AURIS-2.0-Signature/AURIS-2.0-Android.apk",
+      "platform": "Android",
+      "arch": "arm64-v8a",
+      "packageId": "in.auris.app",
+      "versionCode": 2000000,
+      "versionName": "2.0.0",
+      "minSdk": 24,
+      "targetSdk": 36,
+      "signing": "local test/debug keystore outside repo (CN=Android Debug, v2/v3 apksigner)",
+      "bytes": 14002600,
+      "sha256": "6b3393a75fcafd7a962d500621923f017de753bede084f50f0b0d0e0bb693d61",
+      "verified": {
+        "builtWith": "tauri android build --apk --target aarch64 --split-per-abi",
+        "apksignerVerified": true,
+        "usesCleartextTrafficFalse": true,
+        "pinnedHttpsHost": "https://auris.local:48732",
+        "jniSymbolsPreserved": true,
+        "attachedDevicesCount": 0,
+        "runtimeVerified": false,
+        "runtimeNote": "UNVERIFIED on device/emulator (no Android device or emulator attached; compile, manifest, dex, and signature verified only)."
+      }
+    },
+    {
+      "name": "AURIS-Bridge.zip",
+      "path": "releases/AURIS-2.0-Signature/AURIS-Bridge.zip",
+      "platform": "Chrome MV3",
+      "arch": "platform-independent",
+      "extensionId": "njoigpbnempdikkbjkghnpmoegpffkcp",
+      "bytes": 298809,
+      "sha256": "2d5487bee4de341983c3068ffe24659c4fbe5f9c612b062b48d490c37cb6052b",
+      "verified": {
+        "builtWith": "wxt zip + scripts/bundle-bridge.mjs",
+        "manifestRoot": true,
+        "permissions": [
+          "storage",
+          "alarms",
+          "activeTab",
+          "scripting"
+        ],
+        "csp": "default-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; connect-src http://127.0.0.1:48731",
+        "matchesEmbeddedMacResource": true
+      }
+    },
+    {
+      "name": "AURIS-Bridge/",
+      "path": "releases/AURIS-2.0-Signature/AURIS-Bridge/",
+      "platform": "Chrome MV3 (unpacked)",
+      "arch": "platform-independent",
+      "extensionId": "njoigpbnempdikkbjkghnpmoegpffkcp",
+      "files": 18,
+      "verified": {
+        "manifestRoot": true,
+        "unpackedChromiumLoad": true
+      }
+    }
+  ]
+}

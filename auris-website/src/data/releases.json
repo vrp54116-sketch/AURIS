@@ -1,0 +1,66 @@
+[
+  {
+    "id": "macos-dmg",
+    "platform": "macOS (Apple Silicon)",
+    "displayName": "AURIS for macOS",
+    "fileName": "AURIS-2.0-macOS.dmg",
+    "version": "2.0.0",
+    "architecture": "arm64 (aarch64-apple-darwin)",
+    "byteSize": 22409191,
+    "sha256": "148381dad3ae57c57f8be58c1a0ac8348994eef82dc10ab4a6dd8a195672d129",
+    "publishedAt": "2026-12-14T10:41:25.412Z",
+    "status": "verified_local_pending_host",
+    "downloadUrl": null,
+    "signingStatus": "Ad-hoc linker-signed (Signature=adhoc, Sealed Resources=none). No Apple Developer ID certificate; NOT Apple notarised.",
+    "requirements": [
+      "Mac with Apple Silicon (M1 or newer; Intel x86_64 unsupported)",
+      "Separate local Ollama installation (tested with Ollama 0.40.22) and team GGUF model registered as auris-qwen",
+      "Right-click (Control-click) AURIS.app -> Open on first launch due to unnotarised local build"
+    ],
+    "releaseNotes": "Verified local release artifact: mounts cleanly, auto-starts bundled auris-hub sidecar on 127.0.0.1:48731 (schema v10), starts loopback Ollama, warms auris-qwen, and exports exact AURIS-Bridge.zip.",
+    "evidenceReference": "releases/AURIS-2.0-Signature/FINAL_REPORT.md §§1,4; CHECKSUMS.sha256"
+  },
+  {
+    "id": "android-apk",
+    "platform": "Android",
+    "displayName": "AURIS Companion for Android",
+    "fileName": "AURIS-2.0-Android.apk",
+    "version": "2.0.0 (versionCode 2000000)",
+    "architecture": "arm64-v8a (minSdk 24 / targetSdk 36)",
+    "byteSize": 14002600,
+    "sha256": "6b3393a75fcafd7a962d500621923f017de753bede084f50f0b0d0e0bb693d61",
+    "publishedAt": "2026-12-14T10:41:25.412Z",
+    "status": "built_runtime_unverified",
+    "downloadUrl": null,
+    "signingStatus": "Signed with local test keystore (CN=Android Debug, v2/v3 apksigner). Not Play Store signed.",
+    "requirements": [
+      "arm64-v8a Android 7.0+ (SDK 24–36)",
+      "Requires the Mac Hub running AURIS on the same trusted local Wi-Fi/LAN over TLS-pinned HTTPS (port 48732)",
+      "Manual / Share-to-AURIS text intake only — no background messaging interception or Chrome extension support",
+      "IMPORTANT: Built and static-verified only; NOT yet runtime-tested on a physical Android handset or emulator"
+    ],
+    "releaseNotes": "Compiled and static-verified (usesCleartextTraffic=false, JNI symbols verified). Runtime pairing and UI execution on physical Android hardware remain unverified.",
+    "evidenceReference": "releases/AURIS-2.0-Signature/FINAL_REPORT.md §§1,4,9; PLATFORM_SUPPORT.md §1"
+  },
+  {
+    "id": "chrome-bridge",
+    "platform": "Desktop Google Chrome (MV3)",
+    "displayName": "AURIS Bridge Extension",
+    "fileName": "AURIS-Bridge.zip",
+    "version": "2.0.0",
+    "architecture": "Platform-independent Chromium MV3 (Extension ID: njoigpbnempdikkbjkghnpmoegpffkcp)",
+    "byteSize": 298809,
+    "sha256": "2d5487bee4de341983c3068ffe24659c4fbe5f9c612b062b48d490c37cb6052b",
+    "publishedAt": "2026-12-14T10:41:25.412Z",
+    "status": "verified_local_pending_host",
+    "downloadUrl": null,
+    "signingStatus": "Unpacked Developer-mode bundle (manifest.json at root; strict self CSP; zero remote requests). Also bundled inside AURIS.app.",
+    "requirements": [
+      "Desktop Google Chrome with Developer mode enabled (chrome://extensions -> Load unpacked)",
+      "Requires AURIS Mac Hub running locally and authenticated 20-character pairing",
+      "Optional site access granted solely by explicit Chrome user click (verified on synthetic Chat Lab; third-party sites synthetic-DOM only)"
+    ],
+    "releaseNotes": "Verified byte-for-byte parity between AURIS-Bridge.zip, AURIS.app embedded extension, and APK assets. Supports pairing, pause/revoke, and Chat Lab draft protection.",
+    "evidenceReference": "releases/AURIS-2.0-Signature/FINAL_REPORT.md §§1,3; PLATFORM_SUPPORT.md §2"
+  }
+]

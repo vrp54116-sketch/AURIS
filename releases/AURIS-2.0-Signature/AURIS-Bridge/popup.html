@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>AURIS Bridge</title>
+    <script type="module" crossorigin src="/chunks/popup-KaRCKGE2.js"></script>
+    <link rel="modulepreload" crossorigin href="/chunks/liquid-glass-BwvHDIVi.js">
+    <link rel="stylesheet" crossorigin href="/assets/popup-BGdSYR-D.css">
+  </head>
+  <body>
+    <header>
+      <img src="/mark.svg" alt="" width="29"><strong>AURIS</strong><a href="auris://open" id="open">Open AURIS ↗</a>
+    </header>
+    <section class="hero">
+      <svg viewBox="0 0 160 110" aria-hidden="true">
+        <defs>
+          <lineargradient id="beam" x2=".8" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset=".48" stop-color="#3291ff" />
+            <stop offset=".8" stop-color="#3291ff" stop-opacity=".1" />
+            <stop offset="1" stop-color="#fff" />
+          </lineargradient>
+          <radialgradient id="core">
+            <stop stop-color="white" />
+            <stop offset=".25" stop-color="#3291ff" />
+            <stop offset="1" stop-color="#3291ff" stop-opacity="0" />
+          </radialgradient>
+        </defs>
+        <circle cx="90" cy="56" r="60" fill="url(#core)" />
+        <g stroke="url(#beam)" fill="none" />
+      </svg>
+      <div class="eyebrow">MAC HUB <span id="hub">Checking</span></div>
+      <h1 role="status">Checking connection…</h1>
+      <div id="ai">Local AI · Checking</div>
+      <button id="refresh" aria-label="Refresh connection">↻</button>
+    </section>
+    <form hidden>
+      <label for="code">Pair in AURIS → Connections → Chrome</label>
+      <div class="row">
+        <input id="code" placeholder="Student pairing code" autocomplete="off" spellcheck="false" required pattern="[a-f0-9]{20}" maxlength="20"><button>Connect</button>
+      </div>
+    </form>
+    <div id="pause" hidden></div>
+    <div id="tabs"></div>
+    <main>
+      <section id="overview">
+        <div class="eyebrow">CURRENT WEBSITE</div>
+        <strong id="website">Looking for a composer…</strong>
+        <p id="summary"></p>
+        <button id="manage">Manage permissions</button>
+      </section>
+      <section id="permissions" hidden>
+        <strong>Outgoing tests · Unverified</strong>
+        <p>
+          Only use consenting test chats. Allow one site to check short drafts automatically on this
+          Mac. No incoming Shield or send blocking.
+        </p>
+        <p id="recording"></p>
+        <div id="rows"></div>
+      </section>
+      <aside>
+        <div class="row">
+          <div>
+            <strong>Chat Lab</strong>
+            <p>Synthetic demo</p>
+          </div>
+          <button id="site" disabled>Allow access</button>
+        </div>
+        <p id="loop" hidden>
+          Chrome grants loopback across ports. Checks run only on the Lab page. Reload after
+          granting.
+        </p>
+        <button id="revoke" hidden>Revoke Chrome host access</button>
+      </aside>
+    </main>
+    <p id="notice" role="alert"></p>
+    <details>
+      <summary>Privacy &amp; diagnostics</summary>
+      <p>
+        No chat history saved. Pause keeps permissions. Remove a site to revoke. Delete recorded
+        events in AURIS Settings. Checks may miss harm. Review before sending.
+      </p>
+      <p id="diagnostic"></p>
+    </details>
+  </body>
+</html>
